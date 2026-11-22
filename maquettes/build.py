@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Assemble la maquette en un seul fichier autonome : maquettes/prototype.html.
+"""Assemble les maquettes en fichiers autonomes :
+- maquettes/prototype.html : le site complet ;
+- maquettes/prototype-benevoles.html : l'espace bénévoles seul, comme une petite application.
 
-Les polices, le logo et le QR code sont intégrés en base64 : le fichier
+Les polices, le logo et le QR code sont intégrés en base64 : chaque fichier
 s'ouvre tel quel sur téléphone, tablette ou ordinateur, sans connexion.
-Les commentaires des sources ne sont pas recopiés dans le fichier livré.
+Les commentaires des sources ne sont pas recopiés dans les fichiers livrés.
 Usage : python3 maquettes/build.py
 """
 import base64
@@ -76,6 +78,23 @@ def sans_commentaires_js(src: str) -> str:
     return re.sub(r"\n\s*\n+", "\n", "".join(sortie))
 
 
+SORTIES = [
+    {
+        "mode": "site",
+        "fichier": "prototype.html",
+        "titre": "Comité des Fêtes de Soulaines-sur-Aubance",
+        "description": None,
+    },
+    {
+        "mode": "benevoles",
+        "fichier": "prototype-benevoles.html",
+        "titre": "Espace bénévoles – Comité des Fêtes de Soulaines-sur-Aubance",
+        "description": "Espace bénévoles du Comité des Fêtes de Soulaines-sur-Aubance : "
+                       "missions, planning partagé des fêtes et inscriptions.",
+    },
+]
+
+
 def main() -> None:
     css = (SRC / "styles.css").read_text(encoding="utf-8")
     for police in (SRC / "fonts").glob("*.woff2"):
@@ -86,16 +105,23 @@ def main() -> None:
     qr = (SRC / "assets" / "qr-comite.svg").read_text(encoding="utf-8").replace(
         "<svg ", '<svg aria-hidden="true" focusable="false" ', 1)
 
-    js = f"const LOGO = {json.dumps(logo)};\nconst QR_SVG = {json.dumps(qr)};\n"
+    sources = ""
     for nom in ("data.js", "illus.js", "pages.js", "app.js"):
-        js += (SRC / nom).read_text(encoding="utf-8") + "\n"
-    js = sans_commentaires_js(js)
+        sources += (SRC / nom).read_text(encoding="utf-8") + "\n"
+    gabarit = (SRC / "index.html").read_text(encoding="utf-8")
 
-    page = (SRC / "index.html").read_text(encoding="utf-8")
-    page = page.replace("/*__CSS__*/", css).replace("/*__JS__*/", js.replace("</script", "<\\/script"))
-    sortie = ICI / "prototype.html"
-    sortie.write_text(page, encoding="utf-8")
-    print(f"{sortie} ({sortie.stat().st_size // 1024} Ko)")
+    for sortie_def in SORTIES:
+        js = (f"const MODE = {json.dumps(sortie_def['mode'])};\n"
+              f"const LOGO = {json.dumps(logo)};\nconst QR_SVG = {json.dumps(qr)};\n" + sources)
+        js = sans_commentaires_js(js)
+        page = gabarit.replace("/*__CSS__*/", css).replace("/*__JS__*/", js.replace("</script", "<\\/script"))
+        page = re.sub(r"<title>.*?</title>", lambda _m: f"<title>{sortie_def['titre']}</title>", page, count=1)
+        if sortie_def["description"]:
+            page = re.sub(r'(<meta name="description" content=")[^"]*(">)',
+                          lambda m: m.group(1) + sortie_def["description"] + m.group(2), page, count=1)
+        sortie = ICI / sortie_def["fichier"]
+        sortie.write_text(page, encoding="utf-8")
+        print(f"{sortie} ({sortie.stat().st_size // 1024} Ko)")
 
 
 if __name__ == "__main__":

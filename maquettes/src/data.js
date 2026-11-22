@@ -213,7 +213,7 @@ const ORGA = {
     { id: 'r11', titre: 'Pendant la randonnée : accueil et départs', date: '2027-04-10', heure: '8 h – 13 h', acces: 'tous', places: 4, inscrits: ['helene'] },
     { id: 'r12', titre: 'Point ravitaillement', date: '2027-04-10', heure: '9 h 30 – 12 h', acces: 'tous', places: 3, inscrits: ['agnes'] },
     { id: 'r13', titre: 'Voiture balai', date: '2027-04-10', heure: '9 h – 13 h', acces: 'tous', places: 1, inscrits: [] },
-    { id: 'r14', titre: 'Point buvette', date: '2027-04-10', heure: '11 h – 13 h 30', acces: 'tous', places: 2, inscrits: [] },
+    { id: 'r14', titre: 'Point buvette', date: '2027-04-10', heure: '11 h – 13 h 30', acces: 'tous', places: 2, inscrits: ['nadia'] },
     { id: 'r15', titre: 'Rangement de la salle', date: '2027-04-10', heure: '13 h 30 – 15 h', acces: 'tous', places: 4, inscrits: [] },
     { id: 'r16', titre: 'Ramassage du balisage', date: '2027-04-11', acces: 'tous', places: 3, inscrits: [] },
   ],
@@ -222,10 +222,24 @@ const ORGA = {
     { id: 'p2', titre: 'Communication papier', date: '2027-04-01', acces: 'bureau', places: 2, inscrits: [] },
     { id: 'p3', titre: 'Installation du terrain', date: '2027-05-01', heure: '10 h – 12 h', acces: 'tous', places: 4, inscrits: [] },
     { id: 'p4', titre: 'Table de marque', date: '2027-05-01', heure: '13 h 30 – 19 h', acces: 'tous', places: 2, inscrits: ['bernard'] },
-    { id: 'p5', titre: 'Point buvette et crêpes', date: '2027-05-01', heure: '14 h – 19 h', acces: 'tous', places: 3, inscrits: [] },
+    { id: 'p5', titre: 'Point buvette et crêpes', date: '2027-05-01', heure: '14 h – 19 h', acces: 'tous', places: 3, inscrits: ['nadia'] },
     { id: 'p6', titre: 'Rangement', date: '2027-05-01', heure: '19 h – 20 h', acces: 'tous', places: 4, inscrits: [] },
   ],
 };
+
+/* Coups de main déjà donnés en 2026 (page « Mes missions », partie « Déjà faites ») */
+const HISTORIQUE = [
+  { titre: 'Point buvette', fete: 'Soulaines Ran’conte', date: '2026-10-17', qui: ['nadia', 'christelle', 'martine', 'gerard'] },
+  { titre: 'Service du repas', fete: 'Guinguette de la Pièce de Colombe', date: '2026-07-14', qui: ['nadia', 'chloe', 'yann', 'karim', 'helene', 'stephane'] },
+  { titre: 'Accueil des musiciens', fete: 'Vagabond’arts', date: '2026-06-28', qui: ['martine', 'sophie', 'chloe', 'fatou'] },
+  { titre: 'Point ravitaillement', fete: 'La Petite Vadrouille', date: '2026-04-11', qui: ['agnes', 'michel', 'elodie', 'bernard', 'nadia'] },
+  { titre: 'Rangement', fete: 'Concours de belote', date: '2026-01-24', qui: ['gerard', 'stephane', 'thomas', 'karim'] },
+];
+
+/* Manifestations créées depuis l'espace bénévoles et plannings encore en brouillon
+   (visibles du seul bureau). Remplis au fil des actions, enregistrés sur l'appareil. */
+const PERSO = [];
+const BROUILLONS = {};
 
 /* Modèles : chaque étape est placée à J-n de la manifestation.
    Le bureau choisit un modèle, saisit la date : tout le planning se calcule. */
@@ -254,5 +268,10 @@ const MODELES = {
   vide: { nom: 'Partir de zéro', desc: 'Une page blanche', etapes: [
     ['Réunion de préparation', -60, 'info', 0], ['Rangement', 0, 'tous', 4]] },
 };
+
+// Dessin proposé pour une nouvelle manifestation, selon le modèle choisi
+const ILLU_MODELE = { belote: 'cartes', rando: 'rando', guinguette: 'lampions', vide: 'village' };
+// Modèle proposé quand le bureau prépare le planning d'une fête déjà au programme
+const MODELE_FETE = { cartes: 'belote', rando: 'rando', boules: 'vide', guitare: 'guinguette', lampions: 'guinguette', livre: 'rando' };
 
 const PARTENAIRES = ['Mairie de Soulaines', 'Boulangerie', 'Ferme du coin', 'Supérette', 'Cave', 'Votre logo ici'];

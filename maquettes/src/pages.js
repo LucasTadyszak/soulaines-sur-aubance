@@ -570,12 +570,39 @@ function pageContact(params) {
 }
 
 /* ---------- Espace bénévoles ---------- */
-function bandeCoulisses() {
-  const m = SESSION && SESSION.membre && membre(SESSION.membre);
-  return `<div class="coulisses-bande"><div class="wrap">
-    <p>${ICO.cadenas} Espace bénévoles</p>
-    ${m ? `<p>${m.prenom}, ${m.role === 'bureau' ? m.fonction.toLowerCase() : 'bénévole'} <button class="lien-ico" type="button" data-action="deconnexion">Ce n’est pas moi</button></p>` : ''}
-  </div></div>`;
+// Dans prototype-benevoles.html, l'espace bénévoles s'ouvre seul, comme une petite application
+const ESPACE = typeof MODE !== 'undefined' && MODE === 'benevoles';
+
+const fete = id => evt(id) || PERSO.find(e => e.id === id);
+const fetes = () => [...EVENEMENTS, ...PERSO].sort((a, b) => a.date.localeCompare(b.date));
+const moiConnecte = () => (SESSION && SESSION.membre ? membre(SESSION.membre) : null);
+const estBureau = m => !!m && m.role === 'bureau';
+const enBrouillon = eid => !!BROUILLONS[eid];
+// Un planning en brouillon n'est visible que du bureau
+const planningVisible = (eid, m) => !!ORGA[eid] && !!fete(eid) && (!enBrouillon(eid) || estBureau(m));
+function prochaineFete(m) {
+  const v = fetes().filter(x => planningVisible(x.id, m));
+  return v.find(x => joursAvant(x.date) >= 0) || v[0] || null;
+}
+function dansTxt(iso) {
+  const n = joursAvant(iso);
+  if (n < 0) return 'Terminé';
+  return n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `Dans ${n} jours`;
+}
+
+const ONGLETS = [
+  ['accueil', '#/benevoles', 'Accueil', 'accueil'],
+  ['planning', '#/benevoles/planning', 'Planning', 'date'],
+  ['missions', '#/benevoles/missions', 'Mes missions', 'missions'],
+  ['nouvelle', '#/benevoles/nouvelle', 'Nouvelle fête', 'plus', 'bureau'],
+];
+function bandeCoulisses(actif = '') {
+  const m = moiConnecte();
+  const titre = ESPACE ? '' : `<p class="coulisses-bande__titre">${ICO.cadenas} Espace bénévoles</p>`;
+  const qui = m ? `<p class="coulisses-bande__moi"><span class="initiale initiale--petite" aria-hidden="true">${m.prenom[0]}</span><span>${m.prenom}, ${estBureau(m) ? m.fonction.toLowerCase() : 'bénévole'}</span> <button class="lien-ico" type="button" data-action="deconnexion">Ce n’est pas moi</button></p>` : '';
+  const onglets = m ? `<nav class="onglets-espace" aria-label="Espace bénévoles"><ul>${ONGLETS.filter(o => !o[4] || estBureau(m)).map(([k, h, l, ic]) => `<li><a href="${h}"${k === actif ? ' aria-current="page"' : ''}><span class="onglets-espace__pic">${ICO[ic]}</span><span>${l}</span></a></li>`).join('')}</ul></nav>` : '';
+  if (!titre && !qui) return '';
+  return `<div class="coulisses-bande${onglets ? ' coulisses-bande--onglets' : ''}"><div class="wrap">${titre}${qui}${onglets}</div></div>`;
 }
 
 function pageCode() {
@@ -605,12 +632,12 @@ function pageQui() {
     <h1 class="titre-page" id="titre-page" tabindex="-1">Qui êtes-vous ?</h1>
     <ul class="noms espace-haut">${liste.map(m => `<li><button class="nom-btn" type="button" data-action="choisir" data-id="${m.id}"><span class="initiale" aria-hidden="true">${m.prenom[0]}</span>${m.prenom}</button></li>`).join('')}</ul>
     <label class="case espace-haut"><input type="checkbox" id="souvenir" checked> <span>Se souvenir de moi sur cet appareil</span></label>
-    <p class="aide espace-haut-s">Prénom absent ? <a href="#/contact?sujet=benevole&ancre=t-form">Prévenez le bureau</a>.</p>
+    <p class="aide espace-haut-s">${ESPACE ? `Prénom absent ? Appelez le bureau au <a href="${CONTACT.telHref}">${CONTACT.tel}</a>.` : 'Prénom absent ? <a href="#/contact?sujet=benevole&ancre=t-form">Prévenez le bureau</a>.'}</p>
   </div></section>`;
 }
 
-function toutesEtapes() {
-  return Object.entries(ORGA).flatMap(([eid, liste]) => liste.map(s => ({ ...s, evt: evt(eid), ref: s })));
+function toutesEtapes(m) {
+  return Object.entries(ORGA).filter(([eid]) => planningVisible(eid, m)).flatMap(([eid, liste]) => liste.map(s => ({ ...s, evt: fete(eid) })));
 }
 const passee = s => s.date && joursAvant(s.date) < 0;
 const peutSinscrire = (s, m) => s.acces === 'tous' || (s.acces === 'bureau' && m.role === 'bureau');
@@ -630,12 +657,35 @@ function mission(s, moi, mienne) {
     </div>
     <div class="mission__actions">
       ${mienne
-        ? `<button class="lien-ico" type="button" data-action="agenda-etape" data-id="${s.id}">${ICO.agenda} Agenda</button>
+        ? `${s.date ? `<button class="lien-ico" type="button" data-action="agenda-etape" data-id="${s.id}">${ICO.agenda} Agenda<span class="sr-only"> : ${s.titre}</span></button>` : '<span class="meta">Date à fixer</span>'}
            <button class="lien-ico" type="button" data-action="desinscrire" data-id="${s.id}">Me désinscrire<span class="sr-only"> : ${s.titre}</span></button>`
         : `<span class="meta">${pluriel(libres, 'place', 'places')}</span>
            <button class="btn btn--petit" type="button" data-action="inscrire" data-id="${s.id}">Je m’inscris<span class="sr-only"> : ${s.titre}, ${s.evt.titre}</span></button>`}
     </div>
   </li>`;
+}
+
+// Carte « Votre prochaine mission » (accueil)
+function prochaine(s, n) {
+  return `<article class="prochaine carte-blanche">
+    <div class="prochaine__haut">
+      ${s.date ? tuile(s.date, true) : '<span class="tuile tuile--grande tuile--vide" aria-hidden="true">?</span>'}
+      <div class="prochaine__texte">
+        <h3 class="prochaine__titre">${s.titre}</h3>
+        <p class="meta">${s.evt.titre}<span class="sr-only">${s.date ? `, ${dateLongue(s.date)}` : ', date à fixer'}</span></p>
+      </div>
+    </div>
+    <p class="prochaine__infos">
+      <span class="statut">${s.date ? dansTxt(s.date) : 'Date à fixer'}</span>
+      ${s.heure ? `<span>${ICO.heure} ${s.heure}</span>` : ''}
+      <span>${ICO.lieu} ${s.evt.lieu}</span>
+    </p>
+    <div class="boutons">
+      ${s.date ? `<button class="btn btn--petit" type="button" data-action="agenda-etape" data-id="${s.id}">${ICO.agenda} Ajouter à mon agenda</button>` : ''}
+      <a class="btn btn--contour btn--petit" href="#/benevoles/manifestation/${s.evt.id}">Voir le planning</a>
+    </div>
+    ${n > 1 ? `<a class="lien-ico prochaine__toutes" href="#/benevoles/missions">Toutes mes missions (${n}) ${ICO.suivant}</a>` : ''}
+  </article>`;
 }
 
 function compte(eid) {
@@ -645,45 +695,81 @@ function compte(eid) {
   return { total, pris, pct: total ? Math.round(100 * pris / total) : 0 };
 }
 
-function carteManif(e, actif) {
-  if (!ORGA[e.id]) {
+function carteManif(e, actif, m) {
+  if (!planningVisible(e.id, m)) {
+    if (estBureau(m) && !ORGA[e.id]) {
+      return `<li><a class="manif-carte manif-carte--preparer" href="#/benevoles/nouvelle?fete=${e.id}">
+        ${icone(e.illu)}
+        <span class="manif-carte__texte"><span class="manif-carte__titre">${e.titre}</span><span class="manif-carte__date">${dateAbregee(e.date)}</span><span class="manif-carte__action">${ICO.plus} Préparer le planning</span></span>
+        <span class="chevron" aria-hidden="true">${ICO.suivant}</span></a></li>`;
+    }
     return `<li class="manif-carte manif-carte--vide">${icone(e.illu)}<span class="manif-carte__texte"><span class="manif-carte__titre">${e.titre}</span><span class="manif-carte__date">Planning à venir</span></span></li>`;
   }
   const c = compte(e.id);
+  const brouillon = enBrouillon(e.id);
   return `<li><a class="manif-carte" href="#/benevoles/manifestation/${e.id}"${actif ? ' aria-current="page"' : ''}>
     ${icone(e.illu, actif)}
-    <span class="manif-carte__texte"><span class="manif-carte__titre">${e.titre}</span><span class="manif-carte__date">${dateAbregee(e.date)}</span><span class="mini-jauge" aria-hidden="true"><span style="width:${c.pct}%"></span></span><span class="sr-only">${c.pris} postes pourvus sur ${c.total}</span></span>
+    <span class="manif-carte__texte"><span class="manif-carte__titre">${e.titre}</span><span class="manif-carte__date">${dateAbregee(e.date)}${brouillon ? ' <span class="badge">Brouillon</span>' : ''}</span>${brouillon ? '' : `<span class="mini-jauge" aria-hidden="true"><span style="width:${c.pct}%"></span></span><span class="sr-only">${c.pris} postes pourvus sur ${c.total}</span>`}</span>
     <span class="chevron" aria-hidden="true">${ICO.suivant}</span>
   </a></li>`;
 }
 
 function pageTableau() {
-  if (!SESSION || !SESSION.membre) return pageCode();
-  const moi = membre(SESSION.membre);
-  const bureau = moi.role === 'bureau';
-  const toutes = toutesEtapes();
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  const bureau = estBureau(moi);
+  const toutes = toutesEtapes(moi);
   const miennes = toutes.filter(s => s.inscrits && s.inscrits.includes(moi.id) && !passee(s)).sort(parDate);
   const manque = toutes.filter(s => s.acces !== 'info' && peutSinscrire(s, moi) && !s.inscrits.includes(moi.id) && s.inscrits.length < s.places && !passee(s)).sort(parDate).slice(0, 4);
-  return `${bandeCoulisses()}
+  const liste = fetes().filter(e => !PERSO.includes(e) || planningVisible(e.id, moi));
+  return `${bandeCoulisses('accueil')}
   <section class="bloc bloc--serre"><div class="wrap">
     <div class="salut"><h1 class="titre-page" id="titre-page" tabindex="-1">Bonjour ${moi.prenom}</h1><span class="statut">${bureau ? moi.fonction : 'Bénévole'}</span></div>
   </div></section>
   <section class="bloc bloc--serre sans-haut"><div class="wrap cartes-tdb">
-    <section aria-labelledby="t-missions">
-      <h2 class="titre-bloc espace-bas-s" id="t-missions">Vos missions</h2>
-      ${miennes.length ? `<ul class="missions">${miennes.map(s => mission(s, moi, true)).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucune mission pour l’instant.</p>'}
-      <p class="espace-haut-s"><button class="lien-ico" type="button" data-action="imprimer">${ICO.imprimer} Imprimer mon planning</button></p>
+    <section aria-labelledby="t-prochaine">
+      <h2 class="titre-bloc espace-bas-s" id="t-prochaine">Votre prochaine mission</h2>
+      ${miennes.length ? prochaine(miennes[0], miennes.length) : `<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('foule')}</span><p>Aucune mission pour l’instant.</p></div>`}
     </section>
     <section aria-labelledby="t-manque">
-      <h2 class="titre-bloc espace-bas-s" id="t-manque">Il manque du monde</h2>
+      <h2 class="titre-bloc espace-bas-s" id="t-manque" tabindex="-1">Il manque du monde</h2>
       ${manque.length ? `<ul class="missions">${manque.map(s => mission(s, moi, false)).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Tous les postes sont pourvus.</p>'}
     </section>
   </div></section>
   <section class="bloc bloc--creme" aria-labelledby="t-manifs"><div class="wrap">
     <div class="entete-bloc"><h2 class="titre-bloc" id="t-manifs">Les manifestations</h2>
       ${bureau ? `<a class="btn" href="#/benevoles/nouvelle">${ICO.plus} Nouvelle manifestation</a>` : ''}</div>
-    <ul class="manifs">${EVENEMENTS.map(e => carteManif(e, false)).join('')}</ul>
+    <ul class="manifs manifs--grille">${liste.map(e => carteManif(e, false, moi)).join('')}</ul>
   </div></section>`;
+}
+
+function pageMissions() {
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  const toutes = toutesEtapes(moi);
+  const avenir = toutes.filter(s => s.inscrits && s.inscrits.includes(moi.id) && !passee(s)).sort(parDate);
+  const faites = [
+    ...toutes.filter(s => s.inscrits && s.inscrits.includes(moi.id) && passee(s)).map(s => ({ titre: s.titre, fete: s.evt.titre, date: s.date })),
+    ...HISTORIQUE.filter(h => h.qui.includes(moi.id)),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  const datees = avenir.filter(s => s.date).length;
+  return `${bandeCoulisses('missions')}
+  <section class="bloc bloc--serre"><div class="wrap">
+    <div class="salut"><h1 class="titre-page" id="titre-page" tabindex="-1">Mes missions</h1>${avenir.length ? `<span class="statut">${avenir.length} à venir</span>` : ''}</div>
+    ${datees ? `<div class="boutons espace-haut ne-pas-imprimer">
+      <button class="btn btn--contour btn--petit" type="button" data-action="agenda-missions">${ICO.agenda} Tout ajouter à mon agenda</button>
+      <button class="btn btn--contour btn--petit" type="button" data-action="imprimer">${ICO.imprimer} Imprimer</button>
+    </div>` : ''}
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-avenir"><div class="wrap">
+    <h2 class="titre-bloc espace-bas-s" id="t-avenir">À venir</h2>
+    ${avenir.length ? `<ul class="missions missions--grille">${avenir.map(s => mission(s, moi, true)).join('')}</ul>`
+      : `<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('foule')}</span><p>Aucune mission pour l’instant.</p><a class="btn btn--petit" href="#/benevoles?ancre=t-manque">Voir ce qui manque</a></div>`}
+  </div></section>
+  ${faites.length ? `<section class="bloc bloc--creme" aria-labelledby="t-faites"><div class="wrap">
+    <div class="entete-bloc"><h2 class="titre-bloc" id="t-faites">Déjà faites</h2><p class="remerciement">${ICO.coeur} Merci pour ${faites.length > 1 ? `ces ${faites.length} coups de main` : 'ce coup de main'} !</p></div>
+    <ul class="faites">${faites.map(f => `<li class="faite">${tuile(f.date)}<div><p class="faite__titre">${f.titre}</p><p class="meta">${f.fete}<span class="sr-only">, ${dateLongue(f.date)}</span></p></div></li>`).join('')}</ul>
+  </div></section>` : ''}`;
 }
 
 const BADGES = {
@@ -704,8 +790,9 @@ function etape(s, moi, n) {
   else if (inscrit) action = `<button class="btn btn--contour btn--petit" type="button" data-action="desinscrire" data-id="${s.id}">Me désinscrire<span class="sr-only"> : ${s.titre}</span></button>`;
   else if (libres <= 0) action = `<span class="verrou">${ICO.ok} Complet</span>`;
   else action = `<button class="btn btn--petit" type="button" data-action="inscrire" data-id="${s.id}">Je m’inscris<span class="sr-only"> : ${s.titre}</span></button>`;
+  const modifier = estBureau(moi) ? `<button class="btn-icone" type="button" data-action="modifier-etape" data-id="${s.id}">${ICO.crayon}<span class="sr-only">Modifier : ${s.titre}</span></button>` : '';
   const manque = s.acces !== 'info' && !finie && libres > 0;
-  return `<li class="etape${finie ? ' etape--passee' : ''}" data-manque="${manque}" data-moi="${inscrit}">
+  return `<li class="etape${finie ? ' etape--passee' : ''}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
     <span class="etape__num" aria-hidden="true">${String(n).padStart(2, '0')}</span>
     <div class="etape__corps">
       <h3 class="etape__titre">${s.titre} ${BADGES[s.acces]()}</h3>
@@ -717,17 +804,20 @@ function etape(s, moi, n) {
       </p>
       ${s.acces !== 'info' && s.inscrits.length ? `<p class="etape__inscrits">${s.inscrits.map(id => `<span class="nom-puce${id === moi.id ? ' nom-puce--moi' : ''}" data-nom="${id}">${id === moi.id ? 'Vous' : membre(id).prenom}</span>`).join('')}</p>` : ''}
     </div>
-    <div class="etape__action">${action}</div>
+    <div class="etape__action">${action}${modifier}</div>
   </li>`;
 }
 
 function pageManif(id) {
-  if (!SESSION || !SESSION.membre) return pageCode();
-  const moi = membre(SESSION.membre);
-  const e = evt(id) || EVENEMENTS[0];
-  const liste = (ORGA[e.id] || []).slice().sort(parDate);
-  const veille = new Date(d(e.date).getTime() - 86400000);
-  const isoVeille = `${veille.getFullYear()}-${String(veille.getMonth() + 1).padStart(2, '0')}-${String(veille.getDate()).padStart(2, '0')}`;
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  const bureau = estBureau(moi);
+  const e = (id && planningVisible(id, moi) && fete(id)) || prochaineFete(moi);
+  if (!e) {
+    return `${bandeCoulisses('planning')}<section class="bloc"><div class="wrap--etroit"><div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><h1 class="titre-page" id="titre-page" tabindex="-1">Planning</h1><p>Aucun planning pour l’instant.</p></div></div></section>`;
+  }
+  const liste = ORGA[e.id].slice().sort(parDate);
+  const isoVeille = isoPlus(e.date, -1);
   const phases = [
     { titre: 'Avant la fête', l: liste.filter(s => !s.date || s.date < isoVeille) },
     { titre: 'La veille', l: liste.filter(s => s.date === isoVeille) },
@@ -735,12 +825,12 @@ function pageManif(id) {
     { titre: 'Le lendemain', l: liste.filter(s => s.date && s.date > e.date) },
   ].filter(p => p.l.length);
   const c = compte(e.id);
+  const brouillon = enBrouillon(e.id);
   let n = 0;
-  return `${bandeCoulisses()}
-  <div class="wrap"><a class="lien-retour" href="#/benevoles">${ICO.retour} Tableau de bord</a></div>
-  <section class="bloc bloc--serre sans-haut"><div class="wrap orga">
+  return `${bandeCoulisses('planning')}
+  <section class="bloc bloc--serre"><div class="wrap orga">
     <nav class="orga__liste" aria-label="Manifestations">
-      <ul class="manifs">${EVENEMENTS.filter(x => ORGA[x.id]).map(x => carteManif(x, x.id === e.id)).join('')}</ul>
+      <ul class="manifs">${fetes().filter(x => planningVisible(x.id, moi)).map(x => carteManif(x, x.id === e.id, moi)).join('')}</ul>
     </nav>
     <div class="orga__panneau carte-blanche">
       <header class="orga__entete">
@@ -748,24 +838,80 @@ function pageManif(id) {
           ${tuile(e.date, true)}
           <div>
             <h1 class="orga__titre" id="titre-page" tabindex="-1">${e.titre}</h1>
-            <p class="meta">${e.lieu} / ${pluriel(liste.length, 'étape')}</p>
+            <p class="meta">${e.lieu} / ${pluriel(liste.length, 'étape')}<span class="sr-only">, ${dateLongue(e.date)}</span></p>
           </div>
-          <span class="statut orga__statut">Organisation en cours</span>
+          <span class="statut orga__statut${brouillon ? ' statut--brouillon' : ''}">${brouillon ? 'Brouillon' : 'Inscriptions ouvertes'}</span>
         </div>
+        ${brouillon ? `<div class="orga__brouillon"><p>${ICO.cadenas} Seul le bureau voit ce planning.</p><button class="btn btn--petit" type="button" data-action="publier" data-id="${e.id}">${ICO.ok} Ouvrir les inscriptions</button></div>` : ''}
         <div class="orga__jauge"><span class="jauge" aria-hidden="true"><span style="width:${c.pct}%"></span></span><p class="meta"><b>${c.pris} postes pourvus sur ${c.total}</b></p></div>
         <div class="filtres" role="group" aria-label="Afficher les étapes">
           ${[['tout', 'Toutes'], ['manque', 'Il manque du monde'], ['moi', 'Mes inscriptions']].map(([v, l]) => `<button class="filtre" type="button" aria-pressed="${FILTRE_ORGA === v}" data-action="filtre" data-filtre="${v}">${l}</button>`).join('')}
         </div>
       </header>
       <div class="liste-etapes" data-filtre="${FILTRE_ORGA}">
-        ${phases.map(p => `<section class="phase"><h2 class="phase__titre">${p.titre}</h2><ol class="etapes">${p.l.map(s => etape(s, moi, ++n)).join('')}</ol></section>`).join('')}
+        ${phases.length ? phases.map(p => `<section class="phase"><h2 class="phase__titre">${p.titre}</h2><ol class="etapes">${p.l.map(s => etape(s, moi, ++n)).join('')}</ol></section>`).join('')
+          : '<p class="orga__vide">Aucune étape pour l’instant.</p>'}
       </div>
       <footer class="orga__pied">
-        ${moi.role === 'bureau' ? `<button class="btn btn--contour btn--petit" type="button" data-action="ajouter-etape">${ICO.plus} Ajouter une étape</button>` : ''}
+        ${bureau ? `<button class="btn btn--contour btn--petit" type="button" data-action="ajouter-etape" data-id="${e.id}">${ICO.plus} Ajouter une étape</button>` : ''}
         <button class="lien-ico" type="button" data-action="imprimer">${ICO.imprimer} Imprimer la feuille de route</button>
       </footer>
     </div>
   </div></section>`;
+}
+
+/* Bureau : formulaire d'une étape, dans une feuille (ajout ou modification) */
+const ACCES = [['tous', 'Bureau et bénévoles'], ['bureau', 'Le bureau seulement'], ['info', 'Réunion, sans inscription']];
+const versHeure = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`; };
+const depuisHeure = txt => { const r = /(\d{1,2})\s*h\s*(\d{2})?/.exec(txt || ''); return r ? `${r[1].padStart(2, '0')}:${r[2] || '00'}` : ''; };
+function heuresDe(s) { const [a, b] = (s.heure || '').split('–'); return [depuisHeure(a), depuisHeure(b)]; }
+
+function formEtape(s, eid) {
+  const [deb, fin] = heuresDe(s);
+  const acces = s.acces || 'tous';
+  return `<form class="formulaire form-etape" data-form="etape" novalidate>
+    <input type="hidden" id="fe-eid" value="${eid}"><input type="hidden" id="fe-id" value="${s.id || ''}">
+    <div class="champ"><label for="fe-titre">Nom de l’étape</label>
+      <input id="fe-titre" type="text" value="${s.titre || ''}" required aria-describedby="fe-titre-err">
+      <p class="erreur" id="fe-titre-err" hidden>Donnez un nom à l’étape.</p></div>
+    <div class="champ"><label for="fe-date">Date</label>
+      <input id="fe-date" type="date" value="${s.date || ''}" aria-describedby="fe-date-aide">
+      <p class="aide" id="fe-date-aide">Vide si la date n’est pas encore fixée.</p></div>
+    <div class="duo">
+      <div class="champ"><label for="fe-debut">De</label><input id="fe-debut" type="time" value="${deb}"></div>
+      <div class="champ"><label for="fe-fin">À</label><input id="fe-fin" type="time" value="${fin}"></div>
+    </div>
+    <fieldset class="groupe"><legend class="legende">Qui peut s’inscrire ?</legend>
+      <div class="choix">${ACCES.map(([v, l]) => `<label><input type="radio" name="fe-acces" value="${v}"${v === acces ? ' checked' : ''}> ${l}</label>`).join('')}</div>
+    </fieldset>
+    <div class="fe-inscription"${acces === 'info' ? ' hidden' : ''}>
+      <div class="champ fe-places"><label for="fe-places">Places</label>
+        <input id="fe-places" type="number" min="1" max="30" inputmode="numeric" value="${s.places || 2}" aria-describedby="fe-places-err">
+        <p class="erreur" id="fe-places-err" hidden></p></div>
+      <div class="fe-inscrits" id="fe-inscrits">${blocInscrits()}</div>
+    </div>
+    <div class="champ"><label for="fe-note">Précision <span class="facultatif">(facultatif)</span></label>
+      <input id="fe-note" type="text" value="${s.note || ''}"></div>
+    <div class="feuille__pied">
+      <button class="btn" type="submit">${ICO.ok} Enregistrer</button>
+      ${s.id ? `<button class="lien-ico lien-ico--danger" type="button" data-action="suppr-etape">${ICO.corbeille} Supprimer l’étape</button>` : ''}
+    </div>
+  </form>`;
+}
+
+// Inscrits de l'étape en cours de modification : retirer quelqu'un, inscrire quelqu'un qui a appelé
+function blocInscrits() {
+  const ed = EDITION;
+  if (!ed) return '';
+  const acces = ed.acces;
+  const places = ed.places;
+  const candidats = MEMBRES.filter(m => !ed.inscrits.includes(m.id) && (acces === 'tous' || m.role === 'bureau'));
+  const plein = ed.inscrits.length >= places;
+  return `<p class="legende">Inscrits <span class="meta">${ed.inscrits.length} sur ${places}</span></p>
+    ${ed.inscrits.length ? `<ul class="puces-retirer">${ed.inscrits.map(id => `<li><button class="puce-retirer" type="button" data-action="fe-retirer" data-id="${id}">${membre(id).prenom}${ICO.fermer}<span class="sr-only"> : retirer de la liste</span></button></li>`).join('')}</ul>` : '<p class="meta">Personne pour l’instant.</p>'}
+    ${plein ? '<p class="meta">Complet : ajoutez des places pour inscrire quelqu’un.</p>' : `<div class="champ"><label for="fe-ajout">Inscrire quelqu’un</label>
+      <div class="champ-ligne"><select id="fe-ajout"><option value="">Choisir un prénom</option>${candidats.map(m => `<option value="${m.id}">${m.prenom}${m.role === 'bureau' ? ' (bureau)' : ''}</option>`).join('')}</select>
+      <button class="btn btn--contour" type="button" data-action="fe-inscrire">${ICO.plus} Inscrire</button></div></div>`}`;
 }
 
 function isoPlus(iso, n) {
@@ -789,28 +935,35 @@ function ligneEtape(k, nom = '', date = '', j = null, acces = 'tous', places = 2
   </div>`;
 }
 
-function pageNouvelle() {
-  if (!SESSION || !SESSION.membre) return pageCode();
-  const moi = membre(SESSION.membre);
-  if (moi.role !== 'bureau') {
-    return `${bandeCoulisses()}<section class="bloc"><div class="wrap--etroit flux"><h1 class="titre-page" id="titre-page" tabindex="-1">Réservé au bureau</h1><p><a class="btn" href="#/benevoles">Tableau de bord</a></p></div></section>`;
+function pageNouvelle(params) {
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  if (!estBureau(moi)) {
+    return `${bandeCoulisses()}<section class="bloc"><div class="wrap--etroit flux"><h1 class="titre-page" id="titre-page" tabindex="-1">Réservé au bureau</h1><p><a class="btn" href="#/benevoles">Accueil de l’espace bénévoles</a></p></div></section>`;
   }
-  return `${bandeCoulisses()}
-  ${entete({ titre: 'Nouvelle manifestation', chapo: 'Un modèle et une date : les étapes se placent toutes seules.', retour: ['#/benevoles', 'Tableau de bord'] })}
+  const fid = params && params.get ? params.get('fete') : null;
+  const existante = fid && evt(fid) && !ORGA[fid] ? evt(fid) : null;
+  const modele = existante ? (MODELE_FETE[existante.illu] || 'vide') : 'belote';
+  const date = existante ? existante.date : '2028-01-22';
+  const nom = existante ? existante.titre : MODELES.belote.nom;
+  return `${bandeCoulisses(existante ? '' : 'nouvelle')}
+  ${entete({ titre: existante ? 'Préparer le planning' : 'Nouvelle manifestation', chapo: existante ? 'Un modèle : les étapes se placent toutes seules.' : 'Un modèle et une date : les étapes se placent toutes seules.' })}
   <section class="bloc bloc--serre"><div class="wrap">
     <form class="formulaire" data-form="nouvelle" novalidate>
       <fieldset class="groupe"><legend class="legende h-moyen">1. Le modèle</legend>
-        <div class="modeles">${Object.entries(MODELES).map(([k, m]) => `<label><input type="radio" name="modele" value="${k}"${k === 'belote' ? ' checked' : ''}><b>${m.nom}</b><span>${m.desc}</span></label>`).join('')}</div>
+        <div class="modeles">${Object.entries(MODELES).map(([k, m]) => `<label><input type="radio" name="modele" value="${k}"${k === modele ? ' checked' : ''}><b>${m.nom}</b><span>${m.desc}</span></label>`).join('')}</div>
       </fieldset>
       <fieldset class="groupe"><legend class="legende h-moyen">2. La manifestation</legend>
-        <div class="grille-champs">
-          <div class="champ"><label for="nm-nom">Nom</label><input id="nm-nom" type="text" value="Concours de belote"></div>
-          <div class="champ"><label for="nm-date">Date de la fête</label><input id="nm-date" type="date" value="2028-01-22"></div>
+        ${existante ? `<input type="hidden" id="nm-fete" value="${existante.id}"><input type="hidden" id="nm-date" value="${date}">
+          <div class="fete-choisie">${tuile(date, true)}<div><p class="fete-choisie__titre">${existante.titre}</p><p class="meta">${existante.lieu}<span class="sr-only">, ${dateLongue(date)}</span></p></div></div>`
+        : `<div class="grille-champs">
+          <div class="champ"><label for="nm-nom">Nom</label><input id="nm-nom" type="text" value="${nom}" required aria-describedby="nm-nom-err"><p class="erreur" id="nm-nom-err" hidden>Donnez un nom à la manifestation.</p></div>
+          <div class="champ"><label for="nm-date">Date de la fête</label><input id="nm-date" type="date" value="${date}" required aria-describedby="nm-date-err"><p class="erreur" id="nm-date-err" hidden>Choisissez la date de la fête.</p></div>
           <div class="champ"><label for="nm-lieu">Lieu</label><input id="nm-lieu" type="text" value="Salle des fêtes"></div>
-        </div>
+        </div>`}
       </fieldset>
       <fieldset class="groupe"><legend class="legende h-moyen">3. Les étapes</legend>
-        <div class="editeur" id="editeur">${lignesEtapes('belote', '2028-01-22')}</div>
+        <div class="editeur" id="editeur">${lignesEtapes(modele, date)}</div>
         <p><button class="btn btn--contour" type="button" data-action="ajouter-ligne">${ICO.plus} Ajouter une étape</button></p>
       </fieldset>
       <div class="boutons">

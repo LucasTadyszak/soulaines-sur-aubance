@@ -26,7 +26,9 @@ const ROUTES = [
   [/^contact$/, 'contact', 'Nous contacter', pageContact],
   [/^benevoles$/, 'benevoles', 'Espace bénévoles', () => (SESSION && SESSION.membre ? pageTableau() : SESSION && SESSION.role ? pageQui() : pageCode())],
   [/^benevoles\/qui$/, 'benevoles', 'Espace bénévoles', pageQui],
-  [/^benevoles\/manifestation\/([\w-]+)$/, 'benevoles', 'Organisation', pageManif],
+  [/^benevoles\/planning$/, 'benevoles', 'Planning', () => pageManif(null)],
+  [/^benevoles\/manifestation\/([\w-]+)$/, 'benevoles', 'Planning', pageManif],
+  [/^benevoles\/missions$/, 'benevoles', 'Mes missions', pageMissions],
   [/^benevoles\/nouvelle$/, 'benevoles', 'Nouvelle manifestation', pageNouvelle],
 ];
 
@@ -35,16 +37,21 @@ function lire(cle) { try { return JSON.parse(localStorage.getItem(cle)); } catch
 function ecrire(cle, v) { try { if (v === null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch (e) { /* navigation privée */ } }
 
 let SESSION = lire('cdf-session');
-(function restaurerInscriptions() {
-  const sauve = lire('cdf-orga');
-  if (!sauve) return;
-  Object.values(ORGA).forEach(l => l.forEach(s => { if (sauve[s.id]) s.inscrits = sauve[s.id]; }));
+/* Plannings, inscriptions, fêtes créées et brouillons : enregistrés sur l'appareil */
+const CLE_ESPACE = 'cdf-espace';
+(function restaurer() {
+  const sauve = lire(CLE_ESPACE);
+  if (sauve && sauve.orga) {
+    Object.keys(ORGA).forEach(k => { delete ORGA[k]; });
+    Object.assign(ORGA, sauve.orga);
+    PERSO.push(...(sauve.perso || []));
+    Object.assign(BROUILLONS, sauve.brouillons || {});
+    return;
+  }
+  const ancien = lire('cdf-orga');
+  if (ancien) Object.values(ORGA).forEach(l => l.forEach(s => { if (ancien[s.id]) s.inscrits = ancien[s.id]; }));
 })();
-function sauverInscriptions() {
-  const o = {};
-  Object.values(ORGA).forEach(l => l.forEach(s => { if (s.inscrits) o[s.id] = s.inscrits; }));
-  ecrire('cdf-orga', o);
-}
+function sauver() { ecrire(CLE_ESPACE, { orga: ORGA, perso: PERSO, brouillons: BROUILLONS }); }
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -59,31 +66,73 @@ function typo(html) {
 
 /* ---------- Coquille : en-tête, menu, confort, pied, dialogues ---------- */
 function coquille() {
-  $('#entete').innerHTML = typo(`
+  const aa = `<button class="btn-outil" type="button" data-action="confort" aria-expanded="false" aria-controls="confort"><span aria-hidden="true">Aa</span><span class="sr-only">Confort de lecture : taille du texte, contraste et animations</span></button>`;
+  const guirlande = `<div class="guirlande" aria-hidden="true">${Array.from({ length: 22 }, (_, k) => `<i style="--k:${k}"></i>`).join('')}</div>`;
+  if (ESPACE) {
+    $('#entete').innerHTML = typo(`
     <div class="wrap entete-site__barre">
-      <a class="marque" href="#/">
+      <a class="marque" href="#/benevoles">
         <img src="${LOGO}" alt="" width="46" height="46">
-        <span><span class="marque__nom">Comité des Fêtes</span><span class="marque__lieu">Soulaines-sur-Aubance</span></span>
+        <span><span class="marque__nom">Espace bénévoles</span><span class="marque__lieu">Comité des Fêtes de Soulaines</span></span>
         <span class="sr-only">, accueil</span>
       </a>
-      <nav class="nav-site" aria-label="Principale"><ul>${NAV.map(([k, h, l]) => `<li><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
-      <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace bénévoles</span></a>
-      <button class="btn-outil" type="button" data-action="confort" aria-expanded="false" aria-controls="confort"><span aria-hidden="true">Aa</span><span class="sr-only">Confort de lecture : taille du texte, contraste et animations</span></button>
-      <button class="btn-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="menu">${ICO.menu} Menu</button>
+      ${aa}
     </div>
-    <div class="guirlande" aria-hidden="true">${Array.from({ length: 22 }, (_, k) => `<i style="--k:${k}"></i>`).join('')}</div>`);
-
-  $('#menu').innerHTML = typo(`
-    <div class="wrap menu__haut"><p>Menu</p><button class="btn-fermer" type="button" data-action="fermer-menu">${ICO.fermer} Fermer</button></div>
-    <nav class="wrap" aria-label="Rubriques"><ul class="menu__liste">${NAV.map(([k, h, l], i) => `<li style="--i:${i}"><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
-    <div class="wrap menu__bas">
-      <a class="btn btn--contour" href="#/benevoles">${ICO.cadenas} Espace bénévoles</a>
-      <div class="menu__contact">
-        <a class="lien-ico" href="${CONTACT.telHref}">${ICO.tel} ${CONTACT.tel}</a>
-        <a class="lien-ico" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook} Facebook</a>
-        <a class="lien-ico" href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram} Instagram</a>
+    ${guirlande}`);
+    $('#pied').innerHTML = typo(`
+    <div class="wrap pied__espace">
+      <div class="pied__marque">
+        <img src="${LOGO}" alt="Logo du Comité des Fêtes de Soulaines-sur-Aubance" width="84" height="84">
+        <p><strong>Comité des Fêtes</strong>Soulaines-sur-Aubance</p>
       </div>
+      <p class="pied__aide"><span>Besoin d’aide ?</span> <a class="pied__tel" href="${CONTACT.telHref}">${ICO.tel}<span>${CONTACT.tel}</span></a></p>
+      <ul class="pied__liens"><li><a href="#" data-action="doc">Accessibilité</a></li><li><a href="#" data-action="doc">Mentions légales</a></li></ul>
     </div>`);
+  } else {
+    $('#entete').innerHTML = typo(`
+      <div class="wrap entete-site__barre">
+        <a class="marque" href="#/">
+          <img src="${LOGO}" alt="" width="46" height="46">
+          <span><span class="marque__nom">Comité des Fêtes</span><span class="marque__lieu">Soulaines-sur-Aubance</span></span>
+          <span class="sr-only">, accueil</span>
+        </a>
+        <nav class="nav-site" aria-label="Principale"><ul>${NAV.map(([k, h, l]) => `<li><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
+        <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace bénévoles</span></a>
+        ${aa}
+        <button class="btn-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="menu">${ICO.menu} Menu</button>
+      </div>
+      ${guirlande}`);
+
+    $('#menu').innerHTML = typo(`
+      <div class="wrap menu__haut"><p>Menu</p><button class="btn-fermer" type="button" data-action="fermer-menu">${ICO.fermer} Fermer</button></div>
+      <nav class="wrap" aria-label="Rubriques"><ul class="menu__liste">${NAV.map(([k, h, l], i) => `<li style="--i:${i}"><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
+      <div class="wrap menu__bas">
+        <a class="btn btn--contour" href="#/benevoles">${ICO.cadenas} Espace bénévoles</a>
+        <div class="menu__contact">
+          <a class="lien-ico" href="${CONTACT.telHref}">${ICO.tel} ${CONTACT.tel}</a>
+          <a class="lien-ico" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook} Facebook</a>
+          <a class="lien-ico" href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram} Instagram</a>
+        </div>
+      </div>`);
+    $('#pied').innerHTML = typo(`
+      <div class="wrap pied__grille">
+        <div class="pied__marque">
+          <img src="${LOGO}" alt="Logo du Comité des Fêtes de Soulaines-sur-Aubance" width="84" height="84">
+          <p><strong>Comité des Fêtes</strong>Soulaines-sur-Aubance</p>
+        </div>
+        <div class="pied__col pied__col--contact"><h2 class="pied__titre">Nous joindre</h2><ul class="pied__icones">
+          <li><a class="pied__tel" href="${CONTACT.telHref}">${ICO.tel}<span>${CONTACT.tel}</span></a></li>
+          <li><a href="mailto:${CONTACT.email}">${ICO.email}<span class="pied__libelle">${CONTACT.email}</span></a></li></ul></div>
+        <div class="pied__col pied__col--contact"><h2 class="pied__titre">Nous suivre</h2><ul class="pied__icones">
+          <li><a href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook}<span class="pied__libelle">Facebook</span></a></li>
+          <li><a href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram}<span class="pied__libelle">Instagram</span></a></li></ul>
+          <div class="pied__qr"><div class="qr" role="img" aria-label="QR code vers la page du comité">${QR_SVG}</div></div></div>
+        <div class="pied__col pied__col--site"><h2 class="pied__titre">Le site</h2><ul class="pied__liens">
+          <li><a href="#/benevoles">${ICO.cadenas} Espace bénévoles</a></li>
+          <li><a href="#" data-action="doc">Accessibilité</a></li>
+          <li><a href="#" data-action="doc">Mentions légales</a></li></ul></div>
+      </div>`);
+  }
 
   $('#confort').innerHTML = typo(`
     <h2 id="confort-titre">Confort de lecture</h2>
@@ -98,25 +147,6 @@ function coquille() {
     <label class="interrupteur"><span>Animations décoratives</span><input type="checkbox" role="switch" name="animations"></label>
     <p class="aide">Ces réglages restent enregistrés sur cet appareil.</p>
     <button class="btn btn--contour btn--large confort__fermer" type="button" data-action="fermer-confort">Fermer</button>`);
-
-  $('#pied').innerHTML = typo(`
-    <div class="wrap pied__grille">
-      <div class="pied__marque">
-        <img src="${LOGO}" alt="Logo du Comité des Fêtes de Soulaines-sur-Aubance" width="84" height="84">
-        <p><strong>Comité des Fêtes</strong>Soulaines-sur-Aubance</p>
-      </div>
-      <div class="pied__col pied__col--contact"><h2 class="pied__titre">Nous joindre</h2><ul class="pied__icones">
-        <li><a class="pied__tel" href="${CONTACT.telHref}">${ICO.tel}<span>${CONTACT.tel}</span></a></li>
-        <li><a href="mailto:${CONTACT.email}">${ICO.email}<span class="pied__libelle">${CONTACT.email}</span></a></li></ul></div>
-      <div class="pied__col pied__col--contact"><h2 class="pied__titre">Nous suivre</h2><ul class="pied__icones">
-        <li><a href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook}<span class="pied__libelle">Facebook</span></a></li>
-        <li><a href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram}<span class="pied__libelle">Instagram</span></a></li></ul>
-        <div class="pied__qr"><div class="qr" role="img" aria-label="QR code vers la page du comité">${QR_SVG}</div></div></div>
-      <div class="pied__col pied__col--site"><h2 class="pied__titre">Le site</h2><ul class="pied__liens">
-        <li><a href="#/benevoles">${ICO.cadenas} Espace bénévoles</a></li>
-        <li><a href="#" data-action="doc">Accessibilité</a></li>
-        <li><a href="#" data-action="doc">Mentions légales</a></li></ul></div>
-    </div>`);
 }
 
 /* ---------- Routeur ---------- */
@@ -127,9 +157,25 @@ function lireRoute() {
 }
 
 let SECTION = 'accueil';
+// Sur téléphone, la barre d'onglets est fixée en bas : la page garde une marge de sa hauteur réelle
+const obsOnglets = 'ResizeObserver' in window
+  ? new ResizeObserver(([e]) => document.body.style.setProperty('--onglets-h', `${Math.ceil(e.target.getBoundingClientRect().height)}px`))
+  : null;
 function rendre({ premier = false, garderScroll = false } = {}) {
-  const { chemin, params } = lireRoute();
+  let { chemin, params } = lireRoute();
+  if (chemin === 'reinitialiser') {
+    ['cdf-espace', 'cdf-orga', 'cdf-session'].forEach(k => ecrire(k, null));
+    history.replaceState(null, '', '#/benevoles');
+    location.reload();
+    return;
+  }
   let r = ROUTES.find(([re]) => re.test(chemin));
+  // Prototype de l'espace bénévoles : seules ses pages existent
+  if (ESPACE && (!r || r[1] !== 'benevoles')) {
+    chemin = 'benevoles';
+    history.replaceState(null, '', '#/benevoles');
+    r = ROUTES.find(([re]) => re.test(chemin));
+  }
   if (!r) r = ROUTES[0];
   const [re, section, titre, fn] = r;
   const m = chemin.match(re) || [];
@@ -141,13 +187,21 @@ function rendre({ premier = false, garderScroll = false } = {}) {
   const main = $('#contenu');
   main.innerHTML = typo(html);
   document.body.classList.toggle('avec-barre', !!$('.barre-resa', main));
-  if (!premier && !garderScroll && animationsPermises() && main.animate) {
-    main.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  document.body.classList.toggle('avec-onglets', !!$('.onglets-espace', main));
+  if (!premier && !garderScroll && animationsPermises()) {
+    // La bande de l'espace bénévoles (et ses onglets) reste immobile d'une page à l'autre
+    Array.from(main.children).filter(x => !x.classList.contains('coulisses-bande') && x.animate).forEach(x => {
+      x.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    });
   }
+  if (obsOnglets) { obsOnglets.disconnect(); const og = $('.onglets-espace', main); if (og) obsOnglets.observe(og); }
+  const active = $('.orga__liste [aria-current="page"]');
+  if (active) { const l = active.closest('ul'); l.scrollLeft = active.parentElement.offsetLeft - l.offsetLeft - 4; }
 
   let t = titre;
   if (!t) { const h1 = $('h1', main); t = h1 ? h1.textContent.replace(/\s+/g, ' ').trim() : 'Accueil'; }
-  document.title = `${t} – Comité des Fêtes de Soulaines-sur-Aubance`;
+  if (!ESPACE) document.title = `${t} – Comité des Fêtes de Soulaines-sur-Aubance`;
+  else document.title = t === 'Espace bénévoles' ? 'Espace bénévoles – Comité des Fêtes de Soulaines-sur-Aubance' : `${t} – Espace bénévoles`;
 
   $$('[data-nav]').forEach(a => {
     if (a.dataset.nav === section) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -263,13 +317,26 @@ function basculerConfort(ouvrir) {
 
 /* ---------- Toast ---------- */
 let minuteur = 0;
-function toast(msg) {
+let ANNULER = null;
+function cacherToast() {
   const t = $('#toast');
-  t.innerHTML = typo(`${ICO.ok}<span>${msg}</span>`);
-  t.classList.add('visible');
+  t.classList.remove('visible');
+  ANNULER = null;
   clearTimeout(minuteur);
-  minuteur = setTimeout(() => t.classList.remove('visible'), 4500);
+  // le bouton « Annuler » ne doit pas rester atteignable une fois le message parti
+  setTimeout(() => { if (!t.classList.contains('visible')) t.innerHTML = ''; }, 300);
 }
+function armerToast() { clearTimeout(minuteur); minuteur = setTimeout(cacherToast, ANNULER ? 8000 : 4500); }
+function toast(msg, annuler = null) {
+  const t = $('#toast');
+  ANNULER = annuler;
+  t.innerHTML = typo(`${ICO.ok}<span>${msg}</span>${annuler ? '<button class="toast__annuler" type="button" data-action="annuler">Annuler</button>' : ''}`);
+  t.classList.add('visible');
+  armerToast();
+}
+// Le message reste affiché tant qu'on le survole ou que son bouton a le focus
+['mouseenter', 'focusin'].forEach(n => $('#toast').addEventListener(n, () => clearTimeout(minuteur)));
+['mouseleave', 'focusout'].forEach(n => $('#toast').addEventListener(n, () => { if ($('#toast').classList.contains('visible')) armerToast(); }));
 
 /* ---------- Feuille (petite boîte de choix) ---------- */
 function feuille(titre, corps) {
@@ -404,27 +471,125 @@ function soumettre(f) {
     location.hash = '#/benevoles/qui';
     return;
   }
-  if (type === 'nouvelle') {
-    toast(`Manifestation enregistrée : « ${$('#nm-nom').value} ». Les inscriptions sont ouvertes.`);
+  if (type === 'nouvelle') creerManifestation(f, false);
+  if (type === 'etape') enregistrerEtape(f);
+}
+
+function creerManifestation(f, brouillon) {
+  const fid = $('#nm-fete') ? $('#nm-fete').value : null;
+  let nom, date, lieu;
+  if (fid) {
+    const e = evt(fid);
+    ({ titre: nom, date, lieu } = e);
+  } else {
+    nom = $('#nm-nom').value.trim();
+    date = $('#nm-date').value;
+    lieu = $('#nm-lieu').value.trim() || 'Salle des fêtes';
+    const kos = [marquer($('#nm-nom'), $('#nm-nom-err'), !nom), marquer($('#nm-date'), $('#nm-date-err'), !date)];
+    if (kos.includes(true)) { $$('[aria-invalid="true"]', f)[0].focus(); return; }
   }
+  const modele = $('input[name=modele]:checked', f).value;
+  const eid = fid || `fete-${Date.now().toString(36)}`;
+  const etapes = $$('.ligne-etape', f).map((l, k) => {
+    const acces = $('.le-qui select', l).value;
+    const s = { id: `${eid}-${k + 1}`, titre: $('.le-nom input', l).value.trim(), date: $('.le-date input', l).value || null, acces };
+    if (acces !== 'info') { s.places = Math.max(1, Number($('.le-places input', l).value) || 1); s.inscrits = []; }
+    return s;
+  }).filter(s => s.titre);
+  if (!fid) PERSO.push({ id: eid, titre: nom, date, lieu, illu: ILLU_MODELE[modele] || 'village' });
+  ORGA[eid] = etapes;
+  if (brouillon) BROUILLONS[eid] = true; else delete BROUILLONS[eid];
+  sauver();
+  FILTRE_ORGA = 'tout';
+  location.hash = `#/benevoles/manifestation/${eid}`;
+  toast(brouillon ? `Brouillon enregistré : seul le bureau voit « ${nom} ».` : `« ${nom} » : les inscriptions sont ouvertes.`);
+}
+
+/* ---------- Bureau : ajouter, modifier, supprimer une étape ---------- */
+let EDITION = null;
+function ouvrirEtape(eid, id) {
+  const trouve = id ? trouverEtape(id).s : null;
+  const s = trouve || { titre: '', date: fete(eid).date, acces: 'tous', places: 2, inscrits: [] };
+  EDITION = { eid, id: id || null, acces: s.acces, places: s.places || 2, inscrits: (s.inscrits || []).slice() };
+  feuille(id ? 'Modifier l’étape' : 'Nouvelle étape', formEtape(s, eid));
+}
+function majInscrits() { const b = $('#fe-inscrits'); if (b) b.innerHTML = typo(blocInscrits()); }
+function enregistrerEtape(f) {
+  const titre = $('#fe-titre').value.trim();
+  if (marquer($('#fe-titre'), $('#fe-titre-err'), !titre)) { $('#fe-titre').focus(); return; }
+  const acces = $('input[name=fe-acces]:checked', f).value;
+  const places = Math.max(1, Math.min(30, Number($('#fe-places').value) || 1));
+  const trop = acces !== 'info' && EDITION.inscrits.length > places;
+  if (trop) $('#fe-places-err').textContent = `${EDITION.inscrits.length} personnes sont inscrites : gardez au moins ${EDITION.inscrits.length} places.`;
+  if (marquer($('#fe-places'), $('#fe-places-err'), trop)) { $('#fe-places').focus(); return; }
+  const deb = $('#fe-debut').value;
+  const fin = $('#fe-fin').value;
+  const donnees = { titre, date: $('#fe-date').value || null, acces };
+  if (deb) donnees.heure = fin ? `${versHeure(deb)} – ${versHeure(fin)}` : versHeure(deb);
+  const note = $('#fe-note').value.trim();
+  if (note) donnees.note = note;
+  if (acces !== 'info') { donnees.places = places; donnees.inscrits = EDITION.inscrits.slice(); }
+  const { eid, id } = EDITION;
+  let s;
+  if (id) {
+    s = trouverEtape(id).s;
+    ['heure', 'note', 'places', 'inscrits'].forEach(k => { delete s[k]; });
+    Object.assign(s, donnees);
+  } else {
+    s = { id: `${eid}-${Date.now().toString(36)}`, ...donnees };
+    ORGA[eid].push(s);
+    FILTRE_ORGA = 'tout';
+  }
+  sauver();
+  EDITION = null;
+  fermerFeuille();
+  rendre({ garderScroll: true });
+  toast(id ? `Étape « ${titre} » enregistrée.` : `Étape « ${titre} » ajoutée.`);
+  const b = $(`[data-action="modifier-etape"][data-id="${s.id}"]`);
+  if (b) {
+    if (!id) b.closest('.etape').scrollIntoView({ block: 'center' });
+    b.focus({ preventScroll: true });
+  }
+}
+function supprimerEtape() {
+  const { eid, id } = EDITION;
+  const { s, k } = trouverEtape(id);
+  ORGA[eid].splice(k, 1);
+  sauver();
+  EDITION = null;
+  fermerFeuille();
+  rendre({ garderScroll: true });
+  $('#titre-page').focus({ preventScroll: true });
+  toast(`Étape « ${s.titre} » supprimée.`, () => {
+    ORGA[eid].splice(k, 0, s);
+    sauver();
+    rendre({ garderScroll: true });
+    toast('Étape remise en place.');
+  });
 }
 
 /* ---------- Espace bénévoles ---------- */
 function trouverEtape(id) {
-  for (const [eid, l] of Object.entries(ORGA)) { const s = l.find(x => x.id === id); if (s) return { s, e: evt(eid) }; }
+  for (const [eid, l] of Object.entries(ORGA)) { const k = l.findIndex(x => x.id === id); if (k >= 0) return { s: l[k], e: fete(eid), eid, k }; }
   return {};
 }
 function inscrire(id, oui) {
-  const { s, e } = trouverEtape(id);
+  const { s } = trouverEtape(id);
   if (!s || !SESSION) return;
   const moi = SESSION.membre;
+  const avant = s.inscrits.slice();
   if (oui && !s.inscrits.includes(moi) && s.inscrits.length < s.places) s.inscrits.push(moi);
   if (!oui) s.inscrits = s.inscrits.filter(x => x !== moi);
-  sauverInscriptions();
+  sauver();
   rendre({ garderScroll: true });
   const quand = s.date ? `, ${dateLongue(s.date)}` : '';
-  toast(oui ? `C’est noté : vous êtes sur la liste « ${s.titre} »${quand}.` : `Vous n’êtes plus sur la liste « ${s.titre} ».`);
-  const b = $(`[data-id="${id}"]`);
+  toast(oui ? `C’est noté : vous êtes sur la liste « ${s.titre} »${quand}.` : `Vous n’êtes plus sur la liste « ${s.titre} ».`, () => {
+    s.inscrits = avant;
+    sauver();
+    rendre({ garderScroll: true });
+    toast(oui ? 'Inscription annulée.' : `Vous êtes de nouveau sur la liste « ${s.titre} ».`);
+  });
+  const b = $(`[data-action="${oui ? 'desinscrire' : 'inscrire'}"][data-id="${id}"]`) || $(`[data-id="${id}"]`) || $('#titre-page');
   if (b) b.focus({ preventScroll: true });
   if (oui) $$(`[data-nom="${moi}"]`).forEach(n => n.classList.add('tampon-inscrit'));
 }
@@ -485,7 +650,7 @@ document.addEventListener('click', ev => {
       location.hash = '#/benevoles';
       break;
     }
-    case 'deconnexion': SESSION = null; ecrire('cdf-session', null); location.hash = '#/benevoles'; rendre(); break;
+    case 'deconnexion': SESSION = null; ecrire('cdf-session', null); if (location.hash === '#/benevoles') rendre(); else location.hash = '#/benevoles'; break;
     case 'inscrire': inscrire(id, true); break;
     case 'desinscrire': inscrire(id, false); break;
     case 'filtre': {
@@ -507,8 +672,35 @@ document.addEventListener('click', ev => {
       toast(`Étape « ${nom} » supprimée.`);
       break;
     }
-    case 'ajouter-etape': toast('Ajout d’étape bientôt disponible.'); break;
-    case 'brouillon': toast('Brouillon enregistré : il reste invisible pour les bénévoles.'); break;
+    case 'ajouter-etape': ouvrirEtape(id, null); break;
+    case 'modifier-etape': ouvrirEtape(trouverEtape(id).eid, id); break;
+    case 'suppr-etape': supprimerEtape(); break;
+    case 'fe-retirer': {
+      const k = EDITION.inscrits.indexOf(id);
+      EDITION.inscrits.splice(k, 1);
+      majInscrits();
+      const puces = $$('.puce-retirer');
+      (puces[Math.min(k, puces.length - 1)] || $('#fe-ajout') || $('#fe-places')).focus();
+      break;
+    }
+    case 'fe-inscrire': {
+      const sel = $('#fe-ajout');
+      if (!sel.value) { sel.focus(); break; }
+      EDITION.inscrits.push(sel.value);
+      majInscrits();
+      ($('#fe-ajout') || $$('.puce-retirer').pop()).focus();
+      break;
+    }
+    case 'publier': delete BROUILLONS[id]; sauver(); rendre({ garderScroll: true }); toast('Inscriptions ouvertes : les bénévoles voient le planning.'); break;
+    case 'brouillon': creerManifestation(el.closest('form'), true); break;
+    case 'annuler': { const f = ANNULER; cacherToast(); if (f) f(); break; }
+    case 'agenda-missions': {
+      const moi = moiConnecte();
+      const l = toutesEtapes(moi).filter(s => s.date && !passee(s) && s.inscrits && s.inscrits.includes(moi.id));
+      fichierIcs(l.map(etapeEnEvt), 'mes-missions-comite-des-fetes.ics');
+      toast(`${pluriel(l.length, 'mission')} dans le fichier téléchargé : ouvrez-le pour les ajouter à votre agenda.`);
+      break;
+    }
     default: break;
   }
 });
@@ -533,8 +725,15 @@ document.addEventListener('change', ev => {
     const modele = $('input[name=modele]:checked').value;
     const date = $('#nm-date').value;
     $('#editeur').innerHTML = typo(lignesEtapes(modele, date));
-    if (t.name === 'modele') $('#nm-nom').value = MODELES[modele].nom === 'Partir de zéro' ? '' : MODELES[modele].nom;
+    if (t.name === 'modele' && $('#nm-nom')) $('#nm-nom').value = MODELES[modele].nom === 'Partir de zéro' ? '' : MODELES[modele].nom;
   }
+  if (t.name === 'fe-acces' && EDITION) { EDITION.acces = t.value; $('.fe-inscription').hidden = t.value === 'info'; majInscrits(); }
+});
+
+// Nombre de places : mis à jour pendant la saisie (pas à la sortie du champ, qui déplacerait les boutons sous le pointeur)
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.id === 'fe-places' && EDITION) { EDITION.places = Math.max(1, Math.min(30, Number(t.value) || 1)); majInscrits(); }
 });
 
 document.addEventListener('keydown', ev => {

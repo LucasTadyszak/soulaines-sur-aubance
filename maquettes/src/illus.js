@@ -191,6 +191,8 @@ const ICO = {
   email: i('<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/>'),
   courrier: i('<path d="M4 20V10l8-6 8 6v10z"/><path d="M9.5 20v-5.5h5V20"/>'),
   cadenas: i('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/>'),
+  accueil: i('<path d="M4 20V10l8-6 8 6v10z"/><path d="M9.5 20v-5.5h5V20"/>'),
+  missions: i('<rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'),
   menu: i('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   fermer: i('<path d="M6 6l12 12M18 6L6 18"/>'),
   retour: i('<path d="M14.5 5.5L8 12l6.5 6.5"/>'),

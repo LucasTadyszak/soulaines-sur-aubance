@@ -164,12 +164,16 @@ const ECRANS = [
     'Téléphone, e-mail, courrier, Facebook.', 'Un formulaire avec le motif.', 'Devenir bénévole, partenaires, QR code.'] },
   { id: 'connexion', titre: 'Espace bénévoles : entrer', intro: 'Un code, puis son prénom.', legendes: ['Le code', 'Qui êtes-vous ?', 'Tablette', 'Ordinateur'], notes: [
     'Pas de mot de passe à retenir.', 'Chacun ne voit que son groupe.', 'L’appareil se souvient de vous.'] },
-  { id: 'tableau', titre: 'Espace bénévoles : accueil', intro: 'Mes missions et ce qui manque.', legendes: ['Bénévole', 'Il manque du monde', 'Tablette', 'Membre du bureau'], notes: [
-    'Mes missions, avec l’ajout à l’agenda.', 'Les postes ouverts, inscription en un geste.', 'Le bureau crée les manifestations.'] },
-  { id: 'organisation', titre: 'L’agenda partagé', intro: 'Les fêtes à gauche, les étapes à droite.', legendes: ['Les fêtes', 'Le jour J', 'Inscription confirmée', 'Ordinateur'], notes: [
+  { id: 'tableau', titre: 'Espace bénévoles : accueil', intro: 'Ma prochaine mission et ce qui manque.', legendes: ['Bénévole', 'Il manque du monde', 'Tablette', 'Membre du bureau'], notes: [
+    'La prochaine mission : quand, où, ajout à l’agenda.', 'Les postes ouverts, inscription en un geste.', 'Des onglets en bas de l’écran, comme une application.'] },
+  { id: 'missions', titre: 'Mes missions', intro: 'Mes coups de main, à venir et déjà faits.', legendes: ['À venir', 'Déjà faites', 'Tablette', 'Ordinateur'], notes: [
+    'Toutes ses missions dans son agenda, en un geste.', 'Se désinscrire, avec « Annuler » quelques secondes.', 'Un merci pour chaque coup de main.'] },
+  { id: 'organisation', titre: 'Le planning partagé', intro: 'Les fêtes, puis les étapes.', legendes: ['Les fêtes', 'Le jour J', 'Inscription confirmée', 'Ordinateur'], notes: [
     'Étapes numérotées, de la réunion au rangement.', '« Bureau » : réservé aux membres du bureau.', 'Inscription en un geste, « Vous » s’affiche.'] },
+  { id: 'modifier', titre: 'Bureau : modifier une étape', intro: 'Le planning s’ajuste à tout moment.', legendes: ['Modifier l’étape', 'Inscrire quelqu’un', 'Tablette', 'Ordinateur'], notes: [
+    'Nom, date, horaires, places, qui peut s’inscrire.', 'Inscrire un bénévole qui a appelé, ou le retirer.', 'Supprimer une étape, avec « Annuler ».'] },
   { id: 'nouvelle', titre: 'Bureau : nouvelle manifestation', intro: 'Un modèle, une date : le planning se calcule.', legendes: ['Modèle et date', 'Les étapes', 'Tablette', 'Ordinateur'], notes: [
-    'Modèles : belote, randonnée, repas et bal.', 'Chaque étape se place à J-64, J-15…', 'Tout reste modifiable.'] },
+    'Modèles : belote, randonnée, repas et bal.', 'Chaque étape se place à J-64, J-15…', 'Brouillon visible du seul bureau, puis ouverture.'] },
 ];
 
 const appareils = (id, leg = ['Téléphone', 'Téléphone, plus bas', 'Tablette', 'Ordinateur']) => `
@@ -195,7 +199,7 @@ pages.push(`<section class="pl pl-couv"><div class="couv">
     <div class="couv__bas">
       <p><b>Comité des Fêtes de Soulaines-sur-Aubance</b></p>
       <p>Version 3, novembre 2026. Contenus provisoires.</p>
-      <p>Une maquette cliquable accompagne ces planches.</p>
+      <p>Deux maquettes cliquables accompagnent ces planches : le site et l’espace bénévoles.</p>
     </div>
   </div>
   <div class="couv__visuel">
@@ -278,7 +282,7 @@ pages.push(`<section class="pl">${entete('Arborescence et parcours')}
         <div class="rub"><b>Retour en images</b><ul><li>Albums par année</li><li>Envoi de photos</li></ul></div>
         <div class="rub"><b>Le comité</b><ul><li>Valeurs</li><li>Bureau, bénévoles</li><li>Documents</li></ul></div>
         <div class="rub"><b>Nous contacter</b><ul><li>Coordonnées</li><li>Formulaire</li><li>Partenaires</li></ul></div>
-        <div class="rub rub--prive"><b>Espace bénévoles</b><ul><li>Code + prénom</li><li>Mes missions</li><li>Agenda partagé</li><li>Nouvelle fête</li></ul></div>
+        <div class="rub rub--prive"><b>Espace bénévoles</b><ul><li>Code + prénom</li><li>Prochaine mission</li><li>Mes missions</li><li>Planning partagé</li><li>Nouvelle fête</li></ul></div>
       </div>
     </div>
     <div class="parcours">
@@ -326,7 +330,7 @@ pages.push(`<section class="pl">${entete('Pour la suite')}
     <div class="decisions">
       <div><b>Direction</b><p>Claire et aérée : ivoire, vert, touches de terracotta.</p></div>
       <div><b>Réservations</b><p>HelloAsso : « Je réserve ma place » ou « Je participe ».</p></div>
-      <div><b>Espace bénévoles</b><p>Un code, puis son prénom.</p></div>
+      <div><b>Espace bénévoles</b><p>Un code, puis son prénom ; des onglets comme une application.</p></div>
       <div><b>En plus</b><p>Lettre, adhésion et dons, photos des habitants.</p></div>
     </div>
   </div></section>`);

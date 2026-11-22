@@ -116,8 +116,7 @@ function coquille() {
         <li><a href="#/benevoles">${ICO.cadenas} Espace bénévoles</a></li>
         <li><a href="#" data-action="doc">Accessibilité</a></li>
         <li><a href="#" data-action="doc">Mentions légales</a></li></ul></div>
-    </div>
-    <p class="wrap pied__note">Textes, prix, noms, horaires et photos provisoires.</p>`);
+    </div>`);
 }
 
 /* ---------- Routeur ---------- */

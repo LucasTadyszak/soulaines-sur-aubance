@@ -716,7 +716,7 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 .reseaux { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* ---------- Pied de page ---------- */
-.pied { position: relative; padding-block: 52px 28px; border-top: 1px solid var(--trait); color: var(--vert); }
+.pied { position: relative; padding-block: 52px 44px; border-top: 1px solid var(--trait); color: var(--vert); }
 .pied__grille { display: grid; gap: 30px; }
 @media (min-width: 720px) { .pied__grille { grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 32px; } }
 .pied__marque { display: flex; align-items: center; gap: 14px; align-self: start; }
@@ -728,10 +728,9 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 .pied a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1rem; }
 .pied__qr { margin-top: 8px; }
 .pied__qr .qr { width: 92px; padding: 8px; border: 1px solid var(--trait); border-radius: 12px; }
-.pied__note { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--trait); font-size: .875rem; color: var(--gris); }
 /* Sur téléphone : le nom, une ligne de boutons, une ligne de liens */
 @media (max-width: 719px) {
-  .pied { padding-block: 30px 20px; }
+  .pied { padding-block: 30px 28px; }
   .pied__grille { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 8px; }
   .pied__marque { flex-basis: 100%; gap: 12px; }
   .pied__marque img { width: 52px; height: 52px; }
@@ -746,7 +745,6 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
   .pied .pied__liens { display: flex; flex-wrap: wrap; gap: 0 18px; }
   .pied .pied__liens a { font-size: .9375rem; }
   .pied .pied__liens .ico { display: none; }
-  .pied__note { margin-top: 14px; padding-top: 12px; font-size: .8125rem; }
 }
 
 /* ---------- Espace bénévoles ---------- */

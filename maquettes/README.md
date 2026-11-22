@@ -1,7 +1,7 @@
-# Maquettes du site (version 1)
+# Maquettes du site (version 2)
 
-Direction graphique « Affiche de fête » : deux encres (vert forêt, terracotta) imprimées sur papier
-(blanc cassé, crème), une affiche par fête, et des billets pour tout ce qui se réserve.
+Version épurée : fond ivoire sur toutes les pages, vert forêt pour les textes et les boutons,
+terracotta en petites touches. Une affiche par fête, et des billets pour tout ce qui se réserve.
 
 ## Fichiers à ouvrir
 

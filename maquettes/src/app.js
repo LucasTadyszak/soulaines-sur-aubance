@@ -77,7 +77,7 @@ function coquille() {
     <div class="wrap menu__haut"><p>Menu</p><button class="btn-fermer" type="button" data-action="fermer-menu">${ICO.fermer} Fermer</button></div>
     <nav class="wrap" aria-label="Rubriques"><ul class="menu__liste">${NAV.map(([k, h, l], i) => `<li style="--i:${i}"><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
     <div class="wrap menu__bas">
-      <a class="btn btn--papier" href="#/benevoles">${ICO.cadenas} Espace bénévoles</a>
+      <a class="btn btn--contour" href="#/benevoles">${ICO.cadenas} Espace bénévoles</a>
       <div class="menu__contact">
         <a class="lien-ico" href="${CONTACT.telHref}">${ICO.tel} ${CONTACT.tel}</a>
         <a class="lien-ico" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook} Facebook</a>
@@ -341,10 +341,10 @@ function afficherVue() {
   v.innerHTML = typo(`<div class="visionneuse__cadre">
     <div class="visionneuse__haut"><p><b>${a.titre}</b>, ${video ? 'vidéo' : 'photo'} ${VUE.index + 1} sur ${a.photos}</p>
       <button class="btn-fermer" type="button" data-action="vis-fermer">${ICO.fermer} Fermer</button></div>
-    <div class="visionneuse__image">${photo(a.illu, 'papier', VUE.index, false)}</div>
+    <div class="visionneuse__image">${photo(a.illu, 'doux', VUE.index, false)}</div>
     <div class="visionneuse__bas">
-      <button class="btn btn--contour-papier" type="button" data-action="vis-prec">${ICO.retour} Précédente</button>
-      <button class="btn btn--contour-papier" type="button" data-action="vis-suiv">Suivante ${ICO.suivant}</button>
+      <button class="btn btn--contour" type="button" data-action="vis-prec">${ICO.retour} Précédente</button>
+      <button class="btn btn--contour" type="button" data-action="vis-suiv">Suivante ${ICO.suivant}</button>
     </div></div>`);
 }
 function ouvrirVue(album, index) {

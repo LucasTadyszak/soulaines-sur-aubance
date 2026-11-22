@@ -51,8 +51,7 @@ function affiche(e, { surtitre, accueil = false }) {
   const H = accueil ? 'h2' : 'h1';
   const id = accueil ? 'affiche-titre' : 'titre-page';
   return `
-  <section class="affiche cw-${e.couleur} encre impression" aria-labelledby="${id}">
-    <div class="trame" aria-hidden="true"></div>
+  <section class="affiche cw-papier impression" aria-labelledby="${id}">
     <div class="wrap affiche__grille">
       <p class="affiche__sur">${surtitre}</p>
       ${j >= 0 ? `<p class="tampon" role="img" aria-label="Dans ${j} jours">J-${j}</p>` : ''}
@@ -62,7 +61,7 @@ function affiche(e, { surtitre, accueil = false }) {
         <span class="affiche__mois">${MOIS[x.getMonth()]}</span>
       </div>
       <div class="affiche__illu">${illu(e.illu, 'illu--vivant')}</div>
-      <${H} class="affiche__titre" id="${id}" data-fit tabindex="-1">${e.affiche.map(l => `<span class="fit-ligne"><span>${l}</span></span>`).join(' ')}</${H}>
+      <${H} class="affiche__titre" id="${id}" tabindex="-1">${e.titre}</${H}>
       <ul class="affiche__infos">
         <li>${ICO.date}<span><time datetime="${e.date}T${e.debut}">${cap(dateLongue(e.date))}, ${e.heure}</time></span></li>
         <li>${ICO.lieu}<span>${e.lieu}</span></li>
@@ -94,7 +93,7 @@ function ligneProgramme(e) {
 
 function carteAlbum(a) {
   return `<li><a class="album" href="#/album/${a.id}">
-    <span class="album__couv">${photo(a.illu, a.couleur, 0, false)}</span>
+    <span class="album__couv">${photo(a.illu, 'doux', 0, false)}</span>
     <span class="album__titre">${a.titre}</span>
     <span class="album__meta">${dateMois(a.date)}<br>${pluriel(a.photos, 'photo')}${a.videos ? ` et ${pluriel(a.videos, 'vidéo')}` : ''}</span>
   </a></li>`;
@@ -102,7 +101,7 @@ function carteAlbum(a) {
 
 function plan() {
   return `<svg class="carte-plan" viewBox="0 0 400 240" role="img" aria-label="Plan d’accès : la salle des fêtes est dans le bourg, entre l’église et la mairie.">
-    <rect width="400" height="240" fill="var(--creme)"/>
+    <rect width="400" height="240" fill="var(--doux)"/>
     <g fill="none" stroke="var(--vert)" stroke-width="3">
       <path d="M-10 190C60 166 120 222 200 196S330 146 410 164"/><path d="M-10 204C60 180 120 236 200 210S330 160 410 178"/>
     </g>
@@ -123,8 +122,8 @@ function plan() {
 }
 
 function bandeLettre() {
-  return `<section class="bloc bloc--terre encre ne-pas-imprimer" id="lettre" aria-labelledby="t-lettre">
-    <div class="wrap lettre">
+  return `<section class="bloc ne-pas-imprimer" id="lettre" aria-labelledby="t-lettre">
+    <div class="wrap"><div class="lettre panneau-doux">
       <div class="flux">
         <h2 class="titre-bloc" id="t-lettre">La lettre du comité</h2>
         <p class="chapo">Le programme et l’ouverture des réservations, avant tout le monde. Une lettre par mois, au maximum.</p>
@@ -134,14 +133,14 @@ function bandeLettre() {
           <label for="lettre-email">Votre adresse e-mail</label>
           <div class="champ-ligne">
             <input id="lettre-email" name="email" type="email" autocomplete="email" required placeholder="prenom.nom@exemple.fr" aria-describedby="lettre-aide lettre-err">
-            <button class="btn btn--surimp" type="submit">Je m’abonne</button>
+            <button class="btn" type="submit">Je m’abonne</button>
           </div>
           <p class="aide" id="lettre-aide">Désinscription en un clic, à tout moment.</p>
           <p class="erreur" id="lettre-err" hidden>Vérifiez l’adresse : il manque peut-être le @ ou le point.</p>
         </div>
         <p class="message-ok" role="status" hidden>${ICO.ok}<span>C’est noté ! La prochaine lettre arrivera à <b data-email></b>.</span></p>
       </form>
-    </div>
+    </div></div>
   </section>`;
 }
 
@@ -180,7 +179,7 @@ function pageAccueil() {
     </div>
   </section>
 
-  <section class="bloc bloc--creme" aria-labelledby="t-bienvenue">
+  <section class="bloc bloc--ligne" aria-labelledby="t-bienvenue">
     <div class="wrap presentation">
       <div class="flux">
         <h2 class="titre-bloc" id="t-bienvenue">Bienvenue au Comité des Fêtes</h2>
@@ -192,18 +191,18 @@ function pageAccueil() {
     </div>
   </section>
 
-  <section class="bloc bloc--vert encre" aria-labelledby="t-aide">
-    <div class="wrap coupdemain">
+  <section class="bloc sans-haut" aria-labelledby="t-aide">
+    <div class="wrap"><div class="coupdemain panneau-doux">
       <div class="flux">
         <h2 class="titre-bloc" id="t-aide">Envie de donner un coup de main ?</h2>
         <p class="chapo">Installer la salle, tenir la buvette, baliser un chemin… Chaque fête tient grâce à une trentaine de bénévoles. Même deux heures, ça compte.</p>
         <div class="boutons">
-          <a class="btn btn--papier" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je deviens bénévole</a>
-          <a class="btn btn--contour-papier" href="#/reservations?ancre=soutenir">J’adhère au comité</a>
+          <a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je deviens bénévole</a>
+          <a class="btn btn--contour" href="#/reservations?ancre=soutenir">J’adhère au comité</a>
         </div>
       </div>
       <div class="coupdemain__illu">${illu('foule', 'illu--vivant')}</div>
-    </div>
+    </div></div>
   </section>
 
   <section class="bloc" aria-labelledby="t-souvenirs">
@@ -315,7 +314,7 @@ function ticket(e) {
     : `<p class="prix-gros">${e.gratuit ? 'Gratuit' : e.prix}${e.gratuit ? '' : `<span class="sr-only"> ${e.prixDetail}</span>`}</p>
        <a class="btn" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a>`;
   return `<li class="ticket-cont"><article class="ticket">
-    <div class="ticket__date cw-${e.couleur}" aria-hidden="true"><b>${jourHtml(x)}</b><span>${MOIS_COURT[x.getMonth()]}</span></div>
+    <div class="ticket__date cw-papier" aria-hidden="true"><b>${jourHtml(x)}</b><span>${MOIS_COURT[x.getMonth()]}</span></div>
     <div class="ticket__corps">
       <h3 class="ticket__titre">${e.titre}</h3>
       <p>${cap(dateLongue(e.date))}, ${e.heure}<br>${e.lieu}</p>
@@ -327,7 +326,7 @@ function ticket(e) {
 
 function ticketSoutien(s) {
   return `<li class="ticket-cont"><article class="ticket">
-    <div class="ticket__date cw-${s.couleur}" aria-hidden="true">${illu(s.illu, 'illu--vivant')}</div>
+    <div class="ticket__date cw-papier" aria-hidden="true">${illu(s.illu, 'illu--vivant')}</div>
     <div class="ticket__corps">
       <h3 class="ticket__titre">${s.titre}</h3>
       <p>${s.texte}</p>
@@ -358,7 +357,7 @@ function pageReservations() {
     <h2 class="titre-bloc espace-bas" id="t-billets">Les fêtes à réserver</h2>
     <ul class="tickets">${EVENEMENTS.map(ticket).join('')}</ul>
   </div></section>
-  <section class="bloc bloc--vert encre" id="soutenir" aria-labelledby="t-soutenir"><div class="wrap">
+  <section class="bloc bloc--creme" id="soutenir" aria-labelledby="t-soutenir"><div class="wrap">
     <div class="flux espace-bas"><h2 class="titre-bloc" id="t-soutenir">Adhérer et soutenir le comité</h2>
     <p class="chapo">L’adhésion finance le matériel et donne une voix à l’assemblée générale. Les dons, même petits, font vivre les fêtes gratuites.</p></div>
     <ul class="tickets">${ticketSoutien(SOUTIENS.adhesion)}${ticketSoutien(SOUTIENS.don)}</ul>
@@ -367,12 +366,12 @@ function pageReservations() {
 
 function recapBillet(e) {
   if (SOUTIENS[e.id]) {
-    return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date cw-${e.couleur}" aria-hidden="true">${illu(e.illu)}</div>
+    return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date cw-papier" aria-hidden="true">${illu(e.illu)}</div>
       <div class="ticket__corps"><p class="ticket__titre">${e.titre}</p><p>${e.texte}</p></div>
       <div class="ticket__talon"><p class="prix-gros">${e.prix}</p><p>${e.prixDetail}</p></div></div></div>`;
   }
   const x = d(e.date);
-  return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date cw-${e.couleur}" aria-hidden="true"><b>${jourHtml(x)}</b><span>${MOIS_COURT[x.getMonth()]}</span></div>
+  return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date cw-papier" aria-hidden="true"><b>${jourHtml(x)}</b><span>${MOIS_COURT[x.getMonth()]}</span></div>
     <div class="ticket__corps"><p class="ticket__titre">${e.titre}</p><p>${cap(dateLongue(e.date))}, ${e.heure}<br>${e.lieu}</p></div>
     <div class="ticket__talon"><p class="prix-gros">${e.gratuit ? 'Gratuit' : e.prix}</p><p>${e.prixDetail}</p></div></div></div>`;
 }
@@ -452,7 +451,6 @@ function pageSouvenirs() {
 }
 
 const RATIOS = ['4 / 5', '4 / 3', '1 / 1', '3 / 4', '16 / 11', '4 / 5', '1 / 1', '4 / 3'];
-const ALTERNANCE = { vert: ['vert', 'creme', 'terre'], terre: ['terre', 'creme', 'vert'], creme: ['creme', 'terre', 'vert'] };
 function pageAlbum(id) {
   const a = ALBUMS.find(x => x.id === id) || ALBUMS[1];
   const n = 14;
@@ -468,7 +466,7 @@ function pageAlbum(id) {
     <ul class="photos">${items.map(it => `<li>
       <button class="vignette" type="button" data-action="voir" data-album="${a.id}" data-index="${it.k}">
         <span class="sr-only">${it.video ? 'Lire la vidéo' : 'Agrandir la photo'} ${it.k + 1} sur ${a.photos}</span>
-        <span class="photo-cadre" style="aspect-ratio:${it.ratio}">${photo(a.illu, ALTERNANCE[a.couleur][it.k % 3], it.k, false)}</span>
+        <span class="photo-cadre" style="aspect-ratio:${it.ratio}">${photo(a.illu, 'doux', it.k, false)}</span>
         ${it.video ? `<span class="vignette__lecture" aria-hidden="true"><span>${ICO.lecture}</span></span><span class="vignette__duree" aria-hidden="true">1:24</span>` : ''}
       </button></li>`).join('')}</ul>
     <p class="note-droit-image espace-haut">Photos prises par les bénévoles et les habitants. Vous apparaissez sur une photo et souhaitez qu’elle soit retirée ? <a href="#/contact?sujet=photo&ancre=t-form">Écrivez-nous</a> : nous la retirons rapidement.</p>
@@ -538,7 +536,7 @@ function pageComite() {
   <section class="bloc bloc--creme" aria-labelledby="t-bureau"><div class="wrap">
     <div class="flux espace-bas"><h2 class="titre-bloc" id="t-bureau">Le bureau</h2><p class="chapo">Élu chaque année par les adhérents, en assemblée générale.</p></div>
     <ul class="bureau">${bureau.map((m, k) => `<li class="portrait">
-      <span class="portrait__visage cw-${tons[k % 3]}" aria-hidden="true"><b>${m.prenom[0]}</b></span>
+      <span class="portrait__visage" aria-hidden="true"><b>${m.prenom[0]}</b></span>
       <span class="portrait__nom">${m.prenom}</span><span class="portrait__role">${m.fonction}</span></li>`).join('')}</ul>
     <p class="aide espace-haut">Avec leur accord, les initiales seront remplacées par une photo de chaque membre.</p>
   </div></section>
@@ -549,7 +547,7 @@ function pageComite() {
       <p>Installer, servir, baliser, accueillir, ranger : il y a une place pour chacun, même pour deux heures.</p>
       <p><a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je deviens bénévole</a></p>
     </div>
-    <div class="groupe-photo">${photo('foule', 'terre', 0)}</div>
+    <div class="groupe-photo">${photo('foule', 'doux', 0)}</div>
   </div></section>
   <section class="bloc bloc--creme" aria-labelledby="t-asso"><div class="wrap deux-col">
     <div class="flux">
@@ -611,13 +609,13 @@ function pageContact(params) {
       <p class="message-ok" role="status" hidden>${ICO.ok}<span>Message envoyé. Un membre du bureau vous répond dans les prochains jours.</span></p>
     </form>
   </div></section>
-  <section class="bloc bloc--vert encre" id="benevole" aria-labelledby="t-benevole"><div class="wrap">
+  <section class="bloc" id="benevole" aria-labelledby="t-benevole"><div class="wrap">
     <div class="flux espace-bas"><h2 class="titre-bloc" id="t-benevole">Devenir bénévole</h2><p class="chapo">Deux façons d’aider le comité, selon votre temps et vos envies.</p></div>
     <div class="deux-voies">
       <div class="voie"><h3>Participer</h3><p>Donner un coup de main le jour d’une fête : installation, buvette, ravitaillement, accueil, rangement. Même deux heures, ça compte.</p>
-        <p><a class="btn btn--papier" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je propose mon aide</a></p></div>
+        <p><a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je propose mon aide</a></p></div>
       <div class="voie"><h3>Soutenir</h3><p>Adhérer, faire un don, prêter du matériel (barnum, remorque, tables) ou parler de nos fêtes autour de vous.</p>
-        <div class="boutons"><a class="btn btn--papier" href="#/reserver/adhesion">J’adhère</a><a class="btn btn--contour-papier" href="#/reserver/don">${ICO.coeur} Je fais un don</a></div></div>
+        <div class="boutons"><a class="btn" href="#/reserver/adhesion">J’adhère</a><a class="btn btn--contour" href="#/reserver/don">${ICO.coeur} Je fais un don</a></div></div>
     </div>
   </div></section>
   <section class="bloc" aria-labelledby="t-partenaires"><div class="wrap">

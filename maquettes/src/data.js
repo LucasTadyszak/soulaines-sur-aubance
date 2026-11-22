@@ -9,7 +9,7 @@
 const AUJOURDHUI = new Date(2026, 10, 22, 10, 0);
 
 const CONTACT = {
-  tel: '02 41 00 00 00',
+  tel: '02 41 00 00 00', // espaces insécables : le numéro reste sur une ligne
   telHref: 'tel:+33241000000',
   telNom: 'Martine, présidente',
   email: 'contact@exemple.fr',

@@ -24,11 +24,11 @@
 
   /* appareils */
   .appareils { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; }
-  .tel { width: 280px; flex: none; padding: 9px; border-radius: 36px; background: var(--surimp); }
+  .tel { width: 280px; flex: none; padding: 8px; border-radius: 36px; background: var(--vert); }
   .tel img { display: block; width: 100%; aspect-ratio: 390 / 844; object-fit: cover; object-position: top; border-radius: 28px; }
-  .tablette { width: 424px; flex: none; padding: 14px; border-radius: 28px; background: var(--surimp); }
+  .tablette { width: 424px; flex: none; padding: 12px; border-radius: 28px; background: var(--vert); }
   .tablette img { display: block; width: 100%; aspect-ratio: 820 / 1180; object-fit: cover; object-position: top; border-radius: 12px; }
-  .ordi { width: 438px; flex: none; border: 3px solid var(--surimp); border-radius: 10px; background: var(--surimp); overflow: hidden; }
+  .ordi { width: 438px; flex: none; border: 3px solid var(--vert); border-radius: 12px; background: var(--vert); overflow: hidden; }
   .ordi::before { content: ""; display: block; height: 22px; background: radial-gradient(circle at 14px 11px, var(--terre) 4px, transparent 4.5px), radial-gradient(circle at 30px 11px, var(--creme) 4px, transparent 4.5px), radial-gradient(circle at 46px 11px, var(--papier) 4px, transparent 4.5px); }
   .ordi img { display: block; width: 100%; aspect-ratio: 1440 / 900; object-fit: cover; object-position: top; }
   .legende-app { display: block; margin-top: 10px; text-align: center; font-weight: 700; font-size: 15px; color: var(--vert); }
@@ -48,12 +48,11 @@
   .couv__titre { font-family: var(--display); font-weight: 900; font-size: 92px; line-height: .88; letter-spacing: -.02em; }
   .couv__sous { font-size: 24px; line-height: 1.4; max-width: 30ch; }
   .couv__bas { margin-top: auto; display: grid; gap: 8px; font-size: 18px; }
-  .couv__visuel { position: relative; background: var(--terre); overflow: hidden; isolation: isolate; }
-  .couv__visuel::after { content: ""; position: absolute; inset: 0; z-index: -1; background-image: var(--grain); opacity: .22; mix-blend-mode: multiply; }
+  .couv__visuel { position: relative; background: var(--doux); overflow: hidden; }
   .couv__visuel .ordi { position: absolute; width: 760px; left: 70px; top: 110px; }
   .couv__visuel .tablette { position: absolute; width: 300px; left: 20px; top: 520px; }
   .couv__visuel .tel { position: absolute; width: 230px; left: 760px; top: 420px; }
-  .couv__visuel .tampon { position: absolute; right: 60px; top: 46px; color: var(--surimp); width: 150px; height: 150px; font-size: 26px; }
+  .couv__visuel .tampon { position: absolute; right: 60px; top: 46px; color: var(--vert); width: 150px; height: 150px; font-size: 26px; }
 
   /* concept */
   .concept { display: grid; grid-template-columns: 1fr 300px 1fr; gap: 48px; height: 100%; }
@@ -70,20 +69,21 @@
   .concept2 .principes { grid-template-columns: 1fr 1fr; gap: 16px 28px; }
   .concept2 .reponses div { padding: 8px 0; }
   .affiches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; margin-top: 26px; }
-  .affiches figure { border: 6px solid var(--surimp); border-radius: 14px; overflow: hidden; background: var(--surimp); height: 345px; }
+  .affiches figure { border: 6px solid var(--vert); border-radius: 18px; overflow: hidden; background: var(--vert); height: 345px; }
   .affiches img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
   .affiches__leg { margin-top: 10px; font-size: 16px; font-weight: 700; }
 
   /* système */
   .ds { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; }
-  .nuancier { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .nuancier { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
   .nuance { border: 3px solid var(--vert); border-radius: 8px; overflow: hidden; background: var(--papier); }
   .nuance span { display: block; height: 96px; }
   .nuance p { padding: 8px 10px 10px; font-size: 14px; line-height: 1.35; }
   .nuance b { display: block; font-family: var(--display); font-weight: 850; font-size: 18px; }
   .typo-ech { display: grid; gap: 14px; margin-top: 26px; }
-  .typo-ech .r { font-family: var(--display); font-weight: 900; font-size: 70px; line-height: .9; text-transform: uppercase; }
-  .typo-ech .r2 { font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1; }
+  .typo-ech .r { font-family: var(--display); font-weight: 700; font-size: 64px; line-height: 1; letter-spacing: -.02em; }
+  .typo-ech .r0 { font-family: var(--display); font-weight: 300; font-size: 96px; line-height: .8; letter-spacing: -.04em; }
+  .typo-ech .r2 { font-family: var(--display); font-weight: 600; font-size: 30px; line-height: 1.1; }
   .typo-ech .a { font-size: 19px; line-height: 1.5; max-width: 52ch; }
   .typo-ech small { font-size: 14px; font-weight: 700; display: block; margin-bottom: 2px; }
   .illus { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
@@ -166,7 +166,7 @@ const ECRANS = [
     '« Tout ajouter à mon agenda » envoie les dates dans le téléphone (Google, iPhone, Outlook).',
     'Lien vers les albums de la saison passée et appel à idées.'] },
   { id: 'evenement', titre: 'Fiche d’une fête', intro: 'Chaque fête a sa propre affiche, et tout ce qu’il faut savoir pour venir.', legendes: ['Haut de la fiche', 'En faisant défiler', 'Tablette', 'Ordinateur'], notes: [
-    'Une affiche par fête : couleurs et dessin propres à l’événement.',
+    'Une affiche par fête : la date en grand, le titre et un dessin propre à l’événement.',
     'En bref : quand, où, tarif, pour qui, accessibilité.',
     'Le déroulé heure par heure et le mot du comité.',
     'Plan d’accès, itinéraire, ajout à l’agenda, partage WhatsApp, SMS ou Facebook.',
@@ -184,9 +184,9 @@ const ECRANS = [
     'Bon à savoir : la contribution facultative à HelloAsso peut être mise à 0 €.',
     'Page de confirmation : ajouter à son agenda, prévenir ses amis.',
     'Toujours un numéro de téléphone pour se faire aider.'] },
-  { id: 'souvenirs', titre: 'Retour en images', intro: 'Les albums par année, comme un mur d’affiches, et les photos des habitants.', legendes: ['Les albums', 'Un album', 'Album sur tablette', 'Ordinateur'], notes: [
-    'Un onglet par année, une couverture façon affiche par fête.',
-    'Dans la grille, les photos passent en deux couleurs : l’ensemble reste harmonieux même avec des photos de téléphone. En grand, couleurs naturelles.',
+  { id: 'souvenirs', titre: 'Retour en images', intro: 'Les albums par année, en grandes vignettes, et les photos des habitants.', legendes: ['Les albums', 'Un album', 'Album sur tablette', 'Ordinateur'], notes: [
+    'Un onglet par année, une grande vignette par fête.',
+    'Les photos s’affichent en couleurs naturelles, en grand d’un simple toucher. Ici, des dessins en attendant les vraies photos.',
     'Les vidéos sont repérées par un bouton lecture.',
     'Droit à l’image : chacun peut demander le retrait d’une photo.',
     '« Vous y étiez ? » : les habitants envoient leurs photos.'] },
@@ -239,7 +239,7 @@ const appareils = (id, leg = ['Téléphone', 'Téléphone, plus bas', 'Tablette'
 
 let num = 0;
 const total = 4 + ECRANS.length + 2;
-const entete = titre => { num += 1; return `<header class="pl-haut"><h2>${titre}</h2><p>Maquettes, version 1 <b>${num}/${total}</b></p></header>`; };
+const entete = titre => { num += 1; return `<header class="pl-haut"><h2>${titre}</h2><p>Maquettes, version 2 <b>${num}/${total}</b></p></header>`; };
 
 const pages = [];
 
@@ -249,10 +249,10 @@ pages.push(`<section class="pl pl-couv"><div class="couv">
   <div class="couv__texte">
     <img src="${LOGO}" alt="Logo du Comité des Fêtes de Soulaines-sur-Aubance">
     <p class="couv__titre">Le site du comité des fêtes</p>
-    <p class="couv__sous">Maquettes pour téléphone, tablette et ordinateur. Direction graphique « Affiche de fête ».</p>
+    <p class="couv__sous">Maquettes pour téléphone, tablette et ordinateur. Version épurée : fond ivoire, vert forêt et touches de terracotta.</p>
     <div class="couv__bas">
       <p><b>Comité des Fêtes de Soulaines-sur-Aubance</b></p>
-      <p>Version 1 pour discussion en bureau, novembre 2026.</p>
+      <p>Version 2 pour discussion en bureau, novembre 2026.</p>
       <p>Textes, prix, noms et photos sont provisoires.</p>
       <p>Une maquette cliquable accompagne ces planches.</p>
     </div>
@@ -269,10 +269,10 @@ pages.push(`<section class="pl pl-couv"><div class="couv">
 pages.push(`<section class="pl">${entete('L’idée : une affiche de fête')}
   <div class="pl-corps"><div class="concept2">
     <div>
-      <h3>Le site s’imprime comme une affiche de bal</h3>
-      <p class="chapo" style="margin-bottom:20px">Deux encres, le vert forêt et le terracotta, posées sur du papier crème. Là où elles se superposent apparaît une troisième teinte, foncée : la surimpression. Tout le site suit cette règle, sans noir ni dégradé.</p>
+      <h3>Épuré et lumineux</h3>
+      <p class="chapo" style="margin-bottom:20px">Un fond ivoire sur toutes les pages, le vert forêt pour les textes et les boutons, le terracotta en petites touches : un repère, un soulignement, un dessin. Beaucoup d’air, des traits fins, des titres légers.</p>
       <div class="principes">
-        <div><b>L’affiche d’abord</b><p>Chaque fête a son affiche : date géante, titre en grandes lettres, dessin simple. L’accueil s’ouvre sur celle de la prochaine fête.</p></div>
+        <div><b>L’affiche d’abord</b><p>Chaque fête a son affiche : la date en grand, le titre, un dessin simple. L’accueil s’ouvre sur celle de la prochaine fête.</p></div>
         <div><b>Tout ce qui se réserve est un billet</b><p>Prix sur le talon, encoches, pointillés : le geste de réserver devient évident.</p></div>
         <div><b>Une seule chose forte par écran</b><p>L’affiche est le moment fort ; listes, formulaires et espace bénévoles restent calmes et alignés à gauche.</p></div>
         <div><b>Lisible par tous</b><p>Grands caractères, contrastes élevés, boutons écrits en toutes lettres, téléphone toujours proposé.</p></div>
@@ -282,10 +282,10 @@ pages.push(`<section class="pl">${entete('L’idée : une affiche de fête')}
     <div>
       <h3>Le cahier des charges, point par point</h3>
       <dl class="reponses">
-        <div><dt>Naturel et champêtre, sans être vieillot</dt><dd>Papier crème, dessins au trait, mise en page d’affiche contemporaine.</dd></div>
-        <div><dt>Moderne, mais pas froid</dt><dd>Titres à empattements épais, comme les caractères en bois des affiches, et couleurs chaudes.</dd></div>
-        <div><dt>Festif, mais pas surchargé</dt><dd>Une affiche par écran, le reste très sobre.</dd></div>
-        <div><dt>Des photos de la vie du village</dt><dd>Albums par année ; photos en deux couleurs dans les grilles pour unifier des photos d’origines variées.</dd></div>
+        <div><dt>Naturel et champêtre, sans être vieillot</dt><dd>Fond ivoire, dessins simples, mise en page aérée et actuelle.</dd></div>
+        <div><dt>Moderne, mais pas froid</dt><dd>Lignes fines et titres légers, réchauffés par le vert forêt et les touches de terracotta.</dd></div>
+        <div><dt>Festif, mais pas surchargé</dt><dd>La guirlande du logo et une affiche par fête ; tout le reste reste sobre.</dd></div>
+        <div><dt>Des photos de la vie du village</dt><dd>Albums par année, photos en grand et en couleurs naturelles.</dd></div>
         <div><dt>Des illustrations simples</dt><dd>Un dessin par fête : cartes, panneau de randonnée, boules, guitare, lampions, livre de contes.</dd></div>
         <div><dt>Une typographie lisible, des titres avec du caractère</dt><dd>Atkinson Hyperlegible pour les textes, Rokkitt pour les titres.</dd></div>
       </dl>
@@ -294,30 +294,29 @@ pages.push(`<section class="pl">${entete('L’idée : une affiche de fête')}
   <div class="affiches">
     ${['belote', 'rando', 'petanque', 'vagabond', 'guinguette', 'ranconte'].map(id => `<figure><img src="${IMG('affiche-' + id)}" alt=""></figure>`).join('')}
   </div>
-  <p class="affiches__leg">Une affiche par fête, sur téléphone : trois fonds (terracotta, vert, crème), un dessin, le titre ajusté à la largeur de l’écran.</p>
+  <p class="affiches__leg">Une affiche par fête, sur téléphone : fond ivoire, la date en grand, le titre et un dessin propre à chaque fête.</p>
   </div></section>`);
 
 /* 3. Couleurs, typographies, dessins, composants */
 pages.push(`<section class="pl">${entete('Couleurs, lettres, dessins et billets')}
   <div class="pl-corps"><div class="ds">
     <div>
-      <h3>La palette du cahier des charges</h3>
+      <h3>La palette du cahier des charges, allégée</h3>
       <div class="nuancier">
-        <div class="nuance"><span style="background:#355B48"></span><p><b>Vert forêt</b>#355B48. Textes, boutons, traits. Très lisible sur blanc cassé.</p></div>
-        <div class="nuance"><span style="background:#D78B58"></span><p><b>Terracotta</b>#D78B58. Aplats d’affiche et dessins, jamais de texte fin.</p></div>
-        <div class="nuance"><span style="background:#E8E1D0"></span><p><b>Crème</b>#E8E1D0. Fonds de rubriques. Le vert y reste bien lisible.</p></div>
-        <div class="nuance"><span style="background:#F8F6F0"></span><p><b>Blanc cassé</b>#F8F6F0. Fond principal, lisibilité.</p></div>
-        <div class="nuance"><span style="background:#2D3219"></span><p><b>Surimpression</b>#2D3219. Le texte posé sur le terracotta, bien lisible.</p></div>
+        <div class="nuance"><span style="background:#355B48"></span><p><b>Vert forêt</b>#355B48. Textes et boutons. Très lisible sur l’ivoire.</p></div>
+        <div class="nuance"><span style="background:#D78B58"></span><p><b>Terracotta</b>#D78B58. Petites touches : repères, soulignements, dessins.</p></div>
+        <div class="nuance"><span style="background:#E8E1D0"></span><p><b>Crème</b>#E8E1D0. Éclaircie pour les panneaux et le pied de page.</p></div>
+        <div class="nuance"><span style="background:#F8F6F0"></span><p><b>Ivoire</b>#F8F6F0. Fond de toutes les pages, lumineux et sobre.</p></div>
       </div>
       <div class="typo-ech">
-        <div><small>Titres : Rokkitt (caractère « égyptienne », comme les affiches en caractères de bois)</small><p class="r">Concours de belote</p><p class="r2">Le comité des fêtes</p></div>
+        <div><small>Titres : Rokkitt, fine pour les dates, plus appuyée pour les titres</small><p class="r0">23</p><p class="r">Concours de belote</p></div>
         <div><small>Textes : Atkinson Hyperlegible, dessinée pour les personnes malvoyantes</small><p class="a">Installer la salle, tenir la buvette, baliser un chemin… Chaque fête tient grâce à une trentaine de bénévoles. Même deux heures, ça compte.</p></div>
       </div>
       <h3 style="margin-top:26px">Les éléments qui reviennent</h3>
       <div class="composants">
         <div class="ligne"><a class="billet" href="#"><span class="billet__corps">Je réserve ma place</span><span class="billet__talon">10 €<small>par équipe</small></span></a><a class="billet" href="#"><span class="billet__corps">Je participe</span><span class="billet__talon billet__talon--mot">Gratuit</span></a></div>
         <div class="ligne"><span class="btn">Voir tout l’agenda</span><span class="btn btn--contour">Imprimer l’agenda</span><span class="pastille">Gratuit</span><span class="pastille pastille--contour">8 € par adulte</span><p class="tampon">J-62</p></div>
-        <p class="note-c"><b>Animations légères, sur toutes les pages :</b> la guirlande d’ampoules du logo s’allume en vague lente sous l’en-tête ; les lampions se balancent, le balisage de la randonnée avance, la boule rebondit, les notes flottent, les étoiles scintillent, les bénévoles sautillent ; le tampon J-62 respire. Au changement de page, le contenu apparaît en fondu ; le menu s’ouvre en cascade.</p>
+        <p class="note-c"><b>Animations légères :</b> la guirlande du logo s’allume en vague lente sous l’en-tête, les dessins bougent doucement, le tampon J-62 respire. Fondu entre les pages, menu en cascade.</p>
       </div>
     </div>
     <div>
@@ -325,13 +324,13 @@ pages.push(`<section class="pl">${entete('Couleurs, lettres, dessins et billets'
       <div class="illus">
         ${[['cartes', 'Belote'], ['rando', 'Randonnée'], ['boules', 'Pétanque'], ['guitare', 'Vagabond’arts'], ['lampions', 'Guinguette'], ['livre', 'Balade contée'], ['village', 'Le comité'], ['foule', 'Bénévoles']].map(([n, l]) => `<figure>${illu(n)}<figcaption>${l}</figcaption></figure>`).join('')}
       </div>
-      <p class="encadre">Les dessins sont faits de formes simples en deux encres. Ils se recolorent selon le fond de l’affiche, et les vraies photos pourront les remplacer ou les accompagner.</p>
+      <p class="encadre">Des dessins faits de formes simples, en vert et terracotta. Ils accompagnent chaque fête ; les vraies photos pourront les remplacer ou les compléter.</p>
       <div class="illus" style="grid-template-columns:repeat(3,1fr);margin-top:18px">
-        <figure style="padding:0;overflow:hidden">${photo('lampions', 'vert', 1, false)}</figure>
-        <figure style="padding:0;overflow:hidden">${photo('foule', 'terre', 0, false)}</figure>
-        <figure style="padding:0;overflow:hidden">${photo('livre', 'creme', 2, false)}</figure>
+        <figure style="padding:0;overflow:hidden">${photo('lampions', 'doux', 1, false)}</figure>
+        <figure style="padding:0;overflow:hidden">${photo('foule', 'doux', 0, false)}</figure>
+        <figure style="padding:0;overflow:hidden">${photo('livre', 'doux', 2, false)}</figure>
       </div>
-      <p class="encadre" style="margin-top:12px">Traitement des photos dans les grilles : deux couleurs et une fine trame, comme une impression. En grand, la photo garde ses couleurs.</p>
+      <p class="encadre" style="margin-top:12px">Emplacements des photos : coins arrondis, fond crème très clair. Les vraies photos s’y afficheront en couleurs naturelles.</p>
     </div>
   </div></div></section>`);
 
@@ -406,7 +405,7 @@ pages.push(`<section class="pl">${entete('Adapté à tous les habitants')}
   </div></div></section>`);
 
 /* 7. Suite */
-pages.push(`<section class="pl">${entete('Pour la version 2')}
+pages.push(`<section class="pl">${entete('Pour la suite')}
   <div class="pl-corps"><div class="suite">
     <section><h3>À rassembler pour la suite</h3><ul>
       <li>Des photos réelles des fêtes, du village et, avec leur accord, des membres du bureau.</li>
@@ -416,7 +415,7 @@ pages.push(`<section class="pl">${entete('Pour la version 2')}
       <li>Les textes de présentation : année de création, histoire, valeurs à valider.</li>
       <li>Les listes du bureau et des bénévoles, et les étapes types de chaque fête.</li></ul></section>
     <section><h3>Questions pour le bureau</h3><ul>
-      <li>Garde-t-on les photos en deux couleurs dans les grilles des albums ?</li>
+      <li>Préférez-vous des photos ou des dessins pour illustrer chaque fête ?</li>
       <li>Qui mettra à jour l’agenda et les albums ? Faut-il pour cela un espace de mise à jour très simple ?</li>
       <li>Les rappels automatiques aux bénévoles (e-mail ou SMS la veille) : plus tard, ou pas du tout ?</li>
       <li>Quelle adresse internet souhaitez-vous pour le site ?</li>
@@ -424,12 +423,12 @@ pages.push(`<section class="pl">${entete('Pour la version 2')}
     <section><h3>Les prochaines étapes</h3><ol class="suite-etapes">
       <li>Le bureau donne son avis sur ces maquettes.</li>
       <li>On rassemble les textes, les photos, les dates et les tarifs.</li>
-      <li>Deuxième version des maquettes, avec les vrais contenus.</li>
+      <li>Nouvelle version des maquettes, avec les vrais contenus.</li>
       <li>Essai avec quelques bénévoles, puis mise en ligne.</li></ol></section>
   </div>
   <h3 class="decisions-titre">Ce qui est déjà décidé</h3>
   <div class="decisions">
-    <div><b>Direction graphique</b><p>« Affiche de fête » : deux encres sur papier crème, une affiche par fête, des billets pour réserver.</p></div>
+    <div><b>Direction graphique</b><p>Épurée et lumineuse : fond ivoire, vert forêt, touches de terracotta ; une affiche par fête, des billets pour réserver.</p></div>
     <div><b>Réservations</b><p>Avec HelloAsso, pour les fêtes gratuites comme payantes : « Je réserve ma place » ou « Je participe ».</p></div>
     <div><b>Espace bénévoles</b><p>Un code d’accès donné par le bureau, puis le prénom. Pas de mot de passe.</p></div>
     <div><b>Fonctions en plus</b><p>Lettre d’information, adhésion et dons en ligne, photos envoyées par les habitants.</p></div>

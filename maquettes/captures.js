@@ -22,7 +22,7 @@ const ECRANS = [
   { id: 'accueil', route: '', m: [0, '#t-programme'], t: [0], d: [0] },
   { id: 'menu', route: '', m: [{ action: '__demo.menu()' }, { action: '__demo.confort()' }], t: [{ action: '__demo.menu()' }], d: [{ action: '__demo.confort()' }] },
   { id: 'agenda', route: 'agenda', m: [0, '#saison-1'], t: [0], d: [0] },
-  { id: 'evenement', route: 'evenement/belote', m: [0, { cible: '.en-bref', defile: true }], t: [0], d: [0] },
+  { id: 'evenement', route: 'evenement/belote', m: [0, { cible: '.fiche h2' }], t: [0], d: [0] },
   { id: 'reservations', route: 'reservations', m: [0, '#t-billets'], t: ['#t-billets'], d: [0] },
   { id: 'reserver', route: 'reserver/belote', m: [0, { route: 'merci/belote' }], t: [0], d: [0] },
   { id: 'souvenirs', route: 'retour-en-images', m: [0, { route: 'album/guinguette-2026' }], t: [{ route: 'album/guinguette-2026', cible: '.photos' }], d: [0] },

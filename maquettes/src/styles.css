@@ -738,6 +738,25 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 .pied__qr { margin-top: 8px; }
 .pied__qr .qr { width: 92px; padding: 8px; border: 1px solid var(--trait); border-radius: 12px; }
 .pied__note { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--trait); font-size: .875rem; color: var(--gris); }
+/* Sur téléphone : le nom, une ligne de boutons, une ligne de liens */
+@media (max-width: 719px) {
+  .pied { padding-block: 30px 20px; }
+  .pied__grille { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 8px; }
+  .pied__marque { flex-basis: 100%; gap: 12px; }
+  .pied__marque img { width: 52px; height: 52px; }
+  .pied__marque strong { font-size: 1.375rem; }
+  .pied__titre, .pied__qr { display: none; }
+  .pied .pied__icones { display: flex; gap: 8px; }
+  .pied .pied__icones a { justify-content: center; min-width: 46px; height: 46px; min-height: 46px; padding: 0 12px; border: 1px solid var(--trait); border-radius: 999px; background: var(--blanc); color: var(--nuit); text-decoration: none; }
+  .pied .pied__icones a:hover { border-color: var(--vert); }
+  .pied .pied__tel { gap: 8px; padding: 0 16px 0 14px; font-size: .9375rem; font-weight: 700; }
+  .pied__libelle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pied__col--site { flex-basis: 100%; }
+  .pied .pied__liens { display: flex; flex-wrap: wrap; gap: 0 18px; }
+  .pied .pied__liens a { font-size: .9375rem; }
+  .pied .pied__liens .ico { display: none; }
+  .pied__note { margin-top: 14px; padding-top: 12px; font-size: .8125rem; }
+}
 
 /* ---------- Espace bénévoles ---------- */
 .coulisses-bande { border-bottom: 1px solid var(--trait); }

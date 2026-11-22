@@ -105,14 +105,14 @@ function coquille() {
         <img src="${LOGO}" alt="Logo du Comité des Fêtes de Soulaines-sur-Aubance" width="84" height="84">
         <p><strong>Comité des Fêtes</strong>Soulaines-sur-Aubance</p>
       </div>
-      <div><h2 class="pied__titre">Nous joindre</h2><ul>
-        <li><a href="${CONTACT.telHref}">${ICO.tel} ${CONTACT.tel}</a></li>
-        <li><a href="mailto:${CONTACT.email}">${ICO.email} ${CONTACT.email}</a></li></ul></div>
-      <div><h2 class="pied__titre">Nous suivre</h2><ul>
-        <li><a href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook} Facebook</a></li>
-        <li><a href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram} Instagram</a></li></ul>
+      <div class="pied__col pied__col--contact"><h2 class="pied__titre">Nous joindre</h2><ul class="pied__icones">
+        <li><a class="pied__tel" href="${CONTACT.telHref}">${ICO.tel}<span>${CONTACT.tel}</span></a></li>
+        <li><a href="mailto:${CONTACT.email}">${ICO.email}<span class="pied__libelle">${CONTACT.email}</span></a></li></ul></div>
+      <div class="pied__col pied__col--contact"><h2 class="pied__titre">Nous suivre</h2><ul class="pied__icones">
+        <li><a href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook}<span class="pied__libelle">Facebook</span></a></li>
+        <li><a href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram}<span class="pied__libelle">Instagram</span></a></li></ul>
         <div class="pied__qr"><div class="qr" role="img" aria-label="QR code vers la page du comité">${QR_SVG}</div></div></div>
-      <div><h2 class="pied__titre">Le site</h2><ul>
+      <div class="pied__col pied__col--site"><h2 class="pied__titre">Le site</h2><ul class="pied__liens">
         <li><a href="#/benevoles">${ICO.cadenas} Espace bénévoles</a></li>
         <li><a href="#" data-action="doc">Accessibilité</a></li>
         <li><a href="#" data-action="doc">Mentions légales</a></li></ul></div>

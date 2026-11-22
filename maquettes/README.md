@@ -14,6 +14,10 @@ Direction graphique « Affiche de fête » : deux encres (vert forêt, terracott
 
 Les textes, prix, noms, horaires et photos sont fictifs : ils seront remplacés par les vraies informations.
 
+Animations : la guirlande d'ampoules du logo s'allume en vague lente sous l'en-tête, les grands dessins
+bougent doucement, le contenu apparaît en fondu au changement de page. Elles s'arrêtent avec
+« Animations décoratives » dans le bouton « Aa », ou automatiquement si l'appareil demande moins d'animations.
+
 ## Sources
 
 - `src/styles.css` : jetons de couleur, typographies, composants (affiche, billet, tampon…).

@@ -68,13 +68,14 @@ function coquille() {
       </a>
       <nav class="nav-site" aria-label="Principale"><ul>${NAV.map(([k, h, l]) => `<li><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
       <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace bénévoles</span></a>
-      <button class="btn-outil" type="button" data-action="confort" aria-expanded="false" aria-controls="confort"><span aria-hidden="true">Aa</span><span class="sr-only">Confort de lecture : taille du texte et contraste</span></button>
+      <button class="btn-outil" type="button" data-action="confort" aria-expanded="false" aria-controls="confort"><span aria-hidden="true">Aa</span><span class="sr-only">Confort de lecture : taille du texte, contraste et animations</span></button>
       <button class="btn-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="menu">${ICO.menu} Menu</button>
-    </div>`);
+    </div>
+    <div class="guirlande" aria-hidden="true">${Array.from({ length: 22 }, (_, k) => `<i style="--k:${k}"></i>`).join('')}</div>`);
 
   $('#menu').innerHTML = typo(`
     <div class="wrap menu__haut"><p>Menu</p><button class="btn-fermer" type="button" data-action="fermer-menu">${ICO.fermer} Fermer</button></div>
-    <nav class="wrap" aria-label="Rubriques"><ul class="menu__liste">${NAV.map(([k, h, l]) => `<li><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
+    <nav class="wrap" aria-label="Rubriques"><ul class="menu__liste">${NAV.map(([k, h, l], i) => `<li style="--i:${i}"><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
     <div class="wrap menu__bas">
       <a class="btn btn--papier" href="#/benevoles">${ICO.cadenas} Espace bénévoles</a>
       <div class="menu__contact">
@@ -94,6 +95,7 @@ function coquille() {
       </div>
     </fieldset>
     <label class="interrupteur"><span>Contraste renforcé</span><input type="checkbox" role="switch" name="contraste"></label>
+    <label class="interrupteur"><span>Animations décoratives</span><input type="checkbox" role="switch" name="animations"></label>
     <p class="aide">Ces réglages restent enregistrés sur cet appareil.</p>
     <button class="btn btn--contour btn--large confort__fermer" type="button" data-action="fermer-confort">Fermer</button>`);
 
@@ -142,6 +144,9 @@ function rendre({ premier = false, garderScroll = false } = {}) {
   const main = $('#contenu');
   main.innerHTML = typo(html);
   document.body.classList.toggle('avec-barre', !!$('.barre-resa', main));
+  if (!premier && !garderScroll && animationsPermises() && main.animate) {
+    main.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  }
 
   let t = titre;
   if (!t) { const h1 = $('h1', main); t = h1 ? h1.textContent.replace(/\s+/g, ' ').trim() : 'Accueil'; }
@@ -230,17 +235,23 @@ function fermerMenu(rendreFocus = true) {
 }
 
 /* ---------- Confort de lecture ---------- */
-let PREFS = Object.assign({ taille: 1, contraste: false }, lire('cdf-prefs') || {});
+let PREFS = Object.assign({ taille: 1, contraste: false, animations: true }, lire('cdf-prefs') || {});
+function animationsPermises() {
+  return PREFS.animations !== false && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 function appliquerPrefs() {
   const html = document.documentElement;
   html.classList.remove('taille-2', 'taille-3');
   if (PREFS.taille > 1) html.classList.add(`taille-${PREFS.taille}`);
   html.classList.toggle('contraste', !!PREFS.contraste);
+  html.classList.toggle('calme', PREFS.animations === false);
   const c = $('#confort');
   if (c) {
     $$('input[name="taille"]', c).forEach(i => { i.checked = Number(i.value) === Number(PREFS.taille); });
     const s = $('input[name="contraste"]', c);
     if (s) s.checked = !!PREFS.contraste;
+    const an = $('input[name="animations"]', c);
+    if (an) an.checked = PREFS.animations !== false;
   }
   requestAnimationFrame(ajusterTitres);
 }
@@ -517,6 +528,7 @@ document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.name === 'taille') { PREFS.taille = Number(t.value); ecrire('cdf-prefs', PREFS); appliquerPrefs(); }
   if (t.name === 'contraste') { PREFS.contraste = t.checked; ecrire('cdf-prefs', PREFS); appliquerPrefs(); }
+  if (t.name === 'animations') { PREFS.animations = t.checked; ecrire('cdf-prefs', PREFS); appliquerPrefs(); }
   if (t.type === 'file') {
     const ul = t.closest('.champ').querySelector('.fichiers');
     ul.innerHTML = Array.from(t.files).map(f => `<li>${ICO.photo.replace('class="ico"', 'class="ico" style="width:18px;height:18px;display:inline-block;vertical-align:-3px"')} ${f.name}</li>`).join('');

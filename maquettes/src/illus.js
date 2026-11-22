@@ -7,17 +7,17 @@
 
 const COEUR = 'M0-7C-5-17-21-15-20-2C-19 8 0 19 0 19S19 8 20-2C21-15 5-17 0-7Z';
 
-function lampion(x, y, grand) {
+function lampion(x, y, grand, k = 0) {
   const rx = grand ? 14 : 11, ry = grand ? 17 : 13;
   const cy = y + 12 + ry;
-  return `<path class="t1" d="M${x} ${y}V${y + 9}" stroke-width="2.5"/>
+  return `<g class="a-lampion" style="transform-origin:${x}px ${y}px;--d:${(-k * 0.9).toFixed(1)}s"><path class="t1" d="M${x} ${y}V${y + 9}" stroke-width="2.5"/>
     <rect class="i1" x="${x - 6}" y="${y + 7}" width="12" height="5" rx="1.5"/>
     <ellipse class="i2" cx="${x}" cy="${cy}" rx="${rx}" ry="${ry}"/>
     <ellipse class="t1" cx="${x}" cy="${cy}" rx="${rx * .38}" ry="${ry}" stroke-width="2.4"/>
-    <rect class="i1" x="${x - 5}" y="${cy + ry - 2}" width="10" height="5" rx="1.5"/>`;
+    <rect class="i1" x="${x - 5}" y="${cy + ry - 2}" width="10" height="5" rx="1.5"/></g>`;
 }
 
-function personne(x, H, sol = 172, bras = 'haut') {
+function personne(x, H, k = 0, sol = 172, bras = 'haut') {
   const r = H * 0.105, cy = sol - H + r, w = H * 0.27;
   const ep = sol - H + 2.3 * r;           // épaules
   const ha = sol - H * 0.42;              // hanches
@@ -25,9 +25,9 @@ function personne(x, H, sol = 172, bras = 'haut') {
   const b = bras === 'haut'
     ? `M${x - w / 2 + 2} ${ep + 4}L${x - w / 2 - H * .2} ${ep - H * .22}M${x + w / 2 - 2} ${ep + 4}L${x + w / 2 + H * .2} ${ep - H * .22}`
     : `M${x - w / 2 + 2} ${ep + 4}L${x - w / 2 - H * .12} ${ha}M${x + w / 2 - 2} ${ep + 4}L${x + w / 2 + H * .12} ${ha}`;
-  return `<circle class="i1" cx="${x}" cy="${cy}" r="${r}"/>
+  return `<g class="a-pers" style="--d:${(-k * 0.55).toFixed(2)}s"><circle class="i1" cx="${x}" cy="${cy}" r="${r}"/>
     <rect class="i1" x="${x - w / 2}" y="${ep}" width="${w}" height="${ha - ep + 2}" rx="${w * .3}"/>
-    <path class="t1" stroke-width="${sw}" stroke-linecap="round" d="${b}M${x - w * .22} ${ha}L${x - w * .3} ${sol}M${x + w * .22} ${ha}L${x + w * .3} ${sol}"/>`;
+    <path class="t1" stroke-width="${sw}" stroke-linecap="round" d="${b}M${x - w * .22} ${ha}L${x - w * .3} ${sol}M${x + w * .22} ${ha}L${x + w * .3} ${sol}"/></g>`;
 }
 
 const ILLUS = {
@@ -37,7 +37,7 @@ const ILLUS = {
       <path class="ik" transform="translate(84 106) scale(1.3)" d="${COEUR}"/>
       <path class="ik" transform="translate(56 66) scale(.45)" d="${COEUR}"/>
     </g>
-    <g class="enc1"><g transform="rotate(11 122 108)">
+    <g class="enc1"><g class="a-bascule"><g transform="rotate(11 122 108)">
       <rect class="t1" x="80" y="44" width="86" height="122" rx="10" stroke-width="6"/>
       <g class="i1" transform="translate(123 100)">
         <circle cx="0" cy="-16" r="13"/><circle cx="-15" cy="5" r="13"/><circle cx="15" cy="5" r="13"/>
@@ -46,12 +46,12 @@ const ILLUS = {
       <g class="i1" transform="translate(150 146) scale(.38)">
         <circle cx="0" cy="-16" r="13"/><circle cx="-15" cy="5" r="13"/><circle cx="15" cy="5" r="13"/><path d="M-4 2h8l7 28h-22z"/>
       </g>
-    </g></g>`,
+    </g></g></g>`,
 
   rando: () => `
-    <circle class="i2" cx="150" cy="52" r="28"/>
+    <circle class="i2 a-soleil" cx="150" cy="52" r="28"/>
     <path class="i2" d="M0 142C34 118 70 116 104 134C134 150 166 130 200 122V200H0Z"/>
-    <path class="tk" d="M40 200C52 182 108 182 112 166C116 152 138 146 162 140" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
+    <path class="tk a-marche" d="M40 200C52 182 108 182 112 166C116 152 138 146 162 140" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
     <g class="enc1">
       <rect class="i1" x="62" y="56" width="9" height="112" rx="2"/>
       <path class="i1" d="M71 62H130L143 75L130 88H71Z"/>
@@ -64,19 +64,22 @@ const ILLUS = {
   boules: () => `
     <rect class="i2" x="0" y="160" width="200" height="8" rx="4"/>
     <circle class="i2" cx="114" cy="151" r="8"/>
-    <path class="t2" d="M58 70C84 34 118 30 132 40" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 11"/>
+    <path class="t2 a-marche" d="M58 70C84 34 118 30 132 40" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12"/>
     <g class="enc1">
       <circle class="i1" cx="62" cy="132" r="28"/>
       <circle class="i1" cx="156" cy="140" r="20"/>
-      <circle class="i1" cx="156" cy="50" r="20"/>
     </g>
     <g class="tk" stroke-width="3.5" stroke-linecap="round">
       <path d="M38 120C52 130 72 130 86 120"/><path d="M40 144C54 134 72 134 84 144"/>
-      <path d="M140 132C150 138 162 138 172 132"/><path d="M140 42C150 48 162 48 172 42"/>
+      <path d="M140 132C150 138 162 138 172 132"/>
+    </g>
+    <g class="a-rebond">
+      <g class="enc1"><circle class="i1" cx="156" cy="50" r="20"/></g>
+      <path class="tk" stroke-width="3.5" stroke-linecap="round" d="M140 42C150 48 162 48 172 42"/>
     </g>`,
 
   guitare: () => `
-    <g transform="rotate(28 100 110)">
+    <g class="a-balance"><g transform="rotate(28 100 110)">
       <g class="i2"><circle cx="100" cy="142" r="38"/><circle cx="100" cy="98" r="28"/><rect x="78" y="100" width="44" height="40"/></g>
       <circle class="ik" cx="100" cy="116" r="11"/>
       <g class="enc1">
@@ -85,28 +88,28 @@ const ILLUS = {
         <rect class="i1" x="83" y="148" width="34" height="8" rx="2"/>
         <path class="t1" stroke-width="1.6" d="M97 24V150M100 24V150M103 24V150"/>
       </g>
-    </g>
+    </g></g>
     <g class="enc1 i1">
-      <ellipse cx="36" cy="72" rx="10" ry="7.5" transform="rotate(-20 36 72)"/><rect x="43" y="32" width="4.5" height="40"/>
-      <path d="M47.5 32c10 3 15 10 13 20c-3-7-7-10-13-11z"/>
-      <ellipse cx="166" cy="176" rx="8" ry="6" transform="rotate(-20 166 176)"/><rect x="171.5" y="146" width="4" height="30"/>
+      <g class="a-note"><ellipse cx="36" cy="72" rx="10" ry="7.5" transform="rotate(-20 36 72)"/><rect x="43" y="32" width="4.5" height="40"/>
+      <path d="M47.5 32c10 3 15 10 13 20c-3-7-7-10-13-11z"/></g>
+      <g class="a-note" style="--d:-1.9s"><ellipse cx="166" cy="176" rx="8" ry="6" transform="rotate(-20 166 176)"/><rect x="171.5" y="146" width="4" height="30"/></g>
     </g>`,
 
   lampions: () => `
     <path class="t1" d="M-4 36Q100 104 204 36" stroke-width="3.5"/>
-    ${lampion(28, 54, false)}${lampion(68, 67, true)}${lampion(108, 70, false)}${lampion(148, 63, true)}${lampion(184, 48, false)}
+    ${lampion(28, 54, false, 0)}${lampion(68, 67, true, 1)}${lampion(108, 70, false, 2)}${lampion(148, 63, true, 3)}${lampion(184, 48, false, 4)}
     <g transform="rotate(-14 80 150)"><path class="i2" d="M65 132h30c-1 10-6 16-15 16s-14-6-15-16z"/></g>
     <g transform="rotate(14 120 150)"><path class="i2" d="M105 132h30c-1 10-6 16-15 16s-14-6-15-16z"/></g>
     <g class="enc1 t1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
       <g transform="rotate(-14 80 150)"><path d="M64 118h32c0 18-6 30-16 30s-16-12-16-30z"/><path d="M80 148v22M68 172h24"/></g>
       <g transform="rotate(14 120 150)"><path d="M104 118h32c0 18-6 30-16 30s-16-12-16-30z"/><path d="M120 148v22M108 172h24"/></g>
     </g>
-    <g class="t2" stroke-width="4" stroke-linecap="round"><path d="M100 110v-12M88 113l-7-9M112 113l7-9"/></g>`,
+    <g class="t2 a-scintille" stroke-width="4" stroke-linecap="round"><path d="M100 110v-12M88 113l-7-9M112 113l7-9"/></g>`,
 
   livre: () => `
-    <circle class="i2" cx="146" cy="50" r="26"/><circle class="ik" cx="158" cy="42" r="23"/>
+    <g class="a-lune"><circle class="i2" cx="146" cy="50" r="26"/><circle class="ik" cx="158" cy="42" r="23"/></g>
     <g class="i2">
-      <path d="M58 26l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path d="M96 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M34 64l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+      <path class="a-etoile" d="M58 26l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path class="a-etoile" style="--d:-1.1s" d="M96 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path class="a-etoile" style="--d:-2.2s" d="M34 64l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
     </g>
     <path class="ip" d="M100 108C82 96 50 94 26 100V172C50 166 82 168 100 180C118 168 150 166 174 172V100C150 94 118 96 100 108Z"/>
     <g class="enc1">
@@ -119,9 +122,9 @@ const ILLUS = {
     </g>`,
 
   village: () => `
-    <circle class="i2" cx="130" cy="80" r="46"/>
+    <circle class="i2 a-soleil" cx="130" cy="80" r="46"/>
     <path class="t1" d="M0 26Q60 66 122 38" stroke-width="2.5"/>
-    <g class="i2"><circle cx="14" cy="36" r="5"/><circle cx="36" cy="45" r="5"/><circle cx="58" cy="49" r="5"/><circle cx="80" cy="48" r="5"/><circle cx="102" cy="44" r="5"/></g>
+    <g class="i2">${[[14, 36], [36, 45], [58, 49], [80, 48], [102, 44]].map(([x, y], k) => `<circle class="a-ampoule" style="--d:${-k * 0.6}s" cx="${x}" cy="${y}" r="5"/>`).join('')}</g>
     <g class="i2"><path d="M6 172V134L28 116L50 134V172Z"/><path d="M176 172V142L194 126L212 142V172Z"/></g>
     <g class="ik"><rect x="20" y="142" width="16" height="14"/><rect x="186" y="150" width="12" height="12"/></g>
     <g class="enc1">
@@ -140,15 +143,15 @@ const ILLUS = {
   foule: () => `
     <circle class="i2" cx="104" cy="92" r="58"/>
     <path class="t1" d="M-4 20Q100 70 204 20" stroke-width="2.5"/>
-    <g class="i2"><circle cx="22" cy="31" r="5"/><circle cx="52" cy="40" r="5"/><circle cx="82" cy="44" r="5"/><circle cx="118" cy="44" r="5"/><circle cx="148" cy="40" r="5"/><circle cx="178" cy="31" r="5"/></g>
+    <g class="i2">${[[22, 31], [52, 40], [82, 44], [118, 44], [148, 40], [178, 31]].map(([x, y], k) => `<circle class="a-ampoule" style="--d:${-k * 0.5}s" cx="${x}" cy="${y}" r="5"/>`).join('')}</g>
     <g class="enc1">
-      ${personne(30, 92)}${personne(70, 112)}${personne(104, 64)}${personne(134, 100)}${personne(172, 82)}
+      ${personne(30, 92, 0)}${personne(70, 112, 2)}${personne(104, 64, 4)}${personne(134, 100, 1)}${personne(172, 82, 3)}
       <rect class="i1" x="0" y="172" width="200" height="6"/>
     </g>`,
 
-  coeur: () => `
+  coeur: () => `<g class="a-battement">
     <path class="i2" transform="translate(92 104) scale(3.4)" d="${COEUR}"/>
-    <g class="enc1"><path class="t1" stroke-width="2" transform="translate(110 96) scale(3.4)" d="${COEUR}"/></g>`,
+    <g class="enc1"><path class="t1" stroke-width="2" transform="translate(110 96) scale(3.4)" d="${COEUR}"/></g></g>`,
 
   cadenas: () => `
     <rect class="i2" x="46" y="90" width="108" height="86" rx="10"/>

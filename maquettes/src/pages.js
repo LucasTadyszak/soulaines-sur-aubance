@@ -61,7 +61,7 @@ function affiche(e, { surtitre, accueil = false }) {
         <span class="affiche__jour">${jourHtml(x)}</span>
         <span class="affiche__mois">${MOIS[x.getMonth()]}</span>
       </div>
-      <div class="affiche__illu">${illu(e.illu)}</div>
+      <div class="affiche__illu">${illu(e.illu, 'illu--vivant')}</div>
       <${H} class="affiche__titre" id="${id}" data-fit tabindex="-1">${e.affiche.map(l => `<span class="fit-ligne"><span>${l}</span></span>`).join(' ')}</${H}>
       <ul class="affiche__infos">
         <li>${ICO.date}<span><time datetime="${e.date}T${e.debut}">${cap(dateLongue(e.date))}, ${e.heure}</time></span></li>
@@ -155,7 +155,7 @@ function entetePage({ titre, chapo, illuNom, retour, extra = '' }) {
         ${chapo ? `<p class="chapo">${chapo}</p>` : ''}
         ${extra}
       </div>
-      ${illuNom ? `<div class="entete-page__illu">${illu(illuNom)}</div>` : ''}
+      ${illuNom ? `<div class="entete-page__illu">${illu(illuNom, 'illu--vivant')}</div>` : ''}
     </div>
   </header>`;
 }
@@ -188,7 +188,7 @@ function pageAccueil() {
         <p class="mesure">Notre idée est simple : que le village reste un endroit où l’on se croise, où l’on se parle et où l’on fait la fête ensemble.</p>
         <p><a class="btn btn--contour" href="#/le-comite">Découvrir le comité</a></p>
       </div>
-      <div class="presentation__illu">${illu('village')}</div>
+      <div class="presentation__illu">${illu('village', 'illu--vivant')}</div>
     </div>
   </section>
 
@@ -202,7 +202,7 @@ function pageAccueil() {
           <a class="btn btn--contour-papier" href="#/reservations?ancre=soutenir">J’adhère au comité</a>
         </div>
       </div>
-      <div class="coupdemain__illu">${illu('foule')}</div>
+      <div class="coupdemain__illu">${illu('foule', 'illu--vivant')}</div>
     </div>
   </section>
 
@@ -327,7 +327,7 @@ function ticket(e) {
 
 function ticketSoutien(s) {
   return `<li class="ticket-cont"><article class="ticket">
-    <div class="ticket__date cw-${s.couleur}" aria-hidden="true">${illu(s.illu)}</div>
+    <div class="ticket__date cw-${s.couleur}" aria-hidden="true">${illu(s.illu, 'illu--vivant')}</div>
     <div class="ticket__corps">
       <h3 class="ticket__titre">${s.titre}</h3>
       <p>${s.texte}</p>

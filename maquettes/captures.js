@@ -51,7 +51,7 @@ async function vue(browser, ecran, app, v, n) {
     await page.evaluate(sel => {
       const el = document.querySelector(sel);
       const h = document.querySelector('.entete-site').offsetHeight;
-      if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - h - 16);
+      if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - h - 34);
     }, cible);
   }
   if (o.action) await page.evaluate(o.action);

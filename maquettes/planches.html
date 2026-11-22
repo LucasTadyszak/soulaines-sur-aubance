@@ -94,7 +94,7 @@
   .composants .ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
   .composants .billet { min-width: 340px; }
   .composants .tampon { color: var(--vert); }
-  .composants .note-c { font-size: 15px; }
+  .composants .note-c { font-size: 16px; line-height: 1.45; max-width: 64ch; }
 
   /* arborescence */
   .arbo { display: grid; grid-template-rows: auto 1fr; gap: 26px; height: 100%; }
@@ -154,7 +154,7 @@ const ECRANS = [
     'Le bouton s’appelle « Menu », pas seulement trois traits.',
     'Menu plein écran, très gros caractères, la rubrique en cours est repérée.',
     'Accès direct à l’espace bénévoles, au téléphone et aux réseaux sociaux.',
-    '« Aa » : trois tailles de texte et un contraste renforcé, gardés en mémoire sur l’appareil.',
+    '« Aa » : trois tailles de texte, un contraste renforcé et l’arrêt des animations, gardés en mémoire sur l’appareil.',
     'Sur ordinateur, les six rubriques restent visibles en permanence.'] },
   { id: 'agenda', titre: 'Agenda', intro: 'Toute l’année, rangée par saison, avec la réservation au bout du doigt.', notes: [
     'Chaque fête : date, heure, lieu, tarif et son billet de réservation.',
@@ -273,6 +273,7 @@ pages.push(`<section class="pl">${entete('L’idée : une affiche de fête')}
         <div><b>Tout ce qui se réserve est un billet</b><p>Prix sur le talon, encoches, pointillés : le geste de réserver devient évident.</p></div>
         <div><b>Une seule chose forte par écran</b><p>L’affiche est le moment fort ; listes, formulaires et espace bénévoles restent calmes et alignés à gauche.</p></div>
         <div><b>Lisible par tous</b><p>Grands caractères, contrastes élevés, boutons écrits en toutes lettres, téléphone toujours proposé.</p></div>
+        <div><b>Un village qui vit</b><p>La guirlande du logo scintille sous l’en-tête, les dessins bougent doucement. Tout s’arrête d’un geste dans « Aa ».</p></div>
       </div>
     </div>
     <div>
@@ -313,6 +314,7 @@ pages.push(`<section class="pl">${entete('Couleurs, lettres, dessins et billets'
       <div class="composants">
         <div class="ligne"><a class="billet" href="#"><span class="billet__corps">Je réserve ma place</span><span class="billet__talon">10 €<small>par équipe</small></span></a><a class="billet" href="#"><span class="billet__corps">Je participe</span><span class="billet__talon billet__talon--mot">Gratuit</span></a></div>
         <div class="ligne"><span class="btn">Voir tout l’agenda</span><span class="btn btn--contour">Imprimer l’agenda</span><span class="pastille">Gratuit</span><span class="pastille pastille--contour">8 € par adulte</span><p class="tampon">J-62</p></div>
+        <p class="note-c"><b>Animations légères, sur toutes les pages :</b> la guirlande d’ampoules du logo s’allume en vague lente sous l’en-tête ; les lampions se balancent, le balisage de la randonnée avance, la boule rebondit, les notes flottent, les étoiles scintillent, les bénévoles sautillent ; le tampon J-62 respire. Au changement de page, le contenu apparaît en fondu ; le menu s’ouvre en cascade.</p>
       </div>
     </div>
     <div>
@@ -380,7 +382,7 @@ pages.push(`<section class="pl">${entete('Adapté à tous les habitants')}
       <li>Zones à toucher d’au moins 44 à 48 px, boutons écrits en toutes lettres.</li>
       <li>Navigation complète au clavier, focus bien visible, lien « Aller au contenu ».</li>
       <li>Fonctionne de 320 px (petit téléphone) au grand écran, sans défilement horizontal, y compris texte agrandi à 125 %.</li>
-      <li>Une seule animation (l’affiche qui « s’imprime »), désactivée si l’appareil le demande.</li></ul></section>
+      <li>Animations lentes et discrètes, arrêtables dans « Aa » et coupées automatiquement si l’appareil demande moins d’animations.</li></ul></section>
     <section><h3>Lecteurs d’écran</h3><ul>
       <li>Titres hiérarchisés sur chaque page.</li>
       <li>Les dates sont lues en entier : « samedi 23 janvier 2027 ».</li>

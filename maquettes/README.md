@@ -1,7 +1,8 @@
-# Maquettes du site (version 2)
+# Maquettes du site (version 3)
 
-Version épurée : fond ivoire sur toutes les pages, vert forêt pour les textes et les boutons,
-terracotta en petites touches. Une affiche par fête, et des billets pour tout ce qui se réserve.
+Claire et aérée : fond ivoire, cartes blanches, grands titres en Instrument Serif, dates en forme de
+calendrier, peu de texte. Vert pour le texte et les actions, terracotta en petites touches.
+Des billets pour tout ce qui se réserve ; pour les bénévoles, les fêtes à gauche et les étapes à droite.
 
 ## Fichiers à ouvrir
 
@@ -20,11 +21,11 @@ bougent doucement, le contenu apparaît en fondu au changement de page. Elles s'
 
 ## Sources
 
-- `src/styles.css` : jetons de couleur, typographies, composants (affiche, billet, tampon…).
+- `src/styles.css` : jetons de couleur, typographies, composants (date en calendrier, billet, cartes…).
 - `src/data.js` : contenus de démonstration (fêtes, albums, membres, étapes d'organisation, modèles).
 - `src/illus.js` : dessins des fêtes et icônes (SVG).
 - `src/pages.js`, `src/app.js` : pages et interactions.
-- `src/fonts` : Rokkitt et Atkinson Hyperlegible Next (licence SIL OFL, fichiers de licence inclus).
+- `src/fonts` : Instrument Serif et Atkinson Hyperlegible Next (licence SIL OFL, fichiers de licence inclus).
 
 ## Régénérer
 

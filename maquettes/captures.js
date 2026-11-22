@@ -22,8 +22,8 @@ const ECRANS = [
   { id: 'accueil', route: '', m: [0, '#t-programme'], t: [0], d: [0] },
   { id: 'menu', route: '', m: [{ action: '__demo.menu()' }, { action: '__demo.confort()' }], t: [{ action: '__demo.menu()' }], d: [{ action: '__demo.confort()' }] },
   { id: 'agenda', route: 'agenda', m: [0, '#saison-1'], t: [0], d: [0] },
-  { id: 'evenement', route: 'evenement/belote', m: [0, { cible: '.fiche h2' }], t: [0], d: [0] },
-  { id: 'reservations', route: 'reservations', m: [0, '#t-billets'], t: ['#t-billets'], d: [0] },
+  { id: 'evenement', route: 'evenement/belote', m: [0, '.infos'], t: [0], d: [0] },
+  { id: 'reservations', route: 'reservations', m: [0, '#t-soutenir'], t: [0], d: [0] },
   { id: 'reserver', route: 'reserver/belote', m: [0, { route: 'merci/belote' }], t: [0], d: [0] },
   { id: 'souvenirs', route: 'retour-en-images', m: [0, { route: 'album/guinguette-2026' }], t: [{ route: 'album/guinguette-2026', cible: '.photos' }], d: [0] },
   { id: 'photos', route: 'partager-mes-photos', m: [0, '.groupe'], t: [0], d: [0] },
@@ -31,7 +31,7 @@ const ECRANS = [
   { id: 'contact', route: 'contact', m: [0, '#t-benevole'], t: [0], d: ['#t-form'] },
   { id: 'connexion', route: 'benevoles', pre: '__demo.deconnecter()', m: [0, { pre: "__demo.code('benevole')", route: 'benevoles/qui' }], t: [{ pre: "__demo.code('benevole')", route: 'benevoles/qui' }], d: [0] },
   { id: 'tableau', route: 'benevoles', pre: "__demo.connecter('nadia')", m: [0, '#t-manque'], t: [0], d: [{ pre: "__demo.connecter('martine')" }] },
-  { id: 'organisation', route: 'benevoles/manifestation/belote', pre: "__demo.connecter('nadia')", m: [0, '.phase:nth-of-type(3)'], t: [{ cible: '.phase:nth-of-type(3)', action: "document.querySelector('[data-action=inscrire][data-id=b10]').click()" }], d: ['.filtres'] },
+  { id: 'organisation', route: 'benevoles/manifestation/belote', pre: "__demo.connecter('nadia')", m: [0, '.phase:nth-of-type(3)'], t: [{ cible: '.phase:nth-of-type(3)', action: "document.querySelector('[data-action=inscrire][data-id=b10]').click()" }], d: [0] },
   { id: 'nouvelle', route: 'benevoles/nouvelle', pre: "__demo.connecter('martine')", m: [0, '#editeur'], t: [0], d: ['.modeles'] },
 ];
 

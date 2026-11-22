@@ -37,6 +37,7 @@ const ECRANS = [
 
 async function vue(browser, ecran, app, v, n) {
   const ctx = await browser.newContext({ viewport: { width: APPAREILS[app].width, height: APPAREILS[app].height }, deviceScaleFactor: APPAREILS[app].deviceScaleFactor, isMobile: !!APPAREILS[app].isMobile, hasTouch: !!APPAREILS[app].hasTouch, locale: 'fr-FR', reducedMotion: 'reduce' });
+  await ctx.addInitScript({ path: path.join(ICI, 'demo.js') });
   const page = await ctx.newPage();
   const o = typeof v === 'object' ? v : {};
   const route = o.route !== undefined ? o.route : ecran.route;
@@ -64,6 +65,7 @@ async function vue(browser, ecran, app, v, n) {
 
 async function affiche(browser, id) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR', reducedMotion: 'reduce' });
+  await ctx.addInitScript({ path: path.join(ICI, 'demo.js') });
   const page = await ctx.newPage();
   await page.goto(URL + '#/evenement/' + id);
   await page.evaluate(() => document.fonts.ready);

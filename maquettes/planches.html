@@ -127,6 +127,9 @@
   .suite { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 40px; }
   .suite section { border-top: 3px solid var(--vert); padding-top: 14px; }
   .suite li { font-size: 19px; }
+  .suite-etapes { display: grid; gap: 12px; counter-reset: etape; }
+  .suite-etapes li { position: relative; padding-left: 44px; font-size: 19px; line-height: 1.45; counter-increment: etape; }
+  .suite-etapes li::before { width: auto; height: auto; background: none; border: 0; border-radius: 0; content: counter(etape); position: absolute; left: 0; top: -4px; font-family: var(--display); font-weight: 900; font-size: 34px; line-height: 1; color: var(--terre); text-shadow: 2px 2px 0 var(--vert); }
   .decisions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 40px; }
   .decisions div { padding: 18px 20px; border-radius: 10px; background: var(--vert); color: var(--papier); }
   .decisions b { display: block; font-family: var(--display); font-weight: 850; font-size: 24px; line-height: 1.1; margin-bottom: 6px; }
@@ -177,7 +180,7 @@ const ECRANS = [
     'Adhésion et dons en ligne, sur le même modèle de billet.'] },
   { id: 'reserver', titre: 'Réserver avec HelloAsso', intro: 'Le formulaire HelloAsso s’intègre dans la page : on ne quitte jamais le site du comité.', legendes: ['Réserver', 'C’est réservé !', 'Tablette', 'Ordinateur'], notes: [
     'Le récapitulatif d’abord : on sait ce qu’on réserve.',
-    'Formulaire HelloAsso intégré, avec un lien de secours pour l’ouvrir à part.',
+    'Le formulaire HelloAsso s’affiche dans la page, avec un lien de secours pour l’ouvrir à part.',
     'Bon à savoir : la contribution facultative à HelloAsso peut être mise à 0 €.',
     'Page de confirmation : ajouter à son agenda, prévenir ses amis.',
     'Toujours un numéro de téléphone pour se faire aider.'] },
@@ -251,7 +254,7 @@ pages.push(`<section class="pl pl-couv"><div class="couv">
       <p><b>Comité des Fêtes de Soulaines-sur-Aubance</b></p>
       <p>Version 1 pour discussion en bureau, novembre 2026.</p>
       <p>Textes, prix, noms et photos sont provisoires.</p>
-      <p>Maquette cliquable : fichier <b>prototype.html</b></p>
+      <p>Une maquette cliquable accompagne ces planches.</p>
     </div>
   </div>
   <div class="couv__visuel">
@@ -300,11 +303,11 @@ pages.push(`<section class="pl">${entete('Couleurs, lettres, dessins et billets'
     <div>
       <h3>La palette du cahier des charges</h3>
       <div class="nuancier">
-        <div class="nuance"><span style="background:#355B48"></span><p><b>Vert forêt</b>#355B48. Textes, boutons, traits. Sur blanc cassé : 7,1:1.</p></div>
+        <div class="nuance"><span style="background:#355B48"></span><p><b>Vert forêt</b>#355B48. Textes, boutons, traits. Très lisible sur blanc cassé.</p></div>
         <div class="nuance"><span style="background:#D78B58"></span><p><b>Terracotta</b>#D78B58. Aplats d’affiche et dessins, jamais de texte fin.</p></div>
-        <div class="nuance"><span style="background:#E8E1D0"></span><p><b>Crème</b>#E8E1D0. Fonds de rubriques. Vert dessus : 5,9:1.</p></div>
+        <div class="nuance"><span style="background:#E8E1D0"></span><p><b>Crème</b>#E8E1D0. Fonds de rubriques. Le vert y reste bien lisible.</p></div>
         <div class="nuance"><span style="background:#F8F6F0"></span><p><b>Blanc cassé</b>#F8F6F0. Fond principal, lisibilité.</p></div>
-        <div class="nuance"><span style="background:#2D3219"></span><p><b>Surimpression</b>#2D3219. Le texte posé sur le terracotta : 4,9:1.</p></div>
+        <div class="nuance"><span style="background:#2D3219"></span><p><b>Surimpression</b>#2D3219. Le texte posé sur le terracotta, bien lisible.</p></div>
       </div>
       <div class="typo-ech">
         <div><small>Titres : Rokkitt (caractère « égyptienne », comme les affiches en caractères de bois)</small><p class="r">Concours de belote</p><p class="r2">Le comité des fêtes</p></div>
@@ -348,7 +351,7 @@ pages.push(`<section class="pl">${entete('Arborescence et parcours')}
       </div>
     </div>
     <div class="parcours">
-      <div><h4>Réserver une fête payante</h4><ol class="chaine"><li><span>Accueil ou agenda : le billet de la fête</span></li><li><span>Fiche de la fête (facultatif)</span></li><li><span>Réserver : récapitulatif et formulaire HelloAsso intégré</span></li><li><span>Paiement par carte</span></li><li><span>« C’est réservé ! » et e-mail de confirmation</span></li></ol></div>
+      <div><h4>Réserver une fête payante</h4><ol class="chaine"><li><span>Accueil ou agenda : le billet de la fête</span></li><li><span>Fiche de la fête (facultatif)</span></li><li><span>Réserver : récapitulatif et formulaire HelloAsso</span></li><li><span>Paiement par carte</span></li><li><span>« C’est réservé ! » et e-mail de confirmation</span></li></ol></div>
       <div><h4>Participer à une fête gratuite</h4><ol class="chaine"><li><span>Billet « Je participe »</span></li><li><span>Formulaire HelloAsso, sans paiement</span></li><li><span>Confirmation, ajout à mon agenda</span></li></ol></div>
       <div><h4>Un bénévole s’inscrit à une tâche</h4><ol class="chaine"><li><span>Espace bénévoles</span></li><li><span>Code du groupe (une seule fois)</span></li><li><span>Je touche mon prénom</span></li><li><span>« Il manque du monde » ou la fête choisie</span></li><li><span>Je m’inscris : message de confirmation</span></li></ol></div>
       <div><h4>Le bureau prépare une nouvelle fête</h4><ol class="chaine"><li><span>Tableau de bord du bureau</span></li><li><span>Nouvelle manifestation</span></li><li><span>Modèle + date : étapes calculées</span></li><li><span>Ajuster places et accès</span></li><li><span>Ouvrir les inscriptions</span></li></ol></div>
@@ -374,21 +377,21 @@ ECRANS.forEach(e => {
 pages.push(`<section class="pl">${entete('Adapté à tous les habitants')}
   <div class="pl-corps"><div class="acc">
     <section><h3>Lire facilement</h3><ul>
-      <li>Police Atkinson Hyperlegible, conçue pour les personnes malvoyantes, 18 px minimum sur téléphone.</li>
-      <li>Vert forêt sur blanc cassé : contraste de 7,1:1. Le terracotta ne porte jamais de texte fin.</li>
+      <li>Police Atkinson Hyperlegible, conçue pour les personnes malvoyantes, en grands caractères.</li>
+      <li>Vert forêt sur blanc cassé : un contraste très élevé. Le terracotta ne porte jamais de texte fin.</li>
       <li>Bouton « Aa » : trois tailles de texte et un contraste renforcé, mémorisés.</li>
       <li>Langage clair, vouvoiement, boutons à la première personne : « Je participe ».</li></ul></section>
     <section><h3>Toucher et naviguer</h3><ul>
-      <li>Zones à toucher d’au moins 44 à 48 px, boutons écrits en toutes lettres.</li>
-      <li>Navigation complète au clavier, focus bien visible, lien « Aller au contenu ».</li>
-      <li>Fonctionne de 320 px (petit téléphone) au grand écran, sans défilement horizontal, y compris texte agrandi à 125 %.</li>
+      <li>Boutons assez grands pour le doigt, écrits en toutes lettres.</li>
+      <li>Tout se fait aussi au clavier, et l’on voit toujours où l’on se trouve.</li>
+      <li>Tout reste lisible du plus petit téléphone au grand écran, même avec le texte agrandi.</li>
       <li>Animations lentes et discrètes, arrêtables dans « Aa » et coupées automatiquement si l’appareil demande moins d’animations.</li></ul></section>
-    <section><h3>Lecteurs d’écran</h3><ul>
-      <li>Titres hiérarchisés sur chaque page.</li>
+    <section><h3>Pour les personnes aveugles</h3><ul>
+      <li>Chaque page est découpée en titres clairs, lus dans l’ordre.</li>
       <li>Les dates sont lues en entier : « samedi 23 janvier 2027 ».</li>
-      <li>Dessins décoratifs ignorés ; plan d’accès et QR code décrits.</li>
-      <li>Formulaires avec étiquettes, aides et messages d’erreur qui disent quoi corriger.</li></ul></section>
-    <section><h3>Toujours une solution humaine</h3><ul>
+      <li>Les dessins décoratifs sont passés sous silence ; le plan d’accès et le QR code sont décrits.</li>
+      <li>Les formulaires expliquent chaque champ et disent clairement quoi corriger.</li></ul></section>
+    <section><h3>Toujours quelqu’un pour aider</h3><ul>
       <li>Réserver par téléphone ou en mairie.</li>
       <li>Un numéro pour se faire aider pendant la réservation.</li>
       <li>Code oublié de l’espace bénévoles : un appel suffit.</li></ul></section>
@@ -405,7 +408,7 @@ pages.push(`<section class="pl">${entete('Adapté à tous les habitants')}
 /* 7. Suite */
 pages.push(`<section class="pl">${entete('Pour la version 2')}
   <div class="pl-corps"><div class="suite">
-    <section><h3>Ce qu’il me faut pour avancer</h3><ul>
+    <section><h3>À rassembler pour la suite</h3><ul>
       <li>Des photos réelles des fêtes, du village et, avec leur accord, des membres du bureau.</li>
       <li>Le programme 2027 confirmé : dates, horaires, lieux, tarifs et liens HelloAsso.</li>
       <li>Les coordonnées officielles : téléphone, e-mail, adresse, pages Facebook et Instagram, lien du QR code.</li>
@@ -414,27 +417,27 @@ pages.push(`<section class="pl">${entete('Pour la version 2')}
       <li>Les listes du bureau et des bénévoles, et les étapes types de chaque fête.</li></ul></section>
     <section><h3>Questions pour le bureau</h3><ul>
       <li>Garde-t-on les photos en deux couleurs dans les grilles des albums ?</li>
-      <li>Qui mettra à jour l’agenda et les albums ? Faut-il une petite interface d’administration ?</li>
+      <li>Qui mettra à jour l’agenda et les albums ? Faut-il pour cela un espace de mise à jour très simple ?</li>
       <li>Les rappels automatiques aux bénévoles (e-mail ou SMS la veille) : plus tard, ou pas du tout ?</li>
-      <li>Quel nom de domaine souhaitez-vous ?</li>
+      <li>Quelle adresse internet souhaitez-vous pour le site ?</li>
       <li>Les tarifs et la carte d’adhérent (montant, par foyer ou par personne) ?</li></ul></section>
-    <section><h3>Côté technique (React ou Vue, hébergé sur Vercel)</h3><ul>
-      <li>Les couleurs, typographies et composants (affiche, billet, tampon) sont prêts à être repris tels quels.</li>
-      <li>HelloAsso : intégration par son module officiel à insérer dans la page, lien de secours prévu.</li>
-      <li>Espace bénévoles : une petite base de données (par exemple une offre gratuite comme Supabase) pour les étapes et les inscriptions.</li>
-      <li>Photos des habitants : stockage avec validation par le bureau avant publication.</li></ul>
-      <p class="encadre">Fichiers : <b>prototype.html</b> (maquette cliquable, à ouvrir sur téléphone ou ordinateur), <b>planches.pdf</b> (ce document), dossier <b>src</b> (sources).</p></section>
+    <section><h3>Les prochaines étapes</h3><ol class="suite-etapes">
+      <li>Le bureau donne son avis sur ces maquettes.</li>
+      <li>On rassemble les textes, les photos, les dates et les tarifs.</li>
+      <li>Deuxième version des maquettes, avec les vrais contenus.</li>
+      <li>Essai avec quelques bénévoles, puis mise en ligne.</li></ol></section>
   </div>
   <h3 class="decisions-titre">Ce qui est déjà décidé</h3>
   <div class="decisions">
     <div><b>Direction graphique</b><p>« Affiche de fête » : deux encres sur papier crème, une affiche par fête, des billets pour réserver.</p></div>
-    <div><b>Outil</b><p>Site développé sur mesure (React, JavaScript ou Vue), hébergé sur Vercel.</p></div>
+    <div><b>Réservations</b><p>Avec HelloAsso, pour les fêtes gratuites comme payantes : « Je réserve ma place » ou « Je participe ».</p></div>
     <div><b>Espace bénévoles</b><p>Un code d’accès donné par le bureau, puis le prénom. Pas de mot de passe.</p></div>
     <div><b>Fonctions en plus</b><p>Lettre d’information, adhésion et dons en ligne, photos envoyées par les habitants.</p></div>
   </div>
   </div></section>`);
 
-document.getElementById('planches').innerHTML = pages.join('');
+const typo = h => h.replace(/([^\s>]) ([!?;:»])(?=[\s<]|$)/g, '$1\u202F$2').replace(/« /g, '«\u202F');
+document.getElementById('planches').innerHTML = typo(pages.join(''));
 function zoomer() { document.documentElement.style.setProperty('--z', Math.min(1, (window.innerWidth - 32) / 1600)); }
 if (!window.matchMedia('print').matches) { zoomer(); window.addEventListener('resize', zoomer); }
 </script>

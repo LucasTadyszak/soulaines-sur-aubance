@@ -386,17 +386,16 @@ function pageReserver(id) {
   <section class="bloc"><div class="wrap resa">
     <div class="resa__recap">${recapBillet(e)}</div>
     <div class="cadre-helloasso" role="region" aria-labelledby="t-ha">
-      <span class="etiquette-maquette">Maquette : emplacement du formulaire HelloAsso</span>
-      <h2 id="t-ha">Le formulaire sécurisé s’affiche ici</h2>
-      <p>Il est intégré dans la page : on reste sur le site du comité du début à la fin.</p>
+      <h2 id="t-ha">Votre réservation</h2>
+      <p>Réservation sécurisée avec HelloAsso. Il vous sera demandé :</p>
       <ul>
         <li>${ICO.public}<span>Nom et prénom ${s ? 'de l’adhérent' : 'des participants'}</span></li>
         ${s ? '' : `<li>${ICO.groupe}<span>Nombre de places${e.gratuit ? '' : ' (adulte, enfant…)'}</span></li>`}
         <li>${ICO.email}<span>Adresse e-mail pour la confirmation</span></li>
         <li>${e.gratuit ? ICO.ok : ICO.carte}<span>${e.gratuit ? 'Validation de l’inscription gratuite' : 'Paiement par carte bancaire'}</span></li>
       </ul>
-      <button class="btn" type="button" data-action="simuler-resa" data-id="${e.id}">Simuler la réservation</button>
-      <a class="lien-ico" href="#" data-action="ouvrir-helloasso">${ICO.externe} Le formulaire ne s’affiche pas ? L’ouvrir dans un nouvel onglet</a>
+      <button class="btn" type="button" data-action="valider-resa" data-id="${e.id}">${s ? 'Je continue' : e.gratuit ? 'Je valide mon inscription' : 'Je réserve et je paie en ligne'}</button>
+      <a class="lien-ico" href="#" data-action="ouvrir-helloasso">${ICO.externe} Vous préférez la page HelloAsso ? L’ouvrir dans un nouvel onglet</a>
     </div>
     <div class="resa__aide">
       <ul class="garanties">
@@ -627,7 +626,7 @@ function pageContact(params) {
     <p class="espace-haut"><a class="lien-ico" href="#/contact?sujet=partenaire&ancre=t-form">Devenir partenaire du comité</a></p>
   </div></section>
   <section class="bloc bloc--creme" aria-labelledby="t-suivre"><div class="wrap suivre">
-    <div class="qr" role="img" aria-label="QR code vers le comité (lien à définir)">${QR_SVG}</div>
+    <div class="qr" role="img" aria-label="QR code vers la page du comité">${QR_SVG}</div>
     <div class="flux">
       <h2 class="titre-bloc" id="t-suivre">Suivez-nous</h2>
       <p class="chapo">Scannez ce code avec l’appareil photo de votre téléphone pour retrouver le comité, ou touchez un bouton.</p>
@@ -663,7 +662,6 @@ function pageCode() {
       <button class="btn btn--large" type="submit">Entrer</button>
     </form>
     <p>Code oublié ? Appelez ${CONTACT.telNom}, au <a href="${CONTACT.telHref}">${CONTACT.tel}</a>.</p>
-    <p class="indice"><b>Pour tester la maquette :</b> FETE27 (bénévoles) ou BUREAU27 (bureau).</p>
   </div></section>`;
 }
 

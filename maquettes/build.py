@@ -3,11 +3,13 @@
 
 Les polices, le logo et le QR code sont intégrés en base64 : le fichier
 s'ouvre tel quel sur téléphone, tablette ou ordinateur, sans connexion.
+Les commentaires des sources ne sont pas recopiés dans le fichier livré.
 Usage : python3 maquettes/build.py
 """
 import base64
 import json
 import pathlib
+import re
 
 ICI = pathlib.Path(__file__).resolve().parent
 SRC = ICI / "src"
@@ -17,18 +19,77 @@ def data_uri(chemin: pathlib.Path, mime: str) -> str:
     return f"data:{mime};base64," + base64.b64encode(chemin.read_bytes()).decode()
 
 
+def sans_commentaires_css(css: str) -> str:
+    css = re.sub(r"/\*[\s\S]*?\*/", "", css)
+    return re.sub(r"\n\s*\n+", "\n", css)
+
+
+def sans_commentaires_js(src: str) -> str:
+    """Retire les commentaires // et /* */ en respectant chaînes et gabarits `...${...}...`."""
+    sortie, i, n = [], 0, len(src)
+    pile, profondeurs = ["code"], [0]
+    while i < n:
+        c = src[i]
+        if pile[-1] == "code":
+            if src.startswith("//", i):
+                fin = src.find("\n", i)
+                i = n if fin == -1 else fin
+                continue
+            if src.startswith("/*", i):
+                fin = src.find("*/", i + 2)
+                i = n if fin == -1 else fin + 2
+                continue
+            if c in "'\"":
+                j = i + 1
+                while j < n and src[j] != c:
+                    j += 2 if src[j] == "\\" else 1
+                sortie.append(src[i:j + 1])
+                i = j + 1
+                continue
+            if c == "`":
+                pile.append("gabarit")
+            elif c == "{":
+                profondeurs[-1] += 1
+            elif c == "}":
+                if profondeurs[-1] == 0 and len(pile) > 1:
+                    pile.pop()
+                    profondeurs.pop()
+                else:
+                    profondeurs[-1] -= 1
+            sortie.append(c)
+            i += 1
+        else:
+            if c == "\\":
+                sortie.append(src[i:i + 2])
+                i += 2
+                continue
+            if c == "`":
+                pile.pop()
+            elif src.startswith("${", i):
+                pile.append("code")
+                profondeurs.append(0)
+                sortie.append("${")
+                i += 2
+                continue
+            sortie.append(c)
+            i += 1
+    return re.sub(r"\n\s*\n+", "\n", "".join(sortie))
+
+
 def main() -> None:
     css = (SRC / "styles.css").read_text(encoding="utf-8")
     for police in (SRC / "fonts").glob("*.woff2"):
         css = css.replace(f'url("fonts/{police.name}")', f'url("{data_uri(police, "font/woff2")}")')
+    css = sans_commentaires_css(css)
 
     logo = data_uri(SRC / "assets" / "logo-comite.webp", "image/webp")
-    qr = (SRC / "assets" / "qr-demo.svg").read_text(encoding="utf-8").replace(
+    qr = (SRC / "assets" / "qr-comite.svg").read_text(encoding="utf-8").replace(
         "<svg ", '<svg aria-hidden="true" focusable="false" ', 1)
 
     js = f"const LOGO = {json.dumps(logo)};\nconst QR_SVG = {json.dumps(qr)};\n"
     for nom in ("data.js", "illus.js", "pages.js", "app.js"):
-        js += f"\n/* ---- {nom} ---- */\n" + (SRC / nom).read_text(encoding="utf-8")
+        js += (SRC / nom).read_text(encoding="utf-8") + "\n"
+    js = sans_commentaires_js(js)
 
     page = (SRC / "index.html").read_text(encoding="utf-8")
     page = page.replace("/*__CSS__*/", css).replace("/*__JS__*/", js.replace("</script", "<\\/script"))

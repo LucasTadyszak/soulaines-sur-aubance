@@ -112,14 +112,14 @@ function coquille() {
       <div><h2 class="pied__titre">Nous suivre</h2><ul>
         <li><a href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook} Facebook</a></li>
         <li><a href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram} Instagram</a></li></ul>
-        <div class="pied__qr"><div class="qr" role="img" aria-label="QR code vers le comité (lien à définir)">${QR_SVG}</div><span>Scannez pour retrouver le comité</span></div></div>
+        <div class="pied__qr"><div class="qr" role="img" aria-label="QR code vers la page du comité">${QR_SVG}</div><span>Scannez pour retrouver le comité</span></div></div>
       <div><h2 class="pied__titre">Le site</h2><ul>
         <li><a href="#/benevoles">${ICO.cadenas} Espace bénévoles</a></li>
         <li><a href="#/contact?sujet=partenaire&ancre=t-form">Devenir partenaire</a></li>
         <li><a href="#" data-action="doc">Accessibilité</a></li>
         <li><a href="#" data-action="doc">Mentions légales</a></li></ul></div>
     </div>
-    <p class="wrap pied__note">Maquette de travail, novembre 2026. Les textes, prix, noms, horaires et photos sont fictifs.</p>`);
+    <p class="wrap pied__note">Textes, prix, noms, horaires et photos provisoires.</p>`);
 }
 
 /* ---------- Routeur ---------- */
@@ -288,7 +288,7 @@ function fermerFeuille() { const f = $('#feuille'); if (f.open) f.close(); }
 const compact = (iso, hm) => `${iso.replace(/-/g, '')}T${hm.replace(':', '')}00`;
 const echap = s => s.replace(/\\/g, '\\\\').replace(/[,;]/g, m => `\\${m}`).replace(/\n/g, '\\n');
 function fichierIcs(evts, nom) {
-  const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Comite des Fetes de Soulaines//Maquette//FR', 'CALSCALE:GREGORIAN'];
+  const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Comite des Fetes de Soulaines-sur-Aubance//Agenda//FR', 'CALSCALE:GREGORIAN'];
   evts.forEach(e => {
     l.push('BEGIN:VEVENT', `UID:${e.id}-${e.date}@comite-soulaines.exemple`, 'DTSTAMP:20261122T090000Z',
       `DTSTART:${compact(e.date, e.debut)}`, `DTEND:${compact(e.date, e.fin)}`,
@@ -344,7 +344,6 @@ function afficherVue() {
     <div class="visionneuse__image">${photo(a.illu, 'papier', VUE.index, false)}</div>
     <div class="visionneuse__bas">
       <button class="btn btn--contour-papier" type="button" data-action="vis-prec">${ICO.retour} Précédente</button>
-      <p class="aide">En grand, la vraie photo s’affichera en couleurs naturelles.</p>
       <button class="btn btn--contour-papier" type="button" data-action="vis-suiv">Suivante ${ICO.suivant}</button>
     </div></div>`);
 }
@@ -468,9 +467,9 @@ document.addEventListener('click', ev => {
       if (lireRoute().chemin !== 'agenda') { location.hash = '#/agenda'; setTimeout(() => window.print(), 350); } else window.print();
       break;
     case 'imprimer': window.print(); break;
-    case 'simuler-resa': location.hash = `#/merci/${id}`; break;
-    case 'ouvrir-helloasso': ev.preventDefault(); toast('Sur le vrai site, la billetterie HelloAsso s’ouvrira dans un nouvel onglet.'); break;
-    case 'doc': ev.preventDefault(); toast('Lien de démonstration : le document sera ajouté sur le vrai site.'); break;
+    case 'valider-resa': location.hash = `#/merci/${id}`; break;
+    case 'ouvrir-helloasso': ev.preventDefault(); toast('Billetterie en ligne bientôt disponible.'); break;
+    case 'doc': ev.preventDefault(); toast('Document bientôt disponible.'); break;
     case 'annee': {
       ANNEE_SOUVENIRS = Number(el.dataset.annee);
       $$('.onglet').forEach(o => { const sel = o === el; o.setAttribute('aria-selected', String(sel)); o.tabIndex = sel ? 0 : -1; });
@@ -511,7 +510,7 @@ document.addEventListener('click', ev => {
       toast(`Étape « ${nom} » supprimée.`);
       break;
     }
-    case 'ajouter-etape': toast('Sur le vrai site, un formulaire permettra d’ajouter une étape à ce planning.'); break;
+    case 'ajouter-etape': toast('Ajout d’étape bientôt disponible.'); break;
     case 'brouillon': toast('Brouillon enregistré : il reste invisible pour les bénévoles.'); break;
     default: break;
   }
@@ -565,15 +564,3 @@ window.addEventListener('hashchange', () => rendre());
 coquille();
 appliquerPrefs();
 rendre({ premier: true });
-
-/* Crochets de démonstration (captures d'écran de la maquette) */
-window.__demo = {
-  connecter(id) { const m = membre(id); SESSION = { role: m.role, membre: id }; ecrire('cdf-session', SESSION); rendre({ premier: true }); },
-  code(role) { SESSION = { role }; rendre({ premier: true }); },
-  deconnecter() { SESSION = null; ecrire('cdf-session', null); rendre({ premier: true }); },
-  menu: ouvrirMenu,
-  confort: () => basculerConfort(true),
-  prefs(p) { PREFS = Object.assign(PREFS, p); appliquerPrefs(); },
-  vue: ouvrirVue,
-  agenda: id => proposerAgenda(evt(id)),
-};

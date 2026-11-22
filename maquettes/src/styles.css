@@ -796,15 +796,13 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 }
 .cadre-helloasso {
   display: grid; gap: 14px; align-content: start;
-  min-height: 460px; padding: 22px;
-  border: var(--t) dashed var(--vert); border-radius: 10px;
-  background:
-    repeating-linear-gradient(-45deg, transparent 0 14px, color-mix(in srgb, var(--creme) 70%, transparent) 14px 28px);
+  padding: 22px;
+  border: var(--t) solid var(--vert); border-radius: 10px;
+  background: var(--creme);
 }
 .cadre-helloasso h2 { font-size: 1.625rem; }
 .cadre-helloasso ul { display: grid; gap: 8px; }
 .cadre-helloasso li { display: flex; gap: 10px; align-items: center; padding: 12px 14px; background: var(--papier); border: 2px solid var(--vert); border-radius: 6px; }
-.etiquette-maquette { justify-self: start; padding: 2px 10px; border-radius: 4px; background: var(--terre); color: var(--surimp); font-weight: 700; font-size: .9375rem; }
 .garanties { display: grid; gap: 12px; }
 .garanties li { display: flex; gap: 12px; align-items: flex-start; }
 

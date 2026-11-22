@@ -351,18 +351,9 @@ main { overflow-x: clip; }
 .confort__fermer { margin-top: 18px; }
 .accroche { padding-block: 52px 36px; }
 @media (min-width: 1024px) { .accroche { padding-block: 92px 60px; } }
-.accroche__grille { display: grid; gap: 28px; }
 .accroche__titre { font-size: clamp(3.4rem, 15vw, 7.25rem); line-height: .9; letter-spacing: -.035em; }
 .accroche__titre > span:not(.sr-only) { display: block; }
 .accroche__titre .decale { color: var(--terre-titre); padding-left: .5em; }
-.accroche__aside { display: grid; gap: 14px; max-width: 34ch; padding-left: 20px; border-left: 1.5px solid var(--trait); color: var(--gris); font-size: 1.125rem; }
-.chiffres { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; color: var(--nuit); font-size: 1rem; }
-.chiffres li { display: inline-flex; align-items: baseline; gap: 6px; }
-.chiffres b { font-family: var(--display); font-weight: 400; font-size: 1.75rem; line-height: 1; }
-.chiffres li + li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--terre); align-self: center; margin-right: 12px; }
-@media (min-width: 1024px) {
-  .accroche__grille { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: center; gap: 56px; }
-}
 .vedette { display: grid; gap: 22px; padding: clamp(20px, 4vw, 36px); position: relative; overflow: hidden; }
 .vedette__haut, .affiche__haut, .orga__haut { display: flex; align-items: flex-start; gap: 18px; }
 .vedette__sur { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .9375rem; font-weight: 700; color: var(--gris); }
@@ -1449,12 +1440,8 @@ function pageAccueil() {
   const prochains = EVENEMENTS.filter(e => joursAvant(e.date) >= 0);
   const albums = ALBUMS.filter(a => a.annee === 2026).slice(0, 4);
   return `
-  <section class="accroche"><div class="wrap accroche__grille">
+  <section class="accroche"><div class="wrap">
     <h1 class="accroche__titre" id="titre-page" tabindex="-1"><span class="sr-only">Comité des Fêtes de Soulaines-sur-Aubance : </span><span>Faisons vivre</span> <span class="decale">notre village.</span></h1>
-    <div class="accroche__aside">
-      <p>Des fêtes ouvertes à tous, toute l’année, préparées par des bénévoles.</p>
-      <ul class="chiffres"><li><b>6</b> fêtes en 2027</li><li><b>30</b> bénévoles</li></ul>
-    </div>
   </div></section>
   <section class="bloc bloc--serre sans-haut"><div class="wrap">${vedette(prochains[0])}</div></section>
   <section class="bloc" aria-labelledby="t-programme"><div class="wrap">

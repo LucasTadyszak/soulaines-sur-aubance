@@ -162,12 +162,8 @@ function pageAccueil() {
   const prochains = EVENEMENTS.filter(e => joursAvant(e.date) >= 0);
   const albums = ALBUMS.filter(a => a.annee === 2026).slice(0, 4);
   return `
-  <section class="accroche"><div class="wrap accroche__grille">
+  <section class="accroche"><div class="wrap">
     <h1 class="accroche__titre" id="titre-page" tabindex="-1"><span class="sr-only">Comité des Fêtes de Soulaines-sur-Aubance : </span><span>Faisons vivre</span> <span class="decale">notre village.</span></h1>
-    <div class="accroche__aside">
-      <p>Des fêtes ouvertes à tous, toute l’année, préparées par des bénévoles.</p>
-      <ul class="chiffres"><li><b>6</b> fêtes en 2027</li><li><b>30</b> bénévoles</li></ul>
-    </div>
   </div></section>
 
   <section class="bloc bloc--serre sans-haut"><div class="wrap">${vedette(prochains[0])}</div></section>

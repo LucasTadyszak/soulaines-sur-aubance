@@ -391,18 +391,9 @@ main { overflow-x: clip; }
 /* ---------- Accroche (accueil) ---------- */
 .accroche { padding-block: 52px 36px; }
 @media (min-width: 1024px) { .accroche { padding-block: 92px 60px; } }
-.accroche__grille { display: grid; gap: 28px; }
 .accroche__titre { font-size: clamp(3.4rem, 15vw, 7.25rem); line-height: .9; letter-spacing: -.035em; }
 .accroche__titre > span:not(.sr-only) { display: block; }
 .accroche__titre .decale { color: var(--terre-titre); padding-left: .5em; }
-.accroche__aside { display: grid; gap: 14px; max-width: 34ch; padding-left: 20px; border-left: 1.5px solid var(--trait); color: var(--gris); font-size: 1.125rem; }
-.chiffres { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; color: var(--nuit); font-size: 1rem; }
-.chiffres li { display: inline-flex; align-items: baseline; gap: 6px; }
-.chiffres b { font-family: var(--display); font-weight: 400; font-size: 1.75rem; line-height: 1; }
-.chiffres li + li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--terre); align-self: center; margin-right: 12px; }
-@media (min-width: 1024px) {
-  .accroche__grille { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: center; gap: 56px; }
-}
 
 /* ---------- Prochaine fête ---------- */
 .vedette { display: grid; gap: 22px; padding: clamp(20px, 4vw, 36px); position: relative; overflow: hidden; }

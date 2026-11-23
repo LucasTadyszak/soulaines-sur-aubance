@@ -60,8 +60,10 @@ export function stockageFichiers(dossier) {
   };
 }
 
-/* ---------- Vercel Blob (site en ligne) ---------- */
-export function stockageBlob(token) {
+/* ---------- Vercel Blob (site en ligne) ----------
+   sdk : les fonctions de @vercel/blob (remplaçables dans les tests) */
+export function stockageBlob(token, sdk = { put, get, del, BlobPreconditionFailedError }) {
+  const { put, get, del, BlobPreconditionFailedError } = sdk;
   const options = { access: 'private', ...(token ? { token } : {}) };
   async function lireBlob(nom) {
     const r = await get(nom, { ...options, useCache: false });
@@ -114,7 +116,9 @@ export function stockageDeEnv(env = process.env) {
   // PREFIXE_DONNEES (par exemple « essais ») : les aperçus de la branche de travail écrivent à part
   const prefixe = String(env.PREFIXE_DONNEES || '').replace(/[^\w-]/g, '');
   const nom = prefixe ? `${prefixe}/` : '';
-  if (env.BLOB_READ_WRITE_TOKEN) return avecPrefixe(stockageBlob(env.BLOB_READ_WRITE_TOKEN), nom);
+  // Un stockage relié au projet s'annonce par un jeton (BLOB_READ_WRITE_TOKEN) ou, par défaut aujourd'hui,
+  // par l'identifiant du stockage (BLOB_STORE_ID) : la connexion se fait alors toute seule, sans jeton
+  if (env.BLOB_READ_WRITE_TOKEN || env.BLOB_STORE_ID) return avecPrefixe(stockageBlob(env.BLOB_READ_WRITE_TOKEN || undefined), nom);
   if (env.VERCEL) throw new NonConfigure();   // en ligne, jamais de repli sur un dossier : il serait perdu à chaque démarrage
   return avecPrefixe(stockageFichiers(env.DONNEES_LOCALES || path.resolve(process.cwd(), '.local-data')), nom);
 }

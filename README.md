@@ -35,6 +35,22 @@ se met à jour tout seul à la prochaine publication.
 - **Bureau** : la liste affichée sur la page « Le comité » vient des membres du bureau de
   `espace.json`.
 
+## Mise en service (une seule fois)
+
+Les pages publiques fonctionnent dès la publication. L'espace bénévoles, les formulaires et la boîte du
+bureau demandent deux réglages dans le tableau de bord Vercel du projet :
+
+1. **Un stockage** : onglet *Storage* → *Create* → *Blob* → accès **Private** (région Paris si elle est
+   proposée) → relier au projet, pour tous les environnements.
+2. **Trois variables** (*Settings → Environment Variables*), pour *Production* et *Preview* :
+   `SESSION_SECRET`, `CODE_BENEVOLE`, `CODE_BUREAU` (voir ci-dessous).
+   Facultatif : `PREFIXE_DONNEES` = `essais`, pour *Preview* seulement, afin que les aperçus d'une
+   modification n'écrivent pas dans les vraies données.
+3. *Deployments → Redeploy* : les variables et le stockage ne s'appliquent qu'aux publications suivantes.
+
+Tant que ces réglages manquent, les formulaires et l'espace bénévoles affichent « pas encore ouvert »,
+jamais une fausse confirmation.
+
 ## Les codes d'accès de l'espace bénévoles
 
 Ils ne sont écrits nulle part dans le dépôt : ce sont des variables d'environnement du projet Vercel

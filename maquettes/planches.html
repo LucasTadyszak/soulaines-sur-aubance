@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquettes du site – Comité des Fêtes de Soulaines-sur-Aubance</title>
+<link rel="stylesheet" href="../src/styles.css">
+<style>
+  @page { size: 1600px 1130px; margin: 0; }
+  html, body { background: #E8E8ED; }
+  body { margin: 0; padding: 32px 0; }
+  .pl {
+    width: 1600px; height: 1130px; margin: 0 auto 40px; position: relative; overflow: hidden;
+    display: grid; grid-template-rows: 100px minmax(0, 1fr);
+    background: var(--papier); color: var(--nuit);
+    zoom: var(--z, 1);
+  }
+  @media print { html, body { background: var(--papier); } body { padding: 0; } .pl { margin: 0; break-after: page; zoom: 1; } }
+  .pl-haut { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: 0 64px; border-bottom: 1px solid var(--trait); }
+  .pl-haut h2 { font-size: 50px; line-height: 1; letter-spacing: -.032em; }
+  .pl-haut p { display: flex; align-items: center; gap: 12px; font-size: 16px; color: var(--gris); }
+  .pl-haut b { font-weight: 600; font-size: 22px; letter-spacing: -.02em; color: var(--nuit); }
+  .pl-corps { padding: 34px 64px 40px; min-height: 0; }
+  .pl h3 { font-size: 30px; line-height: 1.1; letter-spacing: -.026em; margin-bottom: 14px; }
+
+  /* appareils */
+  .appareils { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; }
+  .tel { width: 272px; flex: none; padding: 9px; border-radius: 46px; background: #1D1D1F; box-shadow: var(--ombre-l); }
+  .tel img { display: block; width: 100%; aspect-ratio: 390 / 844; object-fit: cover; object-position: top; border-radius: 37px; }
+  .tablette { width: 414px; flex: none; padding: 13px; border-radius: 32px; background: #1D1D1F; box-shadow: var(--ombre-l); }
+  .tablette img { display: block; width: 100%; aspect-ratio: 820 / 1180; object-fit: cover; object-position: top; border-radius: 20px; }
+  .ordi { width: 440px; flex: none; border-radius: 14px; background: var(--blanc); overflow: hidden; box-shadow: var(--ombre-l); }
+  .ordi::before { content: ""; display: block; height: 24px; border-bottom: 1px solid var(--trait-doux); background: radial-gradient(circle at 16px 12px, #D2D2D7 4px, transparent 4.5px), radial-gradient(circle at 32px 12px, #D2D2D7 4px, transparent 4.5px), radial-gradient(circle at 48px 12px, #D2D2D7 4px, transparent 4.5px), #F2F2F7; }
+  .ordi img { display: block; width: 100%; aspect-ratio: 1440 / 900; object-fit: cover; object-position: top; }
+  .legende-app { display: block; margin-top: 12px; text-align: center; font-weight: 600; font-size: 15px; color: var(--gris); }
+
+  /* notes */
+  .notes { display: grid; grid-template-columns: 1fr 2.2fr; gap: 40px; align-items: start; margin-top: 32px; padding-top: 26px; border-top: 1px solid var(--trait); }
+  .notes__intro { font-size: 32px; font-weight: 700; line-height: 1.1; letter-spacing: -.028em; color: var(--nuit); text-wrap: balance; }
+  .notes ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .notes li { padding: 16px 18px; background: var(--blanc); border-radius: 16px; box-shadow: var(--ombre); font-size: 17px; line-height: 1.4; color: var(--nuit); font-weight: 500; }
+
+  /* couverture */
+  .pl-couv { grid-template-rows: 1fr; }
+  .couv { display: grid; grid-template-columns: 560px 1fr; height: 100%; }
+  .couv__texte { padding: 64px 0 56px 64px; display: flex; flex-direction: column; gap: 24px; }
+  .couv__texte img { width: 120px; height: 120px; }
+  .couv__titre { font-size: 96px; font-weight: 700; line-height: 1; letter-spacing: -.045em; color: var(--nuit); }
+  .couv__titre span { display: block; color: var(--vert); }
+  .couv__sous { font-size: 22px; line-height: 1.4; color: var(--gris); max-width: 28ch; }
+  .couv__bas { margin-top: auto; display: grid; gap: 6px; font-size: 17px; color: var(--gris); }
+  .couv__bas b { color: var(--nuit); }
+  .couv__visuel { position: relative; background: var(--blanc); overflow: hidden; }
+  .couv__visuel .ordi { position: absolute; width: 760px; left: 70px; top: 100px; }
+  .couv__visuel .tablette { position: absolute; width: 300px; left: 30px; top: 520px; }
+  .couv__visuel .tel { position: absolute; width: 236px; left: 760px; top: 410px; }
+
+  /* concept */
+  .concept { display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; }
+  .concept__chapo { font-size: 21px; line-height: 1.45; color: var(--gris); max-width: 40ch; margin-bottom: 22px; }
+  .principes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .principes div { padding: 18px 20px; background: var(--blanc); border-radius: 16px; box-shadow: var(--ombre); }
+  .principes b { display: block; font-weight: 700; font-size: 20px; line-height: 1.15; letter-spacing: -.02em; color: var(--nuit); margin-bottom: 4px; }
+  .principes p { font-size: 16px; color: var(--gris); }
+  .reponses { display: grid; border-top: 1px solid var(--trait); }
+  .reponses div { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--trait); }
+  .reponses dt { font-weight: 600; font-size: 16px; color: var(--nuit); }
+  .reponses dd { margin: 0; font-size: 16px; color: var(--gris); }
+  .affiches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-top: 28px; }
+  .affiches figure { border: 7px solid #1D1D1F; border-radius: 34px; overflow: hidden; background: #1D1D1F; height: 410px; box-shadow: var(--ombre); }
+  .affiches img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 27px; }
+
+  /* système */
+  .ds { display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; height: 100%; align-content: center; align-items: center; }
+  .nuancier { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .nuance { border-radius: 16px; overflow: hidden; background: var(--blanc); box-shadow: var(--ombre); }
+  .nuance span { display: block; height: 84px; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .06); }
+  .nuance p { padding: 8px 12px 12px; font-size: 13px; line-height: 1.35; color: var(--gris); }
+  .nuance b { display: block; font-size: 15px; color: var(--nuit); }
+  .typo-ech { display: grid; gap: 16px; margin-top: 26px; }
+  .typo-ech small { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; color: var(--gris); }
+  .typo-ech .r { font-size: 84px; font-weight: 700; line-height: 1; letter-spacing: -.045em; color: var(--nuit); }
+  .typo-ech .r span { display: block; color: var(--vert); }
+  .typo-ech .a { font-size: 19px; line-height: 1.5; color: var(--nuit); max-width: 50ch; }
+  .composants { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 24px; }
+  .composants .resa-ligne { flex-wrap: nowrap; width: 380px; }
+  .composants .tuile { background: var(--blanc); }
+  .composants .filtres { width: 470px; }
+  @media print { .composants .filtres { display: grid !important; } }
+  .illus { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .illus figure { display: grid; justify-items: center; gap: 8px; padding: 16px 10px 12px; background: var(--blanc); border-radius: 16px; box-shadow: var(--ombre); }
+  .illus .icone-tuile { width: 96px; height: 96px; padding: 12px; border-radius: 22px; }
+  .illus figcaption { font-size: 14px; font-weight: 600; color: var(--gris); }
+  .encadre { margin-top: 16px; padding: 16px 18px; border-radius: 16px; background: var(--blanc); box-shadow: var(--ombre); font-size: 16px; line-height: 1.45; color: var(--gris); }
+
+  /* arborescence */
+  .arbo { display: grid; grid-template-rows: auto 1fr; gap: 28px; height: 100%; }
+  .plan-site { display: grid; }
+  .plan-site .racine { justify-self: center; padding: 10px 28px; border-radius: 999px; background: var(--nuit); color: #fff; font-size: 20px; font-weight: 600; letter-spacing: -.016em; }
+  .plan-site .tronc { justify-self: center; width: 1.5px; height: 26px; background: var(--trait); }
+  .rubriques { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; position: relative; padding-top: 26px; }
+  .rubriques::before { content: ""; position: absolute; top: 0; left: 7%; right: 7%; height: 1.5px; background: var(--trait); }
+  .rub { position: relative; padding: 14px 14px 16px; background: var(--blanc); border-radius: 16px; box-shadow: var(--ombre); }
+  .rub::before { content: ""; position: absolute; top: -27px; left: 50%; width: 1.5px; height: 26px; background: var(--trait); }
+  .rub b { display: block; font-weight: 700; font-size: 18px; line-height: 1.15; letter-spacing: -.018em; color: var(--nuit); margin-bottom: 8px; }
+  .rub li { font-size: 14px; line-height: 1.35; padding: 4px 0; border-top: 1px solid var(--trait-doux); color: var(--gris); }
+  .rub--prive { background: var(--vert); }
+  .rub--prive b, .rub--prive li { color: #fff; }
+  .rub--prive li { border-color: rgba(255, 255, 255, .25); }
+  .parcours { display: grid; gap: 18px; }
+  .parcours h4 { font-weight: 700; font-size: 22px; letter-spacing: -.022em; color: var(--nuit); margin-bottom: 8px; }
+  .chaine { display: flex; align-items: stretch; }
+  .chaine li { flex: 1; display: flex; align-items: center; }
+  .chaine span { flex: 1; display: flex; align-items: center; min-height: 58px; padding: 10px 14px; background: var(--blanc); border-radius: 14px; box-shadow: var(--ombre); font-size: 15px; line-height: 1.3; color: var(--nuit); }
+  .chaine li + li::before { content: ""; flex: none; width: 22px; height: 1.5px; background: var(--trait); }
+  .chaine li:last-child span { background: var(--menthe); box-shadow: none; color: var(--vert); font-weight: 600; }
+
+  /* accessibilité, suite */
+  .acc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .acc section { padding: 24px 26px; background: var(--blanc); border-radius: 20px; box-shadow: var(--ombre); }
+  .acc .icone-tuile { margin-bottom: 14px; color: var(--vert); }
+  .acc .icone-tuile .ico { width: 26px; height: 26px; }
+  .acc h3 { font-size: 26px; margin-bottom: 6px; }
+  .acc p { font-size: 18px; line-height: 1.45; color: var(--gris); }
+  .suite { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .suite section { padding: 24px 26px; background: var(--blanc); border-radius: 20px; box-shadow: var(--ombre); }
+  .suite ul, .suite ol { display: grid; gap: 10px; }
+  .suite li { position: relative; padding-left: 20px; font-size: 18px; line-height: 1.4; color: var(--nuit); }
+  .suite ul li::before { content: ""; position: absolute; left: 0; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--vert); }
+  .suite-etapes { counter-reset: etape; }
+  .suite-etapes li { padding-left: 36px; counter-increment: etape; }
+  .suite-etapes li::before { content: counter(etape); position: absolute; left: 0; top: 0; font-weight: 700; font-size: 22px; line-height: 1.1; color: var(--vert); }
+  .decisions-titre { margin-top: 34px; }
+  .decisions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .decisions div { padding: 20px 22px; border-radius: 20px; background: var(--nuit); color: #fff; }
+  .decisions b { display: block; font-weight: 700; font-size: 22px; line-height: 1.15; letter-spacing: -.02em; margin-bottom: 6px; }
+  .decisions p { font-size: 16px; line-height: 1.4; color: rgba(255, 255, 255, .78); }
+</style>
+</head>
+<body>
+<div id="planches"></div>
+<script src="../src/illus.js"></script>
+<script>
+const LOGO = '../src/assets/logo-comite.webp';
+const IMG = n => `planches/${n}.jpg`;
+
+const ECRANS = [
+  { id: 'accueil', titre: 'Accueil', intro: 'Un titre, la prochaine fête, puis l’année.', notes: [
+    'Un grand titre, rien de plus.', 'La prochaine fête : date, lieu, réservation.', 'Les rendez-vous : la date façon app Calendrier.'] },
+  { id: 'menu', titre: 'Menu et pied de page', intro: 'Un menu en toutes lettres, les contacts à portée de main.', legendes: ['Menu ouvert', 'Pied de page', 'Menu sur tablette', 'Navigation sur ordinateur'], notes: [
+    'Menu plein écran, en grands caractères.', 'Téléphone, e-mail et réseaux en un toucher.', 'Sur ordinateur, les rubriques restent visibles.'] },
+  { id: 'agenda', titre: 'Agenda', intro: 'Toute l’année, saison par saison.', notes: [
+    'Une ligne par fête : date, lieu, réservation.', 'Pas encore ouvert : « Être prévenu ».', 'Imprimable en A4, ajout à l’agenda du téléphone.'] },
+  { id: 'evenement', titre: 'Fiche d’une fête', intro: 'L’essentiel en haut, les détails dessous.', legendes: ['Haut de la fiche', 'Les infos', 'Tablette', 'Ordinateur'], notes: [
+    'Date, titre, une phrase, le bouton Réserver.', 'Quand, où, tarif, pour qui, accès.', 'Plan, itinéraire, appel aux bénévoles.'] },
+  { id: 'reservations', titre: 'Réservations', intro: 'Une fête, une carte.', legendes: ['Les fêtes', 'Soutenir le comité', 'Tablette', 'Ordinateur'], notes: [
+    'Le prix et son unité, puis le bouton qui dit l’action.', '« Je réserve ma place » ou « Je participe ».', 'Adhésion et dons sur le même modèle.'] },
+  { id: 'reserver', titre: 'Réserver avec HelloAsso', intro: 'On réserve sans quitter le site.', legendes: ['Réserver', 'C’est réservé !', 'Tablette', 'Ordinateur'], notes: [
+    'Récapitulatif, puis formulaire HelloAsso.', 'Contribution HelloAsso facultative : 0 € possible.', 'Après : ajouter à l’agenda, prévenir ses amis.'] },
+  { id: 'souvenirs', titre: 'Retour en images', intro: 'Les albums, année par année.', legendes: ['Les albums', 'Un album', 'Album sur tablette', 'Ordinateur'], notes: [
+    'Les années dans un sélecteur, comme sur iPhone.', 'Les photos en grand d’un toucher.', 'Les habitants envoient leurs photos.'] },
+  { id: 'photos', titre: 'Envoyer ses photos', intro: 'Un formulaire court.', notes: [
+    'Nom, e-mail, la fête, les photos.', 'Deux autorisations à cocher.', 'Publication après accord du bureau.'] },
+  { id: 'comite', titre: 'Le comité', intro: 'Qui sommes-nous, en quelques mots.', notes: [
+    'Quatre valeurs, une ligne chacune.', 'Le bureau et les bénévoles.', 'Assemblée générale et documents.'] },
+  { id: 'contact', titre: 'Nous contacter', intro: 'Toutes les façons de nous joindre.', notes: [
+    'Téléphone, e-mail, courrier, Facebook.', 'Un formulaire avec le motif.', 'Devenir bénévole, partenaires, QR code.'] },
+  { id: 'connexion', titre: 'Espace bénévoles : entrer', intro: 'Un code, puis son prénom.', legendes: ['Le code', 'Qui êtes-vous ?', 'Tablette', 'Ordinateur'], notes: [
+    'Pas de mot de passe à retenir.', 'Chacun ne voit que son groupe.', 'L’appareil se souvient de vous.'] },
+  { id: 'tableau', titre: 'Espace bénévoles : accueil', intro: 'Ma prochaine mission et ce qui manque.', legendes: ['Bénévole', 'Il manque du monde', 'Tablette', 'Membre du bureau'], notes: [
+    'La prochaine mission : quand, où, ajout à l’agenda.', 'Les postes ouverts, inscription en un geste.', 'Des onglets en bas de l’écran, comme une application.'] },
+  { id: 'missions', titre: 'Mes missions', intro: 'Mes coups de main, à venir et déjà faits.', legendes: ['À venir', 'Déjà faites', 'Tablette', 'Ordinateur'], notes: [
+    'Toutes ses missions dans son agenda, en un geste.', 'Se désinscrire, avec « Annuler » quelques secondes.', 'Un merci pour chaque coup de main.'] },
+  { id: 'organisation', titre: 'Le planning partagé', intro: 'Les fêtes, puis les étapes.', legendes: ['Les fêtes', 'Le jour J', 'Inscription confirmée', 'Ordinateur'], notes: [
+    'Étapes numérotées, de la réunion au rangement.', '« Bureau » : réservé aux membres du bureau.', 'Inscription en un geste, « Vous » s’affiche.'] },
+  { id: 'modifier', titre: 'Bureau : modifier une étape', intro: 'Le planning s’ajuste à tout moment.', legendes: ['Modifier l’étape', 'Inscrire quelqu’un', 'Tablette', 'Ordinateur'], notes: [
+    'Annuler et Enregistrer en haut, comme sur iPhone.', 'Inscrire un bénévole qui a appelé, ou le retirer.', 'Supprimer une étape, avec « Annuler ».'] },
+  { id: 'nouvelle', titre: 'Bureau : nouvelle manifestation', intro: 'Un modèle, une date : le planning se calcule.', legendes: ['Modèle et date', 'Les étapes', 'Tablette', 'Ordinateur'], notes: [
+    'Modèles : belote, randonnée, repas et bal.', 'Chaque étape se place à J-64, J-15…', 'Brouillon visible du seul bureau, puis ouverture.'] },
+];
+
+const appareils = (id, leg = ['Téléphone', 'Téléphone, plus bas', 'Tablette', 'Ordinateur']) => `
+  <div class="appareils">
+    <figure><div class="tel"><img src="${IMG(id + '-m1')}" alt=""></div><figcaption class="legende-app">${leg[0]}</figcaption></figure>
+    <figure><div class="tel"><img src="${IMG(id + '-m2')}" alt=""></div><figcaption class="legende-app">${leg[1]}</figcaption></figure>
+    <figure><div class="tablette"><img src="${IMG(id + '-t1')}" alt=""></div><figcaption class="legende-app">${leg[2]}</figcaption></figure>
+    <figure><div class="ordi"><img src="${IMG(id + '-d1')}" alt=""></div><figcaption class="legende-app">${leg[3]}</figcaption></figure>
+  </div>`;
+
+let num = 0;
+const total = 4 + ECRANS.length + 2;
+const entete = titre => { num += 1; return `<header class="pl-haut"><h2>${titre}</h2><p>Maquettes, version 4 <b>${num}/${total}</b></p></header>`; };
+const pages = [];
+
+/* 1. Couverture */
+num += 1;
+pages.push(`<section class="pl pl-couv"><div class="couv">
+  <div class="couv__texte">
+    <img src="${LOGO}" alt="Logo du Comité des Fêtes de Soulaines-sur-Aubance">
+    <p class="couv__titre">Faisons vivre <span>notre village.</span></p>
+    <p class="couv__sous">Le site du comité, sur téléphone, tablette et ordinateur.</p>
+    <div class="couv__bas">
+      <p><b>Comité des Fêtes de Soulaines-sur-Aubance</b></p>
+      <p>Version 4, novembre 2026.</p>
+      <p>Deux maquettes cliquables accompagnent ces planches : le site et l’espace bénévoles.</p>
+    </div>
+  </div>
+  <div class="couv__visuel">
+    <div class="ordi"><img src="${IMG('accueil-d1')}" alt=""></div>
+    <div class="tablette"><img src="${IMG('agenda-t1')}" alt=""></div>
+    <div class="tel"><img src="${IMG('organisation-m1')}" alt=""></div>
+  </div>
+</div></section>`);
+
+/* 2. L'idée */
+pages.push(`<section class="pl">${entete('L’idée : sobre, net, digne de confiance')}
+  <div class="pl-corps">
+    <div class="concept">
+      <div>
+        <p class="concept__chapo">Dans l’esprit des sites et applications Apple : fond gris très clair, cartes blanches, grands titres nets, une seule couleur pour agir.</p>
+        <div class="principes">
+          <div><b>Une date, un titre, une action</b><p>Chaque fête tient en une ligne.</p></div>
+          <div><b>Un bouton pour réserver</b><p>L’action et le prix, ensemble.</p></div>
+          <div><b>Les détails à la demande</b><p>La fiche de la fête dit le reste.</p></div>
+          <div><b>Lisible par tous</b><p>Grands caractères, fort contraste.</p></div>
+        </div>
+      </div>
+      <div>
+        <h3>Le cahier des charges</h3>
+        <dl class="reponses">
+          <div><dt>Naturel et champêtre</dt><dd>Dessins simples aux couleurs du logo.</dd></div>
+          <div><dt>Moderne, pas froid</dt><dd>Police nette, vert du comité, touches d’orange.</dd></div>
+          <div><dt>Festif, pas surchargé</dt><dd>Peu de mots, beaucoup d’air.</dd></div>
+          <div><dt>Photos du village</dt><dd>Albums par année, en grand.</dd></div>
+          <div><dt>Illustrations simples</dt><dd>Un dessin par fête.</dd></div>
+          <div><dt>Typographie lisible</dt><dd>SF Pro sur iPhone et Mac, Inter ailleurs.</dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="affiches">
+      ${['belote', 'rando', 'petanque', 'vagabond', 'guinguette', 'ranconte'].map(id => `<figure><img src="${IMG('affiche-' + id)}" alt=""></figure>`).join('')}
+    </div>
+  </div></section>`);
+
+/* 3. Couleurs, lettres, éléments, dessins */
+pages.push(`<section class="pl">${entete('Couleurs, lettres et éléments')}
+  <div class="pl-corps"><div class="ds">
+    <div>
+      <div class="nuancier">
+        <div class="nuance"><span style="background:#1D1D1F"></span><p><b>Presque noir</b>Texte</p></div>
+        <div class="nuance"><span style="background:#17734F"></span><p><b>Vert du comité</b>Boutons, liens</p></div>
+        <div class="nuance"><span style="background:#D70015"></span><p><b>Rouge</b>Dates</p></div>
+        <div class="nuance"><span style="background:#6E6E73"></span><p><b>Gris</b>Texte secondaire</p></div>
+        <div class="nuance"><span style="background:#F5F5F7"></span><p><b>Gris très clair</b>Fond</p></div>
+      </div>
+      <div class="typo-ech">
+        <div><small>Titres : SF Pro sur iPhone et Mac, Inter ailleurs, en gras</small><p class="r">Faisons vivre <span>notre village.</span></p></div>
+        <div><small>Textes : la même police, en 17 points, comme sur iPhone</small><p class="a">Installer la salle, tenir la buvette, baliser un chemin. Même deux heures, ça compte.</p></div>
+      </div>
+      <div class="composants">
+        <span class="resa-ligne"><span class="prix"><span class="prix-gros">10 €</span> <span class="prix-detail">par équipe</span></span><span class="btn">Je réserve ma place</span></span>
+        <span class="tuile tuile--grande" aria-hidden="true"><span class="tuile__mois">janv.</span><span class="tuile__jour">23</span></span>
+        <span class="statut">J-62</span><span class="badge">Bureau</span><span class="pastille pastille--menthe">Gratuit</span>
+        <span class="btn">Je m’inscris</span><span class="btn btn--contour">Tout l’agenda</span>
+        <span class="filtres" aria-hidden="true"><span class="filtre" aria-pressed="true" style="display:grid;place-items:center">Toutes</span><span class="filtre" style="display:grid;place-items:center">À pourvoir</span><span class="filtre" style="display:grid;place-items:center">Mes inscriptions</span></span>
+      </div>
+    </div>
+    <div>
+      <h3>Un dessin par fête</h3>
+      <div class="illus">
+        ${[['cartes', 'Belote'], ['rando', 'Randonnée'], ['boules', 'Pétanque'], ['guitare', 'Vagabond’arts'], ['lampions', 'Guinguette'], ['livre', 'Balade contée'], ['village', 'Le comité'], ['foule', 'Bénévoles']].map(([n, l]) => `<figure><span class="icone-tuile">${illu(n)}</span><figcaption>${l}</figcaption></figure>`).join('')}
+      </div>
+      <p class="encadre">Les vraies photos pourront remplacer ou compléter les dessins.</p>
+    </div>
+  </div></div></section>`);
+
+/* 4. Arborescence et parcours */
+pages.push(`<section class="pl">${entete('Arborescence et parcours')}
+  <div class="pl-corps"><div class="arbo">
+    <div class="plan-site">
+      <p class="racine">6 rubriques et l’espace bénévoles</p><span class="tronc"></span>
+      <div class="rubriques">
+        <div class="rub"><b>Accueil</b><ul><li>Prochaine fête</li><li>Rendez-vous 2027</li><li>Coup de main</li><li>Albums</li></ul></div>
+        <div class="rub"><b>Agenda</b><ul><li>Par saison</li><li>Fiche de chaque fête</li><li>Impression</li></ul></div>
+        <div class="rub"><b>Réservations</b><ul><li>Les fêtes</li><li>HelloAsso</li><li>Adhésion, dons</li></ul></div>
+        <div class="rub"><b>Retour en images</b><ul><li>Albums par année</li><li>Envoi de photos</li></ul></div>
+        <div class="rub"><b>Le comité</b><ul><li>Valeurs</li><li>Bureau, bénévoles</li><li>Documents</li></ul></div>
+        <div class="rub"><b>Nous contacter</b><ul><li>Coordonnées</li><li>Formulaire</li><li>Partenaires</li></ul></div>
+        <div class="rub rub--prive"><b>Espace bénévoles</b><ul><li>Code + prénom</li><li>Prochaine mission</li><li>Mes missions</li><li>Planning partagé</li><li>Nouvelle fête</li></ul></div>
+      </div>
+    </div>
+    <div class="parcours">
+      <div><h4>Réserver une fête</h4><ol class="chaine"><li><span>Le bouton Réserver</span></li><li><span>Récapitulatif</span></li><li><span>Formulaire HelloAsso</span></li><li><span>Paiement ou validation</span></li><li><span>« C’est réservé ! »</span></li></ol></div>
+      <div><h4>Un bénévole s’inscrit</h4><ol class="chaine"><li><span>Espace bénévoles</span></li><li><span>Code (une fois)</span></li><li><span>Son prénom</span></li><li><span>L’étape choisie</span></li><li><span>« Je m’inscris »</span></li></ol></div>
+      <div><h4>Le bureau prépare une fête</h4><ol class="chaine"><li><span>Nouvelle manifestation</span></li><li><span>Modèle + date</span></li><li><span>Étapes calculées</span></li><li><span>Ajustements</span></li><li><span>Inscriptions ouvertes</span></li></ol></div>
+    </div>
+  </div></div></section>`);
+
+/* 5. Écrans */
+ECRANS.forEach(e => {
+  pages.push(`<section class="pl">${entete(e.titre)}
+    <div class="pl-corps">
+      ${appareils(e.id, e.legendes)}
+      <div class="notes">
+        <p class="notes__intro">${e.intro}</p>
+        <ul>${e.notes.map(n => `<li>${n}</li>`).join('')}</ul>
+      </div>
+    </div></section>`);
+});
+
+/* 6. Accessibilité */
+pages.push(`<section class="pl">${entete('Adapté à tous les habitants')}
+  <div class="pl-corps"><div class="acc">
+    <section><span class="icone-tuile">${ICO.aa}</span><h3>Lire facilement</h3><p>Police d’écran très lisible, grands caractères, contrastes vérifiés.</p></section>
+    <section><span class="icone-tuile">${ICO.info}</span><h3>Suivre votre appareil</h3><p>Zoom du navigateur, contraste renforcé et animations réduites : vos réglages sont respectés.</p></section>
+    <section><span class="icone-tuile">${ICO.benevole}</span><h3>Toucher sans se tromper</h3><p>Gros boutons, écrits en toutes lettres.</p></section>
+    <section><span class="icone-tuile">${ICO.public}</span><h3>Lecteurs d’écran</h3><p>Titres clairs, dates lues en entier, champs expliqués.</p></section>
+    <section><span class="icone-tuile">${ICO.tel}</span><h3>Toujours quelqu’un</h3><p>Un numéro pour réserver ou se faire aider.</p></section>
+    <section><span class="icone-tuile">${ICO.imprimer}</span><h3>Sur papier aussi</h3><p>Agenda et planning imprimables.</p></section>
+  </div></div></section>`);
+
+/* 7. Pour la suite */
+pages.push(`<section class="pl">${entete('Pour la suite')}
+  <div class="pl-corps">
+    <div class="suite">
+      <section><h3>À rassembler</h3><ul>
+        <li>Photos des fêtes et du bureau</li><li>Programme 2027 et liens HelloAsso</li><li>Coordonnées et réseaux</li><li>Partenaires et logos</li><li>Listes des bénévoles</li></ul></section>
+      <section><h3>Questions pour le bureau</h3><ul>
+        <li>Photos ou dessins pour chaque fête ?</li><li>Qui met à jour l’agenda et les albums ?</li><li>Rappels automatiques aux bénévoles ?</li><li>Quelle adresse pour le site ?</li></ul></section>
+      <section><h3>Prochaines étapes</h3><ol class="suite-etapes">
+        <li>Avis du bureau</li><li>Collecte des contenus</li><li>Version avec les vrais contenus</li><li>Essai, puis mise en ligne</li></ol></section>
+    </div>
+    <h3 class="decisions-titre">Déjà décidé</h3>
+    <div class="decisions">
+      <div><b>Direction</b><p>Sobre et nette, dans l’esprit des sites et applications Apple.</p></div>
+      <div><b>Réservations</b><p>HelloAsso : « Je réserve ma place » ou « Je participe ».</p></div>
+      <div><b>Espace bénévoles</b><p>Un code, puis son prénom ; des onglets comme une application.</p></div>
+      <div><b>En plus</b><p>Lettre, adhésion et dons, photos des habitants.</p></div>
+    </div>
+  </div></section>`);
+
+const typo = h => h.replace(/([^\s>]) ([!?;:»])(?=[\s<]|$)/g, '$1 $2').replace(/« /g, '« ');
+document.getElementById('planches').innerHTML = typo(pages.join(''));
+function zoomer() { document.documentElement.style.setProperty('--z', Math.min(1, (window.innerWidth - 32) / 1600)); }
+if (!window.matchMedia('print').matches) { zoomer(); window.addEventListener('resize', zoomer); }
+</script>
+</body>
+</html>

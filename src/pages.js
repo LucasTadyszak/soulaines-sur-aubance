@@ -1,0 +1,1208 @@
+/* =====================================================================
+   Pages (rendu HTML). Chaque fonction renvoie le contenu de <main>.
+   Principe : peu de mots, une information par ligne, les détails
+   seulement là où on en a besoin.
+   ===================================================================== */
+
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const MOIS_COURT = ['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const MOIS_TUILE = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+
+const d = iso => { const [y, m, j] = iso.split('-').map(Number); return new Date(y, m - 1, j); };
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const jourTxt = x => (x.getDate() === 1 ? '1er' : String(x.getDate()));
+const dateLongue = iso => { const x = d(iso); return `${JOURS[x.getDay()]} ${jourTxt(x)} ${MOIS[x.getMonth()]} ${x.getFullYear()}`; };
+const dateCourte = iso => { const x = d(iso); return `${jourTxt(x)} ${MOIS[x.getMonth()]}`; };
+const dateAbregee = iso => { const x = d(iso); return `${jourTxt(x)} ${MOIS_COURT[x.getMonth()]} ${x.getFullYear()}`; };
+const dateMois = iso => { const x = d(iso); return `${cap(MOIS[x.getMonth()])} ${x.getFullYear()}`; };
+const jourZero = () => new Date(AUJOURDHUI.getFullYear(), AUJOURDHUI.getMonth(), AUJOURDHUI.getDate());
+const joursAvant = iso => Math.round((d(iso) - jourZero()) / 86400000);
+const evt = id => EVENEMENTS.find(e => e.id === id);
+const membre = id => MEMBRES.find(m => m.id === id);
+const prenomDe = id => (membre(id) || { prenom: 'Ancien bénévole' }).prenom;
+const pluriel = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
+
+const SAISONS = [
+  { nom: 'Hiver', mois: [0, 1, 2], plage: 'de janvier à mars' },
+  { nom: 'Printemps', mois: [3, 4, 5], plage: 'd’avril à juin' },
+  { nom: 'Été', mois: [6, 7, 8], plage: 'de juillet à septembre' },
+  { nom: 'Automne', mois: [9, 10, 11], plage: 'd’octobre à décembre' },
+];
+
+/* ---------- Dates : ce qui est à venir, ce qui est passé ---------- */
+const parDateEvt = (a, b) => a.date.localeCompare(b.date);
+const prochainsEvenements = () => EVENEMENTS.filter(e => joursAvant(e.date) >= 0).sort(parDateEvt);
+const anneesAlbums = () => [...new Set(ALBUMS.map(a => a.annee))].sort((a, b) => b - a);
+const anneeDe = liste => (liste[0] ? d(liste[0].date) : AUJOURDHUI).getFullYear();
+const jTxt = j => (j === 0 ? 'Aujourd’hui' : `J-${j}`);
+// « Bientôt » devient « ouvert » à la date d'ouverture, sans rien modifier dans les contenus
+const statutDe = e => (e.statut === 'bientot' && e.ouverture && joursAvant(e.ouverture) <= 0 ? 'ouvert' : e.statut);
+const echapper = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Réservation en ligne : toujours « ouverte » dans les maquettes ; sur le site, seulement si un lien HelloAsso est renseigné
+const enLigne = e => MODE !== 'production' || !!e.helloasso;
+// Champ caché que seuls les robots remplissent (site)
+const piegeHtml = () => (API_ACTIVE ? '<div class="piege" aria-hidden="true"><label>Ne pas remplir<input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>' : '');
+
+/* ---------- Composants ---------- */
+
+// Date façon icône de l'app Calendrier : le mois en rouge, le jour en grand (décoratif : la date est aussi écrite en toutes lettres)
+function tuile(iso, grande = false) {
+  const x = d(iso);
+  return `<span class="tuile${grande ? ' tuile--grande' : ''}" aria-hidden="true"><span class="tuile__mois">${MOIS_TUILE[x.getMonth()]}</span><span class="tuile__jour">${x.getDate()}</span></span>`;
+}
+
+// Petit carré coloré qui porte le dessin d'une fête
+function icone(nom, sombre = false) {
+  return `<span class="icone-tuile${sombre ? ' icone-tuile--sombre' : ''}" aria-hidden="true">${illu(nom)}</span>`;
+}
+
+function prixPastille(e) {
+  return e.gratuit ? '<span class="pastille pastille--menthe">Gratuit</span>' : `<span class="pastille">${e.prix}</span>`;
+}
+
+// Réserver : le prix avec son unité, puis le bouton (ou la date d'ouverture et « Être prévenu »)
+function boutonResa(e, petit = false) {
+  const taille = petit ? ' btn--petit' : '';
+  if (statutDe(e) === 'bientot') {
+    return `<div class="resa-ligne"><p class="prix prix--attente">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p>
+      <a class="btn btn--contour${taille}" href="#lettre">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`;
+  }
+  return `<div class="resa-ligne">${prixBloc(e)}<a class="btn${taille}" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
+}
+
+function entete({ titre, chapo, retour, actions, illuNom, extra = '' }) {
+  return `
+  ${retour ? `<div class="wrap"><a class="lien-retour" href="${retour[0]}">${ICO.retour} ${retour[1]}</a></div>` : ''}
+  <header class="entete-page">
+    <div class="wrap entete-page__grille${illuNom ? ' entete-page__grille--illu' : ''}">
+      <div>
+        <h1 class="titre-page" id="titre-page" tabindex="-1">${titre}</h1>
+        ${chapo ? `<p class="chapo">${chapo}</p>` : ''}
+        ${actions ? `<div class="boutons ne-pas-imprimer">${actions}</div>` : ''}
+        ${extra}
+      </div>
+      ${illuNom ? `<div class="entete-page__illu">${illu(illuNom, 'illu--vivant')}</div>` : ''}
+    </div>
+  </header>`;
+}
+
+function carteRdv(e) {
+  return `<li><a class="rdv-carte" href="#/evenement/${e.id}">
+    ${tuile(e.date)}
+    <span class="rdv-carte__texte"><span class="rdv-carte__titre">${e.titre}</span><span class="rdv-carte__date">${cap(JOURS[d(e.date).getDay()])} à ${e.heure}<span class="sr-only">, ${dateCourte(e.date)} ${d(e.date).getFullYear()}</span></span></span>
+    ${prixPastille(e)}
+    <span class="chevron" aria-hidden="true">${ICO.suivant}</span>
+  </a></li>`;
+}
+
+function carteAlbum(a) {
+  return `<li><a class="album" href="#/album/${a.id}">
+    <span class="album__couv">${photo(a.illu, 'doux', 0, false)}</span>
+    <span class="album__titre">${a.titre}</span>
+    <span class="album__meta">${dateMois(a.date)}</span>
+  </a></li>`;
+}
+
+function plan() {
+  return `<svg class="carte-plan" viewBox="0 0 400 240" role="img" aria-label="Plan d’accès : la salle des fêtes est dans le bourg, entre l’église et la mairie.">
+    <rect width="400" height="240" fill="var(--doux)"/>
+    <g fill="none" stroke="var(--vert)" stroke-width="2.5">
+      <path d="M-10 190C60 166 120 222 200 196S330 146 410 164"/><path d="M-10 204C60 180 120 236 200 210S330 160 410 178"/>
+    </g>
+    <text x="292" y="196" fill="var(--vert)" font-family="var(--texte)" font-size="14" font-style="italic">L’Aubance</text>
+    <g fill="none" stroke-linecap="round">
+      <path d="M-10 96H410M184 -10V170M184 96L330 18" stroke="var(--trait)" stroke-width="18"/>
+      <path d="M-10 96H410M184 -10V170M184 96L330 18" stroke="var(--blanc)" stroke-width="13"/>
+    </g>
+    <rect x="206" y="110" width="66" height="40" rx="6" fill="var(--terre)"/>
+    <rect x="112" y="112" width="48" height="32" rx="6" fill="var(--blanc)" stroke="var(--trait)" stroke-width="2"/>
+    <path d="M140 40h14v-12h6v12h14v6h-14v24h-6v-24h-14z" fill="var(--vert)"/>
+    <g transform="translate(239 104)"><path d="M0 0C-12-16-18-24-18-33a18 18 0 0 1 36 0C18-24 12-16 0 0z" fill="var(--nuit)"/><circle cy="-33" r="7" fill="var(--blanc)"/></g>
+    <g fill="var(--nuit)" font-family="var(--texte)" font-weight="700" font-size="15">
+      <text x="280" y="135">Salle des fêtes</text><text x="112" y="164">Mairie</text><text x="88" y="56">Église</text>
+      <text x="318" y="86" font-weight="400" font-size="13">Vers Angers</text>
+    </g>
+  </svg>`;
+}
+
+function bandeLettre() {
+  return `<section class="bloc sans-haut ne-pas-imprimer" id="lettre" aria-labelledby="t-lettre">
+    <div class="wrap"><div class="lettre carte-blanche">
+      <h2 class="titre-bloc" id="t-lettre">La lettre du comité</h2>
+      <form class="formulaire" data-form="lettre" novalidate>
+        <div class="champ">
+          <label for="lettre-email">Votre e-mail</label>
+          <div class="champ-ligne">
+            <input id="lettre-email" name="email" type="email" autocomplete="email" required placeholder="prenom.nom@exemple.fr" aria-describedby="lettre-err">
+            <button class="btn" type="submit">Je m’abonne</button>
+          </div>
+          <p class="erreur" id="lettre-err" hidden>Vérifiez l’adresse : il manque peut-être le @ ou le point.</p>
+          ${piegeHtml()}
+        </div>
+        <p class="message-ok" role="status" hidden>${ICO.ok}<span>C’est noté : la prochaine lettre arrivera à <b data-email></b>.</span></p>
+      </form>
+    </div></div>
+  </section>`;
+}
+
+/* ---------- Accueil ---------- */
+function vedette(e) {
+  const j = joursAvant(e.date);
+  return `<article class="vedette carte-blanche" aria-labelledby="vedette-titre">
+    <div class="vedette__haut">
+      ${tuile(e.date, true)}
+      <div>
+        <p class="vedette__sur">Prochaine fête${j >= 0 ? ` <span class="statut">${jTxt(j)}</span>` : ''}</p>
+        <h2 class="vedette__titre" id="vedette-titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h2>
+        <p class="meta">${e.lieu} / ${e.heure}</p>
+      </div>
+    </div>
+    <div class="vedette__actions">
+      ${boutonResa(e)}
+      <button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>
+    </div>
+    <div class="vedette__illu">${illu(e.illu, 'illu--vivant')}</div>
+  </article>`;
+}
+
+function aucuneDate() {
+  return `<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><p>Les prochaines dates arrivent bientôt.</p><a class="btn btn--petit" href="#lettre">${ICO.lettre} Être prévenu</a></div>`;
+}
+
+function pageAccueil() {
+  const prochains = prochainsEvenements();
+  const annee = anneeDe(prochains);
+  const albums = ALBUMS.filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
+  return `
+  <section class="accroche"><div class="wrap">
+    <h1 class="accroche__titre" id="titre-page" tabindex="-1"><span class="sr-only">Comité des Fêtes de Soulaines-sur-Aubance : </span><span>Faisons vivre</span> <span class="decale">notre village.</span></h1>
+  </div></section>
+
+  <section class="bloc bloc--serre sans-haut"><div class="wrap">${prochains[0] ? vedette(prochains[0]) : aucuneDate()}</div></section>
+
+  ${prochains.length > 1 ? `<section class="bloc" aria-labelledby="t-programme"><div class="wrap">
+    <div class="entete-bloc"><h2 class="titre-bloc" id="t-programme">Les rendez-vous ${annee}</h2><a class="lien-ico" href="#/agenda">Tout l’agenda</a></div>
+    <ul class="rdv-liste">${prochains.slice(1).map(carteRdv).join('')}</ul>
+  </div></section>` : ''}
+
+  <section class="bloc sans-haut" aria-labelledby="t-aide"><div class="wrap"><div class="coupdemain panneau-doux">
+    <div class="flux">
+      <h2 class="titre-bloc" id="t-aide">Envie de donner un coup de main ?</h2>
+      <p class="chapo">Même deux heures, ça compte.</p>
+      <div class="boutons">
+        <a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je deviens bénévole</a>
+        <a class="btn btn--contour" href="#/reserver/adhesion">J’adhère au comité</a>
+      </div>
+    </div>
+    <div class="coupdemain__illu">${illu('foule', 'illu--vivant')}</div>
+  </div></div></section>
+
+  ${albums.length ? `<section class="bloc sans-haut" aria-labelledby="t-souvenirs"><div class="wrap">
+    <div class="entete-bloc"><h2 class="titre-bloc" id="t-souvenirs">Retour en images</h2><a class="lien-ico" href="#/retour-en-images">Tous les albums</a></div>
+    <ul class="albums">${albums.map(carteAlbum).join('')}</ul>
+  </div></section>` : ''}`;
+}
+
+/* ---------- Agenda ---------- */
+function ligneAgenda(e) {
+  return `<li class="agenda-ligne">
+    ${tuile(e.date)}
+    <div class="agenda-ligne__texte">
+      <h3 class="agenda-ligne__titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h3>
+      <p class="meta">${e.lieu} / ${e.heure}</p>
+    </div>
+    <div class="agenda-ligne__action">${boutonResa(e, true)}</div>
+  </li>`;
+}
+
+function pageAgenda() {
+  const prochains = prochainsEvenements();
+  const annee = anneeDe(prochains);
+  const saisons = [];
+  prochains.forEach(e => {
+    const x = d(e.date);
+    const modele = SAISONS.find(k => k.mois.includes(x.getMonth()));
+    let g = saisons.find(k => k.nom === modele.nom && k.annee === x.getFullYear());
+    if (!g) { g = { ...modele, annee: x.getFullYear(), liste: [] }; saisons.push(g); }
+    g.liste.push(e);
+  });
+  return `
+  ${entete({
+    titre: `Agenda ${annee}`,
+    actions: prochains.length ? `<button class="btn btn--contour btn--petit" type="button" data-action="imprimer-agenda">${ICO.imprimer} Imprimer</button>
+      <button class="btn btn--contour btn--petit" type="button" data-action="agenda-tout">${ICO.agenda} Tout ajouter à mon agenda</button>` : '',
+    extra: `<p class="impression-seule">Comité des Fêtes de Soulaines-sur-Aubance. Réservations : ${CONTACT.tel}</p>`,
+  })}
+  <section class="bloc bloc--serre"><div class="wrap">
+    ${saisons.length ? saisons.map((s, k) => `<section class="saison" aria-labelledby="saison-${k}">
+      <h2 class="saison__titre" id="saison-${k}">${s.nom}${s.annee !== annee ? ` ${s.annee}` : ''}<span class="sr-only">, ${s.plage}</span></h2>
+      <ul class="agenda-liste carte-blanche">${s.liste.map(ligneAgenda).join('')}</ul>
+    </section>`).join('') : aucuneDate()}
+  </div></section>`;
+}
+
+/* ---------- Fiche d'une fête ---------- */
+function pageEvenement(id) {
+  const e = evt(id);
+  if (!e) return null;
+  const j = joursAvant(e.date);
+  const passee = j < 0;
+  const album = ALBUMS.find(a => a.id === `${e.id}-${d(e.date).getFullYear()}`);
+  const fin = e.fin === '23:59' ? 'minuit' : e.fin.replace(':00', ' h').replace(':', ' h ');
+  const action = passee
+    ? `<div class="resa-ligne"><p class="prix prix--attente">${ICO.ok}<span>Cette fête a eu lieu</span></p>
+        ${album ? `<a class="btn btn--contour" href="#/album/${album.id}">${ICO.photo} Revoir les photos</a>` : '<a class="btn btn--contour" href="#/agenda">Voir l’agenda</a>'}</div>`
+    : boutonResa(e);
+  return `
+  <div class="wrap"><a class="lien-retour" href="#/agenda">${ICO.retour} Agenda</a></div>
+  <section class="bloc bloc--serre sans-haut"><div class="wrap">
+    <article class="affiche carte-blanche impression" aria-labelledby="titre-page">
+      <div class="affiche__corps">
+        <div class="affiche__haut">
+          ${tuile(e.date, true)}
+          <div>
+            <p class="vedette__sur">${e.categorie}${passee ? ' <span class="statut statut--passee">Terminée</span>' : ` <span class="statut">${jTxt(j)}</span>`}</p>
+            <h1 class="affiche__titre" id="titre-page" tabindex="-1">${e.titre}</h1>
+          </div>
+        </div>
+        <p class="affiche__resume">${e.resume}</p>
+        <div class="affiche__actions">
+          ${action}
+          ${passee ? '' : `<button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>`}
+          <button class="lien-ico" type="button" data-action="partager" data-id="${e.id}">${ICO.partage} Partager</button>
+        </div>
+        ${statutDe(e) === 'ouvert' && !passee ? `<p class="aide">Ou par téléphone : <a href="${CONTACT.telHref}">${CONTACT.tel}</a></p>` : ''}
+      </div>
+      <div class="affiche__illu">${illu(e.illu, 'illu--vivant')}</div>
+    </article>
+  </div></section>
+
+  <section class="bloc bloc--serre"><div class="wrap fiche">
+    <div>
+      <h2 class="sr-only">En bref</h2>
+      <dl class="infos">
+        <div>${ICO.date}<dt>Quand</dt><dd>${cap(dateLongue(e.date))}<br>${e.heure} à ${fin}</dd></div>
+        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}</dd></div>
+        <div>${ICO.euro}<dt>Tarif</dt><dd>${e.tarifs.join('<br>')}</dd></div>
+        <div>${ICO.public}<dt>Pour qui</dt><dd>${e.pourQui}</dd></div>
+        <div>${ICO.acces}<dt>Accès</dt><dd>${e.acces}</dd></div>
+      </dl>
+      <h2 class="titre-bloc espace-haut-l">Le déroulé</h2>
+      <ol class="deroule espace-haut">${e.deroule.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>
+    </div>
+    <aside class="cote" aria-label="Venir et aider">
+      <div class="cote__carte">${plan()}</div>
+      <a class="btn btn--contour btn--petit" href="https://www.openstreetmap.org/search?query=Soulaines-sur-Aubance" target="_blank" rel="noopener">${ICO.lieu} Itinéraire<span class="sr-only"> (nouvel onglet)</span></a>
+      <div class="panneau-doux panneau-doux--petit">
+        <p><b>Un coup de main ?</b> ${e.benevoles}</p>
+        <a class="lien-ico" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je propose mon aide</a>
+      </div>
+    </aside>
+  </div></section>
+  ${statutDe(e) === 'ouvert' && !passee ? `<div class="barre-resa">${boutonResa(e)}</div>` : ''}`;
+}
+
+/* ---------- Réservations ---------- */
+// Prix et unité, l'un sous l'autre : « 10 € par équipe », « Gratuit ravitaillement offert »
+function prixBloc(e, extra = '') {
+  return `<p class="prix${extra ? ' ' + extra : ''}"><span class="prix-gros${e.gratuit ? ' prix-gros--gratuit' : ''}">${e.gratuit ? 'Gratuit' : e.prix}</span>${e.prixDetail ? ` <span class="prix-detail">${e.prixDetail}</span>` : ''}</p>`;
+}
+
+function ticket(e) {
+  const x = d(e.date);
+  const talon = statutDe(e) === 'bientot'
+    ? `<p class="prix prix--attente ticket__prix">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p>
+       <div class="ticket__action"><a class="btn btn--contour btn--petit" href="#lettre">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`
+    : `${prixBloc(e, 'ticket__prix')}
+       <div class="ticket__action"><a class="btn btn--petit" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
+  return `<li class="ticket-cont"><article class="ticket">
+    <div class="ticket__date" aria-hidden="true">${tuile(e.date)}</div>
+    <div class="ticket__corps">
+      <h3 class="ticket__titre">${e.titre}</h3>
+      <p class="meta">${cap(dateCourte(e.date))}, ${e.heure}<span class="sr-only"> ${x.getFullYear()}</span><br>${e.lieu}</p>
+    </div>
+    <div class="ticket__talon">${talon}</div>
+  </article></li>`;
+}
+
+function ticketSoutien(s) {
+  return `<li class="ticket-cont"><article class="ticket">
+    <div class="ticket__date" aria-hidden="true">${icone(s.illu)}</div>
+    <div class="ticket__corps">
+      <h3 class="ticket__titre">${s.titre}</h3>
+      <p class="meta">${s.texte}</p>
+    </div>
+    <div class="ticket__talon">
+      ${prixBloc(s, 'ticket__prix')}
+      <div class="ticket__action"><a class="btn btn--petit" href="#/reserver/${s.id}">${s.cta}<span class="sr-only"> : ${s.titre}</span></a></div>
+    </div>
+  </article></li>`;
+}
+
+function pageReservations() {
+  const prochains = prochainsEvenements();
+  const enligne = MODE !== 'production' || [...prochains, ...Object.values(SOUTIENS)].some(e => e.helloasso);
+  return `
+  ${entete({ titre: 'Réservations', chapo: enligne ? `Paiement sécurisé avec HelloAsso. Par téléphone : <a href="${CONTACT.telHref}">${CONTACT.tel}</a>.` : `Réservez par téléphone : <a href="${CONTACT.telHref}">${CONTACT.tel}</a>.` })}
+  <section class="bloc bloc--serre" aria-labelledby="t-billets"><div class="wrap">
+    <h2 class="sr-only" id="t-billets">Les fêtes à réserver</h2>
+    ${prochains.length ? `<ul class="tickets">${prochains.map(ticket).join('')}</ul>` : aucuneDate()}
+  </div></section>
+  <section class="bloc sans-haut" id="soutenir" aria-labelledby="t-soutenir"><div class="wrap">
+    <h2 class="titre-bloc espace-bas" id="t-soutenir">Soutenir le comité</h2>
+    <ul class="tickets">${ticketSoutien(SOUTIENS.adhesion)}${ticketSoutien(SOUTIENS.don)}</ul>
+  </div></section>`;
+}
+
+function recapBillet(e) {
+  if (SOUTIENS[e.id]) {
+    return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date" aria-hidden="true">${icone(e.illu)}</div>
+      <div class="ticket__corps"><p class="ticket__titre">${e.titre}</p><p class="meta">${e.texte}</p></div>
+      <div class="ticket__talon">${prixBloc(e, 'ticket__prix')}</div></div></div>`;
+  }
+  return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date" aria-hidden="true">${tuile(e.date)}</div>
+    <div class="ticket__corps"><p class="ticket__titre">${e.titre}</p><p class="meta">${cap(dateCourte(e.date))}, ${e.heure}<br>${e.lieu}</p></div>
+    <div class="ticket__talon">${prixBloc(e, 'ticket__prix')}</div></div></div>`;
+}
+
+function pageReserver(id) {
+  const s = SOUTIENS[id];
+  const e = s || evt(id);
+  if (!e) return null;
+  const retour = ['#/reservations', 'Réservations'];
+  if (!s && joursAvant(e.date) < 0) {
+    return `
+  ${entete({ titre: 'Réserver', retour })}
+  <section class="bloc bloc--serre"><div class="wrap--etroit">
+    <div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><p>Cette fête a déjà eu lieu.</p><a class="btn btn--petit" href="#/agenda">Voir l’agenda</a></div>
+  </div></section>`;
+  }
+  const ligne = enLigne(e);
+  const etapes = `<ul class="puces">
+        <li>${ICO.public}<span>${s ? 'Vos coordonnées' : 'Les participants'}</span></li>
+        ${s ? '' : `<li>${ICO.groupe}<span>Le nombre de places</span></li>`}
+        <li>${ICO.email}<span>Votre e-mail</span></li>
+        <li>${e.gratuit ? ICO.ok : ICO.carte}<span>${e.gratuit ? 'Une validation, sans paiement' : 'Le paiement par carte'}</span></li>
+      </ul>`;
+  let cadre;
+  if (MODE !== 'production') {
+    cadre = `<div class="cadre-helloasso carte-blanche" role="region" aria-labelledby="t-ha">
+      <h2 id="t-ha">Votre réservation</h2>
+      ${etapes}
+      <button class="btn btn--large" type="button" data-action="valider-resa" data-id="${e.id}">${s ? 'Je continue' : e.gratuit ? 'Je valide mon inscription' : 'Je réserve et je paie'}</button>
+      <a class="lien-ico" href="#" data-action="ouvrir-helloasso">${ICO.externe} Ouvrir la page HelloAsso</a>
+    </div>`;
+  } else if (e.helloasso) {
+    const libelle = s ? (id === 'don' ? 'Faire un don' : 'Adhérer en ligne') : e.gratuit ? 'M’inscrire en ligne' : 'Réserver et payer en ligne';
+    cadre = `<div class="cadre-helloasso carte-blanche" role="region" aria-labelledby="t-ha">
+      <h2 id="t-ha">Votre réservation</h2>
+      ${etapes}
+      <a class="btn btn--large" href="${e.helloasso}" target="_blank" rel="noopener">${libelle}<span class="sr-only"> : ${e.titre} (HelloAsso, nouvel onglet)</span></a>
+      <p class="aide">Vous passez sur HelloAsso, la plateforme de paiement des associations. Vous revenez ensuite sur ce site.</p>
+    </div>`;
+  } else {
+    cadre = `<div class="cadre-helloasso carte-blanche" role="region" aria-labelledby="t-ha">
+      <h2 id="t-ha">${s ? (id === 'don' ? 'Faire un don' : 'Adhérer') : 'Réserver par téléphone'}</h2>
+      <p>${s ? 'Le paiement en ligne n’est pas encore ouvert. Appelez-nous ou écrivez-nous : nous vous répondons rapidement.' : 'La réservation en ligne n’est pas encore ouverte. Appelez-nous : nous notons votre place.'}</p>
+      <a class="btn btn--large" href="${CONTACT.telHref}">${ICO.tel} ${CONTACT.tel}</a>
+      <a class="lien-ico" href="#/contact?sujet=info&ancre=t-form">${ICO.email} Ou écrivez-nous</a>
+    </div>`;
+  }
+  return `
+  ${entete({ titre: s ? e.titre : 'Réserver', retour })}
+  <section class="bloc bloc--serre"><div class="wrap resa">
+    <div class="resa__recap">${recapBillet(e)}</div>
+    ${cadre}
+    <div class="resa__aide">
+      ${ligne ? `<ul class="garanties">
+        <li>${ICO.cadenas}<span>Paiement sécurisé par HelloAsso.</span></li>
+        <li>${ICO.info}<span>La contribution à HelloAsso est facultative : vous pouvez la mettre à 0 €.</span></li>
+      </ul>` : ''}
+      <p class="aide">Besoin d’aide ? <a href="${CONTACT.telHref}">${CONTACT.tel}</a></p>
+    </div>
+  </div></section>`;
+}
+
+// Confirmation de démonstration : elle n'existe que dans les maquettes (sur le site, la confirmation vient de HelloAsso)
+function pageMerci(id) {
+  if (MODE === 'production') return null;
+  const s = SOUTIENS[id];
+  const e = s || evt(id);
+  if (!e) return null;
+  return `
+  <section class="bloc"><div class="wrap--etroit merci">
+    <span class="succes tampon-inscrit" aria-hidden="true">${ICO.ok}</span>
+    <h1 class="titre-page" id="titre-page" tabindex="-1">${s ? (id === 'don' ? 'Merci pour votre don !' : 'Bienvenue parmi nous !') : 'C’est réservé !'}</h1>
+    <p class="chapo">La confirmation arrive par e-mail.</p>
+    ${recapBillet(e)}
+    ${s ? '' : `<div class="boutons">
+      <button class="btn" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>
+      <button class="btn btn--contour" type="button" data-action="partager" data-id="${e.id}">${ICO.partage} Prévenir mes amis</button>
+    </div>`}
+    <a class="lien-ico" href="#/">${ICO.retour} Accueil</a>
+  </div></section>`;
+}
+
+/* ---------- Retour en images ---------- */
+let ANNEE_SOUVENIRS = null;
+const anneeAlbumsChoisie = () => (anneesAlbums().includes(ANNEE_SOUVENIRS) ? ANNEE_SOUVENIRS : anneesAlbums()[0]);
+function grilleAlbums(annee) {
+  return `<ul class="albums">${ALBUMS.filter(a => a.annee === annee).map(carteAlbum).join('')}</ul>`;
+}
+function pageSouvenirs() {
+  const annees = anneesAlbums();
+  const choisie = anneeAlbumsChoisie();
+  return `
+  ${entete({ titre: 'Retour en images' })}
+  <section class="bloc bloc--serre"><div class="wrap">
+    ${annees.length ? `<div class="onglets" role="tablist" aria-label="Choisir l’année">
+      ${annees.map(a => `<button class="onglet" type="button" role="tab" id="onglet-${a}" aria-selected="${a === choisie}" aria-controls="panneau-albums" tabindex="${a === choisie ? 0 : -1}" data-action="annee" data-annee="${a}">${a}</button>`).join('')}
+    </div>
+    <div id="panneau-albums" role="tabpanel" aria-labelledby="onglet-${choisie}">${grilleAlbums(choisie)}</div>` : '<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">' + illu('village') + '</span><p>Les premiers albums arrivent bientôt.</p></div>'}
+  </div></section>
+  <section class="bloc sans-haut"><div class="wrap"><div class="bandeau-photos panneau-doux">
+    <h2 class="titre-bloc">Vous y étiez ?</h2>
+    <a class="btn" href="#/partager-mes-photos">${ICO.photo} Envoyer mes photos</a>
+  </div></div></section>`;
+}
+
+const RATIOS = ['4 / 5', '4 / 3', '1 / 1', '3 / 4', '16 / 11', '4 / 5', '1 / 1', '4 / 3'];
+function pageAlbum(id) {
+  const a = ALBUMS.find(x => x.id === id);
+  if (!a) return null;
+  const n = 14;
+  const items = Array.from({ length: n }, (_, k) => ({ k, ratio: RATIOS[k % RATIOS.length], video: a.videos > 0 && (k === 2 || (a.videos > 1 && k === 9)) }));
+  return `
+  ${entete({
+    titre: a.titre,
+    chapo: `${cap(dateCourte(a.date))} ${d(a.date).getFullYear()} / ${pluriel(a.photos, 'photo')}`,
+    retour: ['#/retour-en-images', 'Retour en images'],
+    extra: a.recit ? `<p class="recit">${a.recit}</p>` : '',
+  })}
+  <section class="bloc bloc--serre"><div class="wrap">
+    <ul class="photos">${items.map(it => `<li>
+      <button class="vignette" type="button" data-action="voir" data-album="${a.id}" data-index="${it.k}">
+        <span class="sr-only">${it.video ? 'Lire la vidéo' : 'Agrandir la photo'} ${it.k + 1} sur ${a.photos}</span>
+        <span class="photo-cadre" style="aspect-ratio:${it.ratio}">${photo(a.illu, 'doux', it.k, false)}</span>
+        ${it.video ? `<span class="vignette__lecture" aria-hidden="true"><span>${ICO.lecture}</span></span><span class="vignette__duree" aria-hidden="true">1:24</span>` : ''}
+      </button></li>`).join('')}</ul>
+    <div class="pied-album">
+      <a class="btn" href="#/partager-mes-photos?fete=${a.id}">${ICO.photo} Ajouter mes photos</a>
+      <p class="aide">Une photo à retirer ? <a href="#/contact?sujet=photo&ancre=t-form">Écrivez-nous</a>.</p>
+    </div>
+  </div></section>`;
+}
+
+function pagePartager(params) {
+  const recents = ALBUMS.filter(a => a.annee === anneesAlbums()[0]);
+  const choix = params.get('fete') || (recents.slice().sort((a, b) => b.date.localeCompare(a.date))[0] || {}).id;
+  return `
+  ${entete({ titre: 'Vos photos', chapo: 'Le bureau les regarde avant de les publier.', retour: ['#/retour-en-images', 'Retour en images'] })}
+  <section class="bloc bloc--serre"><div class="wrap--etroit">
+    <form class="formulaire carte-blanche carte-blanche--form" data-form="photos" novalidate>
+      <div class="champ">
+        <label for="ph-nom">Prénom et nom</label>
+        <input id="ph-nom" name="nom" type="text" autocomplete="name" required aria-describedby="ph-nom-err">
+        <p class="erreur" id="ph-nom-err" hidden>Indiquez votre nom : il apparaîtra sous vos photos.</p>
+      </div>
+      <div class="champ">
+        <label for="ph-email">E-mail</label>
+        <input id="ph-email" name="email" type="email" autocomplete="email" required aria-describedby="ph-email-err">
+        <p class="erreur" id="ph-email-err" hidden>Vérifiez l’adresse : il manque peut-être le @ ou le point.</p>
+      </div>
+      <div class="champ">
+        <label for="ph-fete">La fête</label>
+        <select id="ph-fete" name="fete">${recents.map(a => `<option value="${a.id}"${a.id === choix ? ' selected' : ''}>${a.titre}, ${dateCourte(a.date)} ${d(a.date).getFullYear()}</option>`).join('')}</select>
+      </div>
+      <div class="champ">
+        <span class="legende" id="ph-fichiers-l">${API_ACTIVE ? 'Photos' : 'Photos et vidéos'}</span>
+        <label class="depot">${ICO.photo}<strong>Choisir des photos</strong><span>${API_ACTIVE ? 'Jusqu’à 12 photos' : 'Jusqu’à 20 fichiers'}</span>
+          <input type="file" name="fichiers" accept="${API_ACTIVE ? 'image/*' : 'image/*,video/*'}" multiple aria-labelledby="ph-fichiers-l" aria-describedby="ph-fichiers-err"></label>
+        <ul class="fichiers" aria-live="polite"></ul>
+        <p class="erreur" id="ph-fichiers-err" hidden>Ajoutez au moins une photo.</p>
+      </div>
+      <fieldset class="groupe">
+        <legend class="legende">Autorisations</legend>
+        <label class="case"><input type="checkbox" name="auteur" required> <span>J’ai pris ces photos et j’accepte leur publication.</span></label>
+        <label class="case"><input type="checkbox" name="accord" required> <span>Les personnes visibles sont d’accord.</span></label>
+        <p class="erreur" id="ph-cases-err" hidden>Cochez les deux cases pour envoyer vos photos.</p>
+      </fieldset>
+      ${piegeHtml()}
+      <button class="btn btn--large" type="submit">${ICO.photo} Envoyer mes photos</button>
+      <p class="message-ok" role="status" hidden>${ICO.ok}<span>Merci ! Le bureau les publiera après les avoir regardées.</span></p>
+    </form>
+  </div></section>`;
+}
+
+/* ---------- Le comité ---------- */
+function pageComite() {
+  const docs = DOCUMENTS.filter(x => x.url || MODE !== 'production');
+  const ag = ASSEMBLEE && joursAvant(ASSEMBLEE.date) >= 0 ? ASSEMBLEE : null;
+  return `
+  ${entete({ titre: 'Le comité', chapo: 'Des habitants bénévoles qui font vivre Soulaines.', illuNom: 'village' })}
+  <section class="bloc bloc--serre" aria-labelledby="t-valeurs"><div class="wrap">
+    <h2 class="sr-only" id="t-valeurs">Ce qui nous tient à cœur</h2>
+    <ul class="valeurs">
+      <li class="valeur">${icone('foule')}<h3>Se retrouver</h3><p>Entre voisins, anciens et nouveaux.</p></li>
+      <li class="valeur">${icone('boules')}<h3>Pour tous les âges</h3><p>Des tarifs doux, beaucoup de gratuit.</p></li>
+      <li class="valeur">${icone('rando')}<h3>Avec les gens d’ici</h3><p>Producteurs et artistes du coin.</p></li>
+      <li class="valeur">${icone('lampions')}<h3>Donner un coup de main</h3><p>Deux heures comptent déjà.</p></li>
+    </ul>
+  </div></section>
+  ${BUREAU.length ? `<section class="bloc bloc--creme" aria-labelledby="t-bureau"><div class="wrap">
+    <h2 class="titre-bloc espace-bas" id="t-bureau">Le bureau</h2>
+    <ul class="bureau">${BUREAU.map(m => `<li class="portrait">
+      <span class="portrait__visage" aria-hidden="true"><b>${m.prenom[0]}</b></span>
+      <span class="portrait__nom">${m.prenom}</span><span class="portrait__role">${m.fonction}</span></li>`).join('')}</ul>
+  </div></section>` : ''}
+  <section class="bloc" aria-labelledby="t-benevoles"><div class="wrap deux-col">
+    <div class="flux">
+      <h2 class="titre-bloc" id="t-benevoles">Les bénévoles</h2>
+      <p class="chapo">Une trentaine, de 16 à 82 ans.</p>
+      <p><a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je deviens bénévole</a></p>
+    </div>
+    <div class="groupe-photo">${photo('foule', 'doux', 0)}</div>
+  </div></section>
+  ${ag || docs.length ? `<section class="bloc bloc--creme" aria-labelledby="t-asso"><div class="wrap deux-col">
+    <div class="flux">
+      <h2 class="titre-bloc" id="t-asso">L’association</h2>
+      ${ag ? `<div class="ag carte-blanche">${tuile(ag.date)}<div><p class="ag__titre">Assemblée générale</p><p class="meta">${ag.heure} / ${ag.lieu}</p></div></div>` : ''}
+    </div>
+    ${docs.length ? `<ul class="documents">${docs.map(x => `<li><a href="${x.url || '#'}"${x.url ? ' download' : ' data-action="doc"'}>${ICO.telecharger}<span>${x.titre}<small>${x.detail}</small></span></a></li>`).join('')}</ul>` : ''}
+  </div></section>` : ''}`;
+}
+
+/* ---------- Contact ---------- */
+const SUJETS = [['info', 'Un renseignement'], ['benevole', 'Devenir bénévole'], ['partenaire', 'Devenir partenaire'], ['idee', 'Une idée de fête'], ['photo', 'Une photo à retirer'], ['autre', 'Autre chose']];
+function pageContact(params) {
+  const sujet = params.get('sujet') || 'info';
+  return `
+  ${entete({ titre: 'Nous contacter' })}
+  <section class="bloc bloc--serre" aria-labelledby="t-joindre"><div class="wrap">
+    <h2 class="sr-only" id="t-joindre">Nous joindre directement</h2>
+    <ul class="joindre">
+      <li><a class="carte-blanche" href="${CONTACT.telHref}">${ICO.tel}<b>${CONTACT.tel}</b><span>${CONTACT.telNote}</span></a></li>
+      <li><a class="carte-blanche" href="mailto:${CONTACT.email}">${ICO.email}<b>E-mail</b><span>${CONTACT.email}</span></a></li>
+      <li><div class="carte-blanche">${ICO.courrier}<b>Courrier</b><span>${CONTACT.adresse}</span></div></li>
+      <li><a class="carte-blanche" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook}<b>Facebook</b><span>Les nouvelles du comité</span></a></li>
+    </ul>
+  </div></section>
+  <section class="bloc bloc--creme" aria-labelledby="t-form"><div class="wrap--etroit">
+    <h2 class="titre-bloc espace-bas" id="t-form" tabindex="-1">Nous écrire</h2>
+    <form class="formulaire" data-form="contact" novalidate>
+      <div class="champ">
+        <label for="ct-nom">Prénom et nom</label>
+        <input id="ct-nom" name="nom" type="text" autocomplete="name" required aria-describedby="ct-nom-err">
+        <p class="erreur" id="ct-nom-err" hidden>Indiquez votre nom pour que l’on sache qui vous répondre.</p>
+      </div>
+      <div class="champ">
+        <label for="ct-joindre">E-mail ou téléphone</label>
+        <input id="ct-joindre" name="joindre" type="text" autocomplete="email" required aria-describedby="ct-joindre-err">
+        <p class="erreur" id="ct-joindre-err" hidden>Laissez un e-mail ou un numéro pour que l’on puisse vous répondre.</p>
+      </div>
+      <fieldset class="groupe">
+        <legend class="legende">C’est pour…</legend>
+        <div class="choix choix--2">${SUJETS.map(([v, l]) => `<label><input type="radio" name="sujet" value="${v}"${v === sujet ? ' checked' : ''}> ${l}</label>`).join('')}</div>
+      </fieldset>
+      <div class="champ">
+        <label for="ct-message">Message</label>
+        <textarea id="ct-message" name="message" required aria-describedby="ct-message-err"></textarea>
+        <p class="erreur" id="ct-message-err" hidden>Écrivez quelques mots avant d’envoyer.</p>
+      </div>
+      <label class="case"><input type="checkbox" name="rgpd" required aria-describedby="ct-rgpd-err"> <span>J’accepte que le comité garde ces informations le temps de me répondre.</span></label>
+      <p class="erreur" id="ct-rgpd-err" hidden>Cochez la case pour que nous puissions vous répondre.</p>
+      ${piegeHtml()}
+      <button class="btn" type="submit">${ICO.email} Envoyer</button>
+      <p class="message-ok" role="status" hidden>${ICO.ok}<span>Message envoyé. Le bureau vous répond rapidement.</span></p>
+    </form>
+  </div></section>
+  <section class="bloc" id="benevole" aria-labelledby="t-benevole"><div class="wrap">
+    <h2 class="titre-bloc espace-bas" id="t-benevole">Devenir bénévole</h2>
+    <div class="deux-voies">
+      <div class="voie carte-blanche"><h3>Participer</h3><p class="meta">Installer, servir, accueillir, ranger.</p>
+        <a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je propose mon aide</a></div>
+      <div class="voie carte-blanche"><h3>Soutenir</h3><p class="meta">Adhérer, donner, prêter du matériel.</p>
+        <div class="boutons"><a class="btn" href="#/reserver/adhesion">J’adhère</a><a class="btn btn--contour" href="#/reserver/don">${ICO.coeur} Je fais un don</a></div></div>
+    </div>
+  </div></section>
+  <section class="bloc sans-haut" aria-labelledby="t-partenaires"><div class="wrap">
+    <div class="entete-bloc"><h2 class="titre-bloc" id="t-partenaires">Nos partenaires</h2><a class="lien-ico" href="#/contact?sujet=partenaire&ancre=t-form">Devenir partenaire</a></div>
+    <ul class="partenaires">${PARTENAIRES.map(p => `<li class="partenaire">${p}</li>`).join('')}</ul>
+  </div></section>
+  <section class="bloc bloc--creme" aria-labelledby="t-suivre"><div class="wrap suivre">
+    <div class="qr" role="img" aria-label="QR code vers la page du comité">${QR_SVG}</div>
+    <div class="flux">
+      <h2 class="titre-bloc" id="t-suivre">Suivez-nous</h2>
+      <div class="reseaux">
+        <a class="btn" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook} Facebook</a>
+        <a class="btn btn--contour" href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram} Instagram</a>
+      </div>
+    </div>
+  </div></section>`;
+}
+
+/* ---------- Espace bénévoles ---------- */
+// Dans prototype-benevoles.html, l'espace bénévoles s'ouvre seul, comme une petite application
+const ESPACE = typeof MODE !== 'undefined' && MODE === 'benevoles';
+
+const fete = id => evt(id) || PERSO.find(e => e.id === id);
+const fetes = () => [...EVENEMENTS, ...PERSO].sort((a, b) => a.date.localeCompare(b.date));
+const moiConnecte = () => (SESSION && SESSION.membre ? membre(SESSION.membre) : null);
+const estBureau = m => !!m && m.role === 'bureau';
+const enBrouillon = eid => !!BROUILLONS[eid];
+// Un planning en brouillon n'est visible que du bureau
+const planningVisible = (eid, m) => !!ORGA[eid] && !!fete(eid) && (!enBrouillon(eid) || estBureau(m));
+function prochaineFete(m) {
+  const v = fetes().filter(x => planningVisible(x.id, m));
+  return v.find(x => joursAvant(x.date) >= 0) || v[0] || null;
+}
+function dansTxt(iso) {
+  const n = joursAvant(iso);
+  if (n < 0) return 'Terminé';
+  return n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `Dans ${n} jours`;
+}
+
+// [clé, adresse, libellé, libellé court (site), icône, réservé au bureau, site seulement]
+const ONGLETS = [
+  ['accueil', '#/benevoles', 'Accueil', 'Accueil', 'accueil'],
+  ['planning', '#/benevoles/planning', 'Planning', 'Planning', 'date'],
+  ['missions', '#/benevoles/missions', 'Mes missions', 'Missions', 'missions'],
+  ['nouvelle', '#/benevoles/nouvelle', 'Nouvelle fête', 'Créer', 'plus', true],
+  ['gestion', '#/benevoles/gestion', 'Gestion', 'Gestion', 'reglages', true, true],
+];
+function bandeCoulisses(actif = '') {
+  const m = moiConnecte();
+  const titre = ESPACE ? '' : `<p class="coulisses-bande__titre">${ICO.cadenas} Espace bénévoles</p>`;
+  const qui = m ? `<p class="coulisses-bande__moi"><span class="initiale initiale--petite" aria-hidden="true">${m.prenom[0]}</span><span>${m.prenom}, ${estBureau(m) ? m.fonction.toLowerCase() : 'bénévole'}</span> <button class="lien-ico" type="button" data-action="deconnexion">Ce n’est pas moi</button></p>` : '';
+  const onglets = m ? `<nav class="onglets-espace" aria-label="Espace bénévoles"><ul>${ONGLETS.filter(o => (!o[5] || estBureau(m)) && (!o[6] || API_ACTIVE)).map(([k, h, l, c, ic]) => `<li><a href="${h}"${k === actif ? ' aria-current="page"' : ''}><span class="onglets-espace__pic">${ICO[ic]}</span><span>${API_ACTIVE ? c : l}</span></a></li>`).join('')}</ul></nav>` : '';
+  if (!titre && !qui) return '';
+  return `<div class="coulisses-bande${onglets ? ' coulisses-bande--onglets' : ''}"><div class="wrap">${titre}${qui}${onglets}</div></div>`;
+}
+
+function pageCode() {
+  return `${bandeCoulisses()}
+  <section class="bloc"><div class="wrap--etroit">
+    <div class="entree carte-blanche">
+      <span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('cadenas')}</span>
+      <h1 class="titre-page" id="titre-page" tabindex="-1">Espace bénévoles</h1>
+      <form class="formulaire" data-form="code" novalidate>
+        <div class="champ code-champ">
+          <label for="code">Code donné par le bureau</label>
+          <input id="code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="code-err">
+          <p class="erreur" id="code-err" hidden>Ce code ne fonctionne pas. Demandez-le à ${CONTACT.telNom}, au ${CONTACT.tel}.</p>
+        </div>
+        <button class="btn btn--large" type="submit">Entrer</button>
+      </form>
+      <p class="aide">Code oublié ? <a href="${CONTACT.telHref}">${CONTACT.tel}</a></p>
+    </div>
+  </div></section>`;
+}
+
+function pageQui() {
+  if (!SESSION || !SESSION.role) return pageCode();
+  const liste = MEMBRES.filter(m => m.role === SESSION.role);
+  return `${bandeCoulisses()}
+  <section class="bloc"><div class="wrap">
+    <h1 class="titre-page" id="titre-page" tabindex="-1">Qui êtes-vous ?</h1>
+    <ul class="noms espace-haut">${liste.map(m => `<li><button class="nom-btn" type="button" data-action="choisir" data-id="${m.id}"><span class="initiale" aria-hidden="true">${m.prenom[0]}</span>${m.prenom}</button></li>`).join('')}</ul>
+    <label class="case espace-haut"><input type="checkbox" id="souvenir" checked> <span>Se souvenir de moi sur cet appareil</span></label>
+    <p class="aide espace-haut-s">${ESPACE ? `Prénom absent ? Appelez le bureau au <a href="${CONTACT.telHref}">${CONTACT.tel}</a>.` : 'Prénom absent ? <a href="#/contact?sujet=benevole&ancre=t-form">Prévenez le bureau</a>.'}</p>
+  </div></section>`;
+}
+
+function toutesEtapes(m) {
+  return Object.entries(ORGA).filter(([eid]) => planningVisible(eid, m)).flatMap(([eid, liste]) => liste.map(s => ({ ...s, evt: fete(eid) })));
+}
+const passee = s => s.date && joursAvant(s.date) < 0;
+const peutSinscrire = (s, m) => s.acces === 'tous' || (s.acces === 'bureau' && m.role === 'bureau');
+const parDate = (a, b) => (a.date || '9999').localeCompare(b.date || '9999');
+
+function pastillesPlaces(s) {
+  return `<span class="places" aria-hidden="true">${Array.from({ length: s.places }, (_, k) => `<span class="place${k < s.inscrits.length ? ' place--prise' : ''}"></span>`).join('')}</span>`;
+}
+
+function mission(s, moi, mienne) {
+  const libres = s.places - s.inscrits.length;
+  return `<li class="mission${mienne ? ' mission--moi' : ''}">
+    ${s.date ? tuile(s.date) : '<span class="tuile tuile--vide" aria-hidden="true">?</span>'}
+    <div class="mission__texte">
+      <p class="mission__titre">${s.titre}</p>
+      <p class="meta">${s.evt.titre}${s.heure ? ` / ${s.heure}` : ''}<span class="sr-only">${s.date ? `, ${dateLongue(s.date)}` : ', date à fixer'}</span></p>
+    </div>
+    <div class="mission__actions">
+      ${mienne
+        ? `${s.date ? `<button class="lien-ico" type="button" data-action="agenda-etape" data-id="${s.id}">${ICO.agenda} Agenda<span class="sr-only"> : ${s.titre}</span></button>` : '<span class="meta">Date à fixer</span>'}
+           <button class="lien-ico" type="button" data-action="desinscrire" data-id="${s.id}">Me désinscrire<span class="sr-only"> : ${s.titre}</span></button>`
+        : `<span class="meta">${pluriel(libres, 'place', 'places')}</span>
+           <button class="btn btn--petit" type="button" data-action="inscrire" data-id="${s.id}">Je m’inscris<span class="sr-only"> : ${s.titre}, ${s.evt.titre}</span></button>`}
+    </div>
+  </li>`;
+}
+
+// Carte « Votre prochaine mission » (accueil)
+function prochaine(s, n) {
+  return `<article class="prochaine carte-blanche">
+    <div class="prochaine__haut">
+      ${s.date ? tuile(s.date, true) : '<span class="tuile tuile--grande tuile--vide" aria-hidden="true">?</span>'}
+      <div class="prochaine__texte">
+        <h3 class="prochaine__titre">${s.titre}</h3>
+        <p class="meta">${s.evt.titre}<span class="sr-only">${s.date ? `, ${dateLongue(s.date)}` : ', date à fixer'}</span></p>
+      </div>
+    </div>
+    <p class="prochaine__infos">
+      <span class="statut">${s.date ? dansTxt(s.date) : 'Date à fixer'}</span>
+      ${s.heure ? `<span>${ICO.heure} ${s.heure}</span>` : ''}
+      <span>${ICO.lieu} ${s.evt.lieu}</span>
+    </p>
+    <div class="boutons">
+      ${s.date ? `<button class="btn btn--petit" type="button" data-action="agenda-etape" data-id="${s.id}">${ICO.agenda} Ajouter à mon agenda</button>` : ''}
+      <a class="btn btn--contour btn--petit" href="#/benevoles/manifestation/${s.evt.id}">Voir le planning</a>
+    </div>
+    ${n > 1 ? `<a class="lien-ico prochaine__toutes" href="#/benevoles/missions">Toutes mes missions (${n}) ${ICO.suivant}</a>` : ''}
+  </article>`;
+}
+
+function compte(eid) {
+  const l = (ORGA[eid] || []).filter(s => s.acces !== 'info');
+  const total = l.reduce((t, s) => t + s.places, 0);
+  const pris = l.reduce((t, s) => t + Math.min(s.inscrits.length, s.places), 0);
+  return { total, pris, pct: total ? Math.round(100 * pris / total) : 0 };
+}
+
+function carteManif(e, actif, m) {
+  if (!planningVisible(e.id, m)) {
+    if (estBureau(m) && !ORGA[e.id]) {
+      return `<li><a class="manif-carte manif-carte--preparer" href="#/benevoles/nouvelle?fete=${e.id}">
+        ${icone(e.illu)}
+        <span class="manif-carte__texte"><span class="manif-carte__titre">${e.titre}</span><span class="manif-carte__date">${dateAbregee(e.date)}</span><span class="manif-carte__action">${ICO.plus} Préparer le planning</span></span>
+        <span class="chevron" aria-hidden="true">${ICO.suivant}</span></a></li>`;
+    }
+    return `<li class="manif-carte manif-carte--vide">${icone(e.illu)}<span class="manif-carte__texte"><span class="manif-carte__titre">${e.titre}</span><span class="manif-carte__date">Planning à venir</span></span></li>`;
+  }
+  const c = compte(e.id);
+  const brouillon = enBrouillon(e.id);
+  return `<li><a class="manif-carte" href="#/benevoles/manifestation/${e.id}"${actif ? ' aria-current="page"' : ''}>
+    ${icone(e.illu, actif)}
+    <span class="manif-carte__texte"><span class="manif-carte__titre">${e.titre}</span><span class="manif-carte__date">${dateAbregee(e.date)}${brouillon ? ' <span class="badge">Brouillon</span>' : ''}</span>${brouillon ? '' : `<span class="mini-jauge" aria-hidden="true"><span style="width:${c.pct}%"></span></span><span class="sr-only">${c.pris} postes pourvus sur ${c.total}</span>`}</span>
+    <span class="chevron" aria-hidden="true">${ICO.suivant}</span>
+  </a></li>`;
+}
+
+function pageTableau() {
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  const bureau = estBureau(moi);
+  const toutes = toutesEtapes(moi);
+  const miennes = toutes.filter(s => s.inscrits && s.inscrits.includes(moi.id) && !passee(s)).sort(parDate);
+  const manque = toutes.filter(s => s.acces !== 'info' && peutSinscrire(s, moi) && !s.inscrits.includes(moi.id) && s.inscrits.length < s.places && !passee(s)).sort(parDate).slice(0, 4);
+  const liste = fetes().filter(e => !PERSO.includes(e) || planningVisible(e.id, moi));
+  return `${bandeCoulisses('accueil')}
+  <section class="bloc bloc--serre"><div class="wrap">
+    <div class="salut"><h1 class="titre-page" id="titre-page" tabindex="-1">Bonjour ${moi.prenom}</h1><span class="statut">${bureau ? moi.fonction : 'Bénévole'}</span></div>
+  </div></section>
+  <section class="bloc bloc--serre sans-haut"><div class="wrap cartes-tdb">
+    <section aria-labelledby="t-prochaine">
+      <h2 class="titre-bloc espace-bas-s" id="t-prochaine">Votre prochaine mission</h2>
+      ${miennes.length ? prochaine(miennes[0], miennes.length) : `<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('foule')}</span><p>Aucune mission pour l’instant.</p></div>`}
+    </section>
+    <section aria-labelledby="t-manque">
+      <h2 class="titre-bloc espace-bas-s" id="t-manque" tabindex="-1">Il manque du monde</h2>
+      ${manque.length ? `<ul class="missions">${manque.map(s => mission(s, moi, false)).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Tous les postes sont pourvus.</p>'}
+    </section>
+  </div></section>
+  <section class="bloc bloc--creme" aria-labelledby="t-manifs"><div class="wrap">
+    <div class="entete-bloc"><h2 class="titre-bloc" id="t-manifs">Les manifestations</h2>
+      ${bureau ? `<a class="btn" href="#/benevoles/nouvelle">${ICO.plus} Nouvelle manifestation</a>` : ''}</div>
+    <ul class="manifs manifs--grille">${liste.map(e => carteManif(e, false, moi)).join('')}</ul>
+  </div></section>`;
+}
+
+function pageMissions() {
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  const toutes = toutesEtapes(moi);
+  const avenir = toutes.filter(s => s.inscrits && s.inscrits.includes(moi.id) && !passee(s)).sort(parDate);
+  const faites = [
+    ...toutes.filter(s => s.inscrits && s.inscrits.includes(moi.id) && passee(s)).map(s => ({ titre: s.titre, fete: s.evt.titre, date: s.date })),
+    ...HISTORIQUE.filter(h => h.qui.includes(moi.id)),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  const datees = avenir.filter(s => s.date).length;
+  return `${bandeCoulisses('missions')}
+  <section class="bloc bloc--serre"><div class="wrap colonne">
+    <div class="salut"><h1 class="titre-page" id="titre-page" tabindex="-1">Mes missions</h1>${avenir.length ? `<span class="statut">${avenir.length} à venir</span>` : ''}</div>
+    ${datees ? `<div class="boutons espace-haut ne-pas-imprimer">
+      <button class="btn btn--contour btn--petit" type="button" data-action="agenda-missions">${ICO.agenda} Tout ajouter à mon agenda</button>
+      <button class="btn btn--contour btn--petit" type="button" data-action="imprimer">${ICO.imprimer} Imprimer</button>
+    </div>` : ''}
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-avenir"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-avenir">À venir</h2>
+    ${avenir.length ? `<ul class="missions missions--grille">${avenir.map(s => mission(s, moi, true)).join('')}</ul>`
+      : `<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('foule')}</span><p>Aucune mission pour l’instant.</p><a class="btn btn--petit" href="#/benevoles?ancre=t-manque">Voir ce qui manque</a></div>`}
+  </div></section>
+  ${faites.length ? `<section class="bloc bloc--creme" aria-labelledby="t-faites"><div class="wrap colonne">
+    <div class="entete-bloc"><h2 class="titre-bloc" id="t-faites">Déjà faites</h2><p class="remerciement">${ICO.coeur} Merci pour ${faites.length > 1 ? `ces ${faites.length} coups de main` : 'ce coup de main'} !</p></div>
+    <ul class="faites">${faites.map(f => `<li class="faite">${tuile(f.date)}<div><p class="faite__titre">${f.titre}</p><p class="meta">${f.fete}<span class="sr-only">, ${dateLongue(f.date)}</span></p></div></li>`).join('')}</ul>
+  </div></section>` : ''}`;
+}
+
+const BADGES = {
+  info: () => '',
+  bureau: () => '<span class="badge">Bureau</span>',
+  tous: () => '',
+};
+
+let FILTRE_ORGA = 'tout';
+function etape(s, moi, n) {
+  const finie = passee(s);
+  const libres = (s.places || 0) - (s.inscrits || []).length;
+  const inscrit = (s.inscrits || []).includes(moi.id);
+  let action;
+  if (s.acces === 'info') action = '<span class="verrou">Sans inscription</span>';
+  else if (finie) action = `<span class="verrou">${ICO.ok} Terminé</span>`;
+  else if (!peutSinscrire(s, moi)) action = `<span class="verrou">${ICO.cadenas} Réservé au bureau</span>`;
+  else if (inscrit) action = `<button class="btn btn--contour btn--petit" type="button" data-action="desinscrire" data-id="${s.id}">Me désinscrire<span class="sr-only"> : ${s.titre}</span></button>`;
+  else if (libres <= 0) action = `<span class="verrou">${ICO.ok} Complet</span>`;
+  else action = `<button class="btn btn--petit" type="button" data-action="inscrire" data-id="${s.id}">Je m’inscris<span class="sr-only"> : ${s.titre}</span></button>`;
+  const modifier = estBureau(moi) ? `<button class="btn-icone" type="button" data-action="modifier-etape" data-id="${s.id}">${ICO.crayon}<span class="sr-only">Modifier : ${s.titre}</span></button>` : '';
+  const manque = s.acces !== 'info' && !finie && libres > 0;
+  return `<li class="etape${finie ? ' etape--passee' : ''}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
+    <span class="etape__num" aria-hidden="true">${String(n).padStart(2, '0')}</span>
+    <div class="etape__corps">
+      <h3 class="etape__titre">${s.titre} ${BADGES[s.acces]()}</h3>
+      ${s.note ? `<p class="meta">${s.note}</p>` : ''}
+      <p class="etape__infos">
+        <span>${ICO.date} ${s.date ? dateAbregee(s.date) : 'Date à fixer'}</span>
+        ${s.heure ? `<span>${ICO.heure} ${s.heure}</span>` : ''}
+        ${s.acces !== 'info' ? `<span>${pastillesPlaces(s)} ${s.inscrits.length} sur ${s.places}</span>` : ''}
+      </p>
+      ${s.acces !== 'info' && s.inscrits.length ? `<p class="etape__inscrits">${s.inscrits.map(id => `<span class="nom-puce${id === moi.id ? ' nom-puce--moi' : ''}" data-nom="${id}">${id === moi.id ? 'Vous' : prenomDe(id)}</span>`).join('')}</p>` : ''}
+    </div>
+    <div class="etape__action">${action}${modifier}</div>
+  </li>`;
+}
+
+function pageManif(id) {
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  const bureau = estBureau(moi);
+  const e = (id && planningVisible(id, moi) && fete(id)) || prochaineFete(moi);
+  if (!e) {
+    return `${bandeCoulisses('planning')}<section class="bloc"><div class="wrap--etroit"><div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><h1 class="titre-page" id="titre-page" tabindex="-1">Planning</h1><p>Aucun planning pour l’instant.</p></div></div></section>`;
+  }
+  const liste = ORGA[e.id].slice().sort(parDate);
+  const isoVeille = isoPlus(e.date, -1);
+  const phases = [
+    { titre: 'Avant la fête', l: liste.filter(s => !s.date || s.date < isoVeille) },
+    { titre: 'La veille', l: liste.filter(s => s.date === isoVeille) },
+    { titre: 'Le jour J', l: liste.filter(s => s.date === e.date) },
+    { titre: 'Le lendemain', l: liste.filter(s => s.date && s.date > e.date) },
+  ].filter(p => p.l.length);
+  const c = compte(e.id);
+  const brouillon = enBrouillon(e.id);
+  let n = 0;
+  return `${bandeCoulisses('planning')}
+  <section class="bloc bloc--serre"><div class="wrap orga">
+    <nav class="orga__liste" aria-label="Manifestations">
+      <ul class="manifs">${fetes().filter(x => planningVisible(x.id, moi)).map(x => carteManif(x, x.id === e.id, moi)).join('')}</ul>
+    </nav>
+    <div class="orga__panneau carte-blanche">
+      <header class="orga__entete">
+        <div class="orga__haut">
+          ${tuile(e.date, true)}
+          <div>
+            <h1 class="orga__titre" id="titre-page" tabindex="-1">${e.titre}</h1>
+            <p class="meta">${e.lieu} / ${pluriel(liste.length, 'étape')}<span class="sr-only">, ${dateLongue(e.date)}</span></p>
+          </div>
+          <span class="statut orga__statut${brouillon ? ' statut--brouillon' : ''}">${brouillon ? 'Brouillon' : 'Inscriptions ouvertes'}</span>
+        </div>
+        ${brouillon ? `<div class="orga__brouillon"><p>${ICO.cadenas} Seul le bureau voit ce planning.</p><button class="btn btn--petit" type="button" data-action="publier" data-id="${e.id}">${ICO.ok} Ouvrir les inscriptions</button></div>` : ''}
+        <div class="orga__jauge"><span class="jauge" aria-hidden="true"><span style="width:${c.pct}%"></span></span><p class="meta"><b>${c.pris} postes pourvus sur ${c.total}</b></p></div>
+        <div class="filtres" role="group" aria-label="Afficher les étapes">
+          ${[['tout', 'Toutes'], ['manque', 'À pourvoir'], ['moi', 'Mes inscriptions']].map(([v, l]) => `<button class="filtre" type="button" aria-pressed="${FILTRE_ORGA === v}" data-action="filtre" data-filtre="${v}">${l}</button>`).join('')}
+        </div>
+      </header>
+      <div class="liste-etapes" data-filtre="${FILTRE_ORGA}">
+        ${phases.length ? phases.map(p => `<section class="phase"><h2 class="phase__titre">${p.titre}</h2><ol class="etapes">${p.l.map(s => etape(s, moi, ++n)).join('')}</ol></section>`).join('')
+          : '<p class="orga__vide">Aucune étape pour l’instant.</p>'}
+      </div>
+      <footer class="orga__pied">
+        ${bureau ? `<button class="btn btn--contour btn--petit" type="button" data-action="ajouter-etape" data-id="${e.id}">${ICO.plus} Ajouter une étape</button>` : ''}
+        <button class="lien-ico" type="button" data-action="imprimer">${ICO.imprimer} Imprimer la feuille de route</button>
+      </footer>
+    </div>
+  </div></section>`;
+}
+
+/* Bureau : formulaire d'une étape, dans une feuille (ajout ou modification) */
+const ACCES = [['tous', 'Bureau et bénévoles'], ['bureau', 'Le bureau seulement'], ['info', 'Réunion, sans inscription']];
+const versHeure = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`; };
+const depuisHeure = txt => { const r = /(\d{1,2})\s*h\s*(\d{2})?/.exec(txt || ''); return r ? `${r[1].padStart(2, '0')}:${r[2] || '00'}` : ''; };
+function heuresDe(s) { const [a, b] = (s.heure || '').split('–'); return [depuisHeure(a), depuisHeure(b)]; }
+
+function formEtape(s, eid) {
+  const [deb, fin] = heuresDe(s);
+  const acces = s.acces || 'tous';
+  return `<form class="formulaire form-etape" id="form-etape" data-form="etape" novalidate>
+    <input type="hidden" id="fe-eid" value="${eid}"><input type="hidden" id="fe-id" value="${s.id || ''}">
+    <div class="groupe-ios">
+      <div class="champ"><label for="fe-titre">Nom de l’étape</label>
+        <input id="fe-titre" type="text" value="${s.titre || ''}" required aria-describedby="fe-titre-err">
+        <p class="erreur" id="fe-titre-err" hidden>Donnez un nom à l’étape.</p></div>
+      <div class="champ"><label for="fe-note">Précision <span class="facultatif">(facultatif)</span></label>
+        <input id="fe-note" type="text" value="${s.note || ''}"></div>
+    </div>
+    <div class="groupe-ios">
+      <div class="champ"><label for="fe-date">Date</label>
+        <input id="fe-date" type="date" value="${s.date || ''}" aria-describedby="fe-date-aide">
+        <p class="aide" id="fe-date-aide">Vide si la date n’est pas encore fixée.</p></div>
+      <div class="duo">
+        <div class="champ"><label for="fe-debut">De</label><input id="fe-debut" type="time" value="${deb}"></div>
+        <div class="champ"><label for="fe-fin">À</label><input id="fe-fin" type="time" value="${fin}"></div>
+      </div>
+    </div>
+    <fieldset class="groupe"><legend class="groupe-ios__titre">Qui peut s’inscrire ?</legend>
+      <div class="choix choix--liste">${ACCES.map(([v, l]) => `<label><input type="radio" name="fe-acces" value="${v}"${v === acces ? ' checked' : ''}><span>${l}</span><span class="coche" aria-hidden="true">${ICO.ok}</span></label>`).join('')}</div>
+    </fieldset>
+    <div class="groupe-ios fe-inscription"${acces === 'info' ? ' hidden' : ''}>
+      <div class="champ fe-places"><label for="fe-places">Places</label>
+        <input id="fe-places" type="number" min="1" max="30" inputmode="numeric" value="${s.places || 2}" aria-describedby="fe-places-err">
+        <p class="erreur" id="fe-places-err" hidden></p></div>
+      <div class="fe-inscrits" id="fe-inscrits">${blocInscrits()}</div>
+    </div>
+    ${s.id ? `<div class="groupe-ios groupe-ios--plat feuille__pied"><button class="lien-ico lien-ico--danger" type="button" data-action="suppr-etape">${ICO.corbeille} Supprimer l’étape</button></div>` : ''}
+  </form>`;
+}
+
+// Inscrits de l'étape en cours de modification : retirer quelqu'un, inscrire quelqu'un qui a appelé
+function blocInscrits() {
+  const ed = EDITION;
+  if (!ed) return '';
+  const acces = ed.acces;
+  const places = ed.places;
+  const candidats = MEMBRES.filter(m => !ed.inscrits.includes(m.id) && (acces === 'tous' || m.role === 'bureau'));
+  const plein = ed.inscrits.length >= places;
+  return `<p class="legende">Inscrits <span class="meta">${ed.inscrits.length} sur ${places}</span></p>
+    ${ed.inscrits.length ? `<ul class="puces-retirer">${ed.inscrits.map(id => `<li><button class="puce-retirer" type="button" data-action="fe-retirer" data-id="${id}">${prenomDe(id)}${ICO.fermer}<span class="sr-only"> : retirer de la liste</span></button></li>`).join('')}</ul>` : '<p class="meta">Personne pour l’instant.</p>'}
+    ${plein ? '<p class="meta">Complet : ajoutez des places pour inscrire quelqu’un.</p>' : `<div class="champ"><label for="fe-ajout">Inscrire quelqu’un</label>
+      <div class="champ-ligne"><select id="fe-ajout"><option value="">Choisir un prénom</option>${candidats.map(m => `<option value="${m.id}">${m.prenom}${m.role === 'bureau' ? ' (bureau)' : ''}</option>`).join('')}</select>
+      <button class="btn btn--contour" type="button" data-action="fe-inscrire">${ICO.plus} Inscrire</button></div></div>`}`;
+}
+
+function isoPlus(iso, n) {
+  const x = d(iso); x.setDate(x.getDate() + n);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
+function lignesEtapes(modele, dateIso) {
+  return MODELES[modele].etapes.map(([nom, j, acces, places], k) => ligneEtape(k, nom, dateIso ? isoPlus(dateIso, j) : '', j, acces, places)).join('');
+}
+function ligneEtape(k, nom = '', date = '', j = null, acces = 'tous', places = 2) {
+  const rel = j === null ? '' : j === 0 ? 'Jour J' : j < 0 ? `J${j}` : `J+${j}`;
+  return `<div class="ligne-etape" data-j="${j === null ? '' : j}">
+    <div class="champ le-nom"><label for="le-nom-${k}">Étape ${rel ? `<span class="ligne-etape__rel">(${rel})</span>` : ''}</label><input id="le-nom-${k}" type="text" value="${nom}"></div>
+    <div class="champ le-date"><label for="le-date-${k}">Date</label><input id="le-date-${k}" type="date" value="${date}"></div>
+    <div class="champ le-qui"><label for="le-acces-${k}">Qui peut s’inscrire</label><select id="le-acces-${k}">
+      <option value="info"${acces === 'info' ? ' selected' : ''}>Personne : c’est une réunion</option>
+      <option value="bureau"${acces === 'bureau' ? ' selected' : ''}>Le bureau</option>
+      <option value="tous"${acces === 'tous' ? ' selected' : ''}>Le bureau et les bénévoles</option></select></div>
+    <div class="champ le-places"><label for="le-places-${k}">Places</label><input id="le-places-${k}" type="number" min="0" max="30" value="${places}" inputmode="numeric"></div>
+    <button class="btn-icone le-suppr" type="button" data-action="suppr-ligne">${ICO.corbeille}<span class="sr-only">Supprimer l’étape ${nom}</span></button>
+  </div>`;
+}
+
+function pageReserveBureau() {
+  return `${bandeCoulisses()}<section class="bloc"><div class="wrap--etroit flux"><h1 class="titre-page" id="titre-page" tabindex="-1">Réservé au bureau</h1><p><a class="btn" href="#/benevoles">Accueil de l’espace bénévoles</a></p></div></section>`;
+}
+
+// Date proposée pour une nouvelle fête : le samedi qui suit de huit semaines
+function dateParDefaut() {
+  const x = jourZero();
+  x.setDate(x.getDate() + 56);
+  x.setDate(x.getDate() + ((6 - x.getDay() + 7) % 7));
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
+
+function pageNouvelle(params) {
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  if (!estBureau(moi)) return pageReserveBureau();
+  const fid = params && params.get ? params.get('fete') : null;
+  const existante = fid && evt(fid) && !ORGA[fid] ? evt(fid) : null;
+  const modele = existante ? (MODELE_FETE[existante.illu] || 'vide') : 'belote';
+  const date = existante ? existante.date : dateParDefaut();
+  const nom = existante ? existante.titre : MODELES.belote.nom;
+  return `${bandeCoulisses(existante ? '' : 'nouvelle')}
+  ${entete({ titre: existante ? 'Préparer le planning' : 'Nouvelle manifestation', chapo: existante ? 'Un modèle : les étapes se placent toutes seules.' : 'Un modèle et une date : les étapes se placent toutes seules.' })}
+  <section class="bloc bloc--serre"><div class="wrap">
+    <form class="formulaire" data-form="nouvelle" novalidate>
+      <fieldset class="groupe"><legend class="legende h-moyen">1. Le modèle</legend>
+        <div class="modeles">${Object.entries(MODELES).map(([k, m]) => `<label><input type="radio" name="modele" value="${k}"${k === modele ? ' checked' : ''}><b>${m.nom}</b><span>${m.desc}</span></label>`).join('')}</div>
+      </fieldset>
+      <fieldset class="groupe"><legend class="legende h-moyen">2. La manifestation</legend>
+        ${existante ? `<input type="hidden" id="nm-fete" value="${existante.id}"><input type="hidden" id="nm-date" value="${date}">
+          <div class="fete-choisie">${tuile(date, true)}<div><p class="fete-choisie__titre">${existante.titre}</p><p class="meta">${existante.lieu}<span class="sr-only">, ${dateLongue(date)}</span></p></div></div>`
+        : `<div class="grille-champs">
+          <div class="champ"><label for="nm-nom">Nom</label><input id="nm-nom" type="text" value="${nom}" required aria-describedby="nm-nom-err"><p class="erreur" id="nm-nom-err" hidden>Donnez un nom à la manifestation.</p></div>
+          <div class="champ"><label for="nm-date">Date de la fête</label><input id="nm-date" type="date" value="${date}" required aria-describedby="nm-date-err"><p class="erreur" id="nm-date-err" hidden>Choisissez la date de la fête.</p></div>
+          <div class="champ"><label for="nm-lieu">Lieu</label><input id="nm-lieu" type="text" value="Salle des fêtes"></div>
+        </div>`}
+      </fieldset>
+      <fieldset class="groupe"><legend class="legende h-moyen">3. Les étapes</legend>
+        <div class="editeur" id="editeur">${lignesEtapes(modele, date)}</div>
+        <p><button class="btn btn--contour" type="button" data-action="ajouter-ligne">${ICO.plus} Ajouter une étape</button></p>
+      </fieldset>
+      <div class="boutons">
+        <button class="btn" type="submit">${ICO.ok} Ouvrir les inscriptions</button>
+        <button class="btn btn--contour" type="button" data-action="brouillon">Enregistrer en brouillon</button>
+      </div>
+    </form>
+  </div></section>`;
+}
+
+/* ---------- Bureau : gestion du site (en ligne seulement) ---------- */
+function quand(iso) {
+  const x = new Date(iso);
+  if (isNaN(x)) return '';
+  return `${jourTxt(x)} ${MOIS_COURT[x.getMonth()]} ${x.getFullYear()}, ${x.getHours()} h ${String(x.getMinutes()).padStart(2, '0')}`;
+}
+const libelleSujet = v => (SUJETS.find(x => x[0] === v) || [0, 'Autre chose'])[1];
+const lienReponse = j => (/^[^\s@]+@[^\s@]+$/.test(j) ? `mailto:${j}` : `tel:${String(j).replace(/[^\d+]/g, '')}`);
+
+function boiteBoutonTraiter(type, x, libelle = ['Marquer comme traité', 'Remettre à traiter']) {
+  return `<button class="btn btn--contour btn--petit" type="button" data-action="traiter" data-type="${type}" data-id="${x.id}" data-traite="${x.traite ? 'non' : 'oui'}">${x.traite ? libelle[1] : libelle[0]}</button>`;
+}
+
+function boiteMessage(x) {
+  const mail = /^[^\s@]+@[^\s@]+$/.test(x.joindre);
+  return `<li class="boite__entree${x.traite ? ' boite__entree--traitee' : ''}">
+    <div class="boite__corps">
+      <p class="boite__titre">${echapper(x.nom)} <span class="badge">${libelleSujet(x.sujet)}</span>${x.traite ? ' <span class="badge badge--gris">Traité</span>' : ''}</p>
+      <p class="meta">${quand(x.date)} / ${echapper(x.joindre)}</p>
+      <p class="boite__texte">${echapper(x.message)}</p>
+    </div>
+    <div class="boite__actions">
+      <a class="lien-ico" href="${echapper(lienReponse(x.joindre))}">${mail ? ICO.email : ICO.tel} Répondre<span class="sr-only"> à ${echapper(x.nom)}</span></a>
+      ${boiteBoutonTraiter('messages', x)}
+    </div>
+  </li>`;
+}
+
+function boitePhotos(x) {
+  const fete = ALBUMS.find(a => a.id === x.fete);
+  return `<li class="boite__entree${x.traite ? ' boite__entree--traitee' : ''}">
+    <div class="boite__corps">
+      <p class="boite__titre">${echapper(x.nom)} <span class="badge">${echapper(fete ? fete.titre : x.fete)}</span>${x.traite ? ' <span class="badge badge--gris">Traité</span>' : ''}</p>
+      <p class="meta">${quand(x.date)} / <a href="mailto:${echapper(x.email)}">${echapper(x.email)}</a> / ${pluriel(x.photos.length, 'photo')}</p>
+      <ul class="boite__photos">${x.photos.map((p, k) => `<li><a href="/api/espace/photo/${p}" target="_blank" rel="noopener"><img src="/api/espace/photo/${p}" alt="Photo ${k + 1} de ${echapper(x.nom)}" width="96" height="96" loading="lazy"><span class="sr-only"> (nouvel onglet)</span></a></li>`).join('')}</ul>
+    </div>
+    <div class="boite__actions">${boiteBoutonTraiter('photos', x, ['Marquer comme vues', 'Remettre à traiter'])}</div>
+  </li>`;
+}
+
+function pageGestion() {
+  if (!API_ACTIVE) return null;
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  if (!estBureau(moi)) return pageReserveBureau();
+  const b = BOITE || { messages: [], abonnes: [], photos: [] };
+  const aTraiter = b.messages.filter(x => !x.traite).length + b.photos.filter(x => !x.traite).length;
+  const adresses = b.abonnes.map(x => x.email).join(', ');
+  const vide = t => `<p class="panneau-doux panneau-doux--petit">${t}</p>`;
+  return `${bandeCoulisses('gestion')}
+  <section class="bloc bloc--serre"><div class="wrap colonne">
+    <div class="salut"><h1 class="titre-page" id="titre-page" tabindex="-1">Gestion</h1>${aTraiter ? `<span class="statut">${aTraiter} à traiter</span>` : ''}</div>
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-messages"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-messages">Messages reçus</h2>
+    ${b.messages.length ? `<ul class="boite">${b.messages.map(boiteMessage).join('')}</ul>` : vide('Aucun message pour l’instant.')}
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-photos"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-photos">Photos reçues</h2>
+    ${b.photos.length ? `<ul class="boite">${b.photos.map(boitePhotos).join('')}</ul>` : vide('Aucune photo pour l’instant.')}
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-lettre-bureau"><div class="wrap colonne">
+    <div class="entete-bloc"><h2 class="titre-bloc" id="t-lettre-bureau">La lettre du comité</h2>
+      ${b.abonnes.length ? `<button class="btn btn--contour btn--petit" type="button" data-action="copier-adresses" data-adresses="${echapper(adresses)}">${ICO.lien} Copier les adresses</button>` : ''}</div>
+    ${b.abonnes.length ? `<p class="meta espace-bas-s">${pluriel(b.abonnes.length, 'abonné')}. Collez les adresses dans le champ « Cci » de votre messagerie.</p>
+      <ul class="boite boite--liste">${b.abonnes.map(x => `<li class="boite__entree boite__entree--ligne"><div class="boite__corps"><p class="boite__titre">${echapper(x.email)}</p><p class="meta">${quand(x.date)}</p></div>
+        <div class="boite__actions"><button class="btn-icone" type="button" data-action="traiter" data-type="abonnes" data-id="${x.id}" data-traite="oui">${ICO.corbeille}<span class="sr-only">Retirer ${echapper(x.email)}</span></button></div></li>`).join('')}</ul>` : vide('Personne ne s’est encore abonné.')}
+  </div></section>
+  <section class="bloc bloc--creme" aria-labelledby="t-membres"><div class="wrap colonne">
+    <h2 class="titre-bloc" id="t-membres">Bénévoles et bureau</h2>
+    <p class="meta espace-bas-s">Ces prénoms apparaissent quand on entre dans l’espace bénévoles.</p>
+    <ul class="boite boite--liste">${MEMBRES.map(m => `<li class="boite__entree boite__entree--ligne"><span class="initiale initiale--petite" aria-hidden="true">${m.prenom[0]}</span>
+      <div class="boite__corps"><p class="boite__titre">${m.prenom}${m.role === 'bureau' ? ` <span class="badge">${m.fonction || 'Bureau'}</span>` : ''}${m.id === moi.id ? ' <span class="badge badge--gris">Vous</span>' : ''}</p></div>
+      ${m.id === moi.id ? '' : `<div class="boite__actions"><button class="btn-icone" type="button" data-action="retirer-benevole" data-id="${m.id}">${ICO.corbeille}<span class="sr-only">Retirer ${m.prenom}</span></button></div>`}</li>`).join('')}</ul>
+    <form class="formulaire form-membre carte-blanche carte-blanche--form" data-form="benevole" novalidate>
+      <h3 class="titre-bloc titre-bloc--petit">Ajouter quelqu’un</h3>
+      <div class="champ"><label for="gb-prenom">Prénom</label>
+        <input id="gb-prenom" type="text" autocomplete="off" maxlength="30" required aria-describedby="gb-prenom-err">
+        <p class="erreur" id="gb-prenom-err" hidden>Indiquez un prénom.</p></div>
+      <fieldset class="groupe"><legend class="legende">Rôle</legend>
+        <div class="choix choix--2"><label><input type="radio" name="gb-role" value="benevole" checked> Bénévole</label><label><input type="radio" name="gb-role" value="bureau"> Bureau</label></div></fieldset>
+      <div class="champ gb-fonction" hidden><label for="gb-fonction">Fonction <span class="facultatif">(facultatif)</span></label>
+        <input id="gb-fonction" type="text" maxlength="30" placeholder="Trésorier, secrétaire…"></div>
+      <button class="btn" type="submit">${ICO.plus} Ajouter</button>
+    </form>
+  </div></section>`;
+}
+
+/* ---------- Page introuvable, chargement ---------- */
+function pageIntrouvable() {
+  return `<section class="bloc"><div class="wrap--etroit"><div class="vide carte-blanche">
+    <span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span>
+    <h1 class="titre-page" id="titre-page" tabindex="-1">Page introuvable</h1>
+    <p>Cette page n’existe pas ou n’existe plus.</p>
+    <div class="boutons"><a class="btn" href="#/">Retour à l’accueil</a><a class="btn btn--contour" href="#/agenda">Voir l’agenda</a></div>
+  </div></div></section>`;
+}
+
+function pageChargement() {
+  return `<section class="bloc"><div class="wrap--etroit"><p class="chargement" role="status"><span class="chargement__rond" aria-hidden="true"></span>Chargement…</p></div></section>`;
+}
+
+/* ---------- Pages légales ---------- */
+function pageMentions() {
+  return `
+  ${entete({ titre: 'Mentions légales', chapo: 'Qui édite ce site, qui l’héberge, et ce que devient ce que vous nous envoyez.' })}
+  <section class="bloc bloc--serre"><div class="wrap--etroit texte-long">
+    <h2>Éditeur du site</h2>
+    <p>${NOM_SITE}, association de bénévoles.<br>${CONTACT.adresse}, ${CONTACT.ville}<br>Téléphone : <a href="${CONTACT.telHref}">${CONTACT.tel}</a><br>E-mail : <a href="mailto:${CONTACT.email}">${CONTACT.email}</a></p>
+    <p>Responsable de la publication : ${CONTACT.telNom}.</p>
+    <h2>Hébergement</h2>
+    <p>Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (vercel.com).</p>
+    <h2>Billetterie en ligne</h2>
+    <p>Les paiements (billets, adhésions, dons) passent par HelloAsso, la plateforme de paiement des associations. Le comité ne voit ni ne garde vos coordonnées bancaires.</p>
+    <h2>Ce que le site garde</h2>
+    <p>Le site ne garde que ce que vous envoyez vous-même, et ne s’en sert que pour l’usage décrit ici.</p>
+    <ul>
+      <li><b>Formulaire de contact</b> : votre nom, votre e-mail ou téléphone et votre message, pour vous répondre. Le bureau les supprime une fois la réponse donnée.</li>
+      <li><b>La lettre du comité</b> : votre adresse e-mail, pour vous envoyer les nouvelles des fêtes. Gardée jusqu’à votre demande de retrait.</li>
+      <li><b>Vos photos</b> : vos photos, votre nom et votre e-mail, pour que le bureau les regarde et les publie. Gardés jusqu’à la publication ou à votre demande de retrait.</li>
+    </ul>
+    <p>Ces informations ne sont ni vendues ni transmises. Seul le bureau y a accès. Pour les consulter, les corriger ou les faire effacer, écrivez à <a href="mailto:${CONTACT.email}">${CONTACT.email}</a> ou appelez le ${CONTACT.tel}.</p>
+    <h2>Cookies et mesure d’audience</h2>
+    <p>Le site n’utilise ni cookie publicitaire ni outil de mesure d’audience. Un seul cookie technique, nécessaire au fonctionnement, est déposé quand un bénévole entre dans son espace.</p>
+    <h2>Photos et illustrations</h2>
+    <p>Les illustrations du site sont celles du comité. Les photos publiées appartiennent à leurs auteurs, qui ont accepté leur publication. Pour en demander le retrait, écrivez-nous.</p>
+  </div></section>`;
+}
+
+function pageAccessibilite() {
+  return `
+  ${entete({ titre: 'Accessibilité', chapo: 'Ce site doit pouvoir être lu et utilisé par tous.' })}
+  <section class="bloc bloc--serre"><div class="wrap--etroit texte-long">
+    <h2>Ce que nous avons prévu</h2>
+    <ul>
+      <li>Des textes que l’on peut agrandir avec les réglages du navigateur, et des couleurs bien contrastées.</li>
+      <li>Une navigation complète au clavier, avec un repère visible sur l’élément choisi.</li>
+      <li>Des zones à toucher larges, pensées pour le téléphone.</li>
+      <li>Des animations réduites ou supprimées quand l’appareil le demande.</li>
+      <li>Une structure claire (titres, listes, libellés) pour les lecteurs d’écran.</li>
+    </ul>
+    <h2>Une difficulté ?</h2>
+    <p>Si vous n’arrivez pas à lire une page ou à utiliser une fonction, dites-le-nous au <a href="${CONTACT.telHref}">${CONTACT.tel}</a> ou à <a href="mailto:${CONTACT.email}">${CONTACT.email}</a> : nous cherchons une solution et nous corrigeons le site. Vous pouvez aussi réserver une place par téléphone.</p>
+    <p>Si notre réponse ne vous convient pas, vous pouvez écrire au Défenseur des droits (defenseurdesdroits.fr).</p>
+  </div></section>`;
+}

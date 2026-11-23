@@ -94,7 +94,9 @@ test('API sur Blob : inscriptions simultanées sans perte, formulaires, boîte d
     ip: `10.3.0.${k}`, corps: k % 2 ? { email: `ami${k}@exemple.fr` } : { nom: `Visiteur ${k}`, joindre: `visiteur${k}@exemple.fr`, sujet: 'info', message: 'Bonjour' },
   })));
   assert.ok(envois.every(r => r.statut === 200), 'tous acceptés');
-  const bureau = await entrer('WXYZ-6789-KLMN', 'martine', '10.4.0.1');
+  const insc = await appel('POST', 'bureau/inscription', { ip: '10.4.0.1', corps: { prenom: 'Martine', email: 'martine@exemple.fr', fonction: 'Présidente', motDePasse: 'un-mot-de-passe-solide', code: 'WXYZ-6789-KLMN' } });
+  assert.equal(insc.donnees.president, true);
+  const bureau = insc.cookie;
   const boite = (await appel('GET', 'espace/boite', { cookie: bureau })).donnees;
   assert.equal(boite.abonnes.length, 6, 'les 6 abonnés sont là');
   assert.equal(boite.messages.length, 6, 'les 6 messages sont là');

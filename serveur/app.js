@@ -6,13 +6,19 @@
 import { NOM_COOKIE, signer, verifier, empreinteCode, codesEgaux, lireCookie, ecrireCookie, effacerCookie } from './session.js';
 import { Conflit, NonConfigure } from './stockage.js';
 import {
-  OPERATIONS, OPERATIONS_BUREAU, etatInitial, etatPour, boiteVide, LIMITES, SUJETS, ALBUMS, texte,
+  OPERATIONS, OPERATIONS_BUREAU, OPERATIONS_PRESIDENT, etatInitial, etatPour, boiteVide, LIMITES, SUJETS, ALBUMS, texte,
+  demanderBureau, secoursBureau,
 } from './regles.js';
+import {
+  hacherMdp, mdpCorrect, mdpValide, emailNormalise, empreinteCompte, compteParId, compteParEmail, bureauPublic, MDP_MIN,
+} from './comptes.js';
+import { creerJournal, MOIS, nomMois } from './journal.js';
+import { FICHIER_EVENEMENTS, documentInitial, fabriquerFiche, identifiantLibre, champsModifies, MAX_EVENEMENTS } from './evenements.js';
 
 const FICHIER_ETAT = 'espace/etat.json';
 const FICHIER_BOITE = 'espace/boite.json';
 const HEURE = 3600 * 1000;
-const STATUTS = { complet: 409, doublon: 409, introuvable: 404, interdit: 403, invalide: 400, occupe: 503, plein: 503 };
+const STATUTS = { complet: 409, doublon: 409, planning: 409, introuvable: 404, interdit: 403, mdp: 403, attente: 403, identifiants: 401, invalide: 400, occupe: 503, plein: 503, configuration: 503 };
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/;
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const aleatoire = (n = 6) => Math.random().toString(36).slice(2, 2 + n).padEnd(n, '0');
@@ -45,8 +51,12 @@ function limiteur(max, fenetre) {
 
 export function creerApp({ stockage, env = process.env, maintenant = () => Date.now() }) {
   const secret = env.SESSION_SECRET || '';
-  const codes = { benevole: env.CODE_BENEVOLE || '', bureau: env.CODE_BUREAU || '' };
+  // CODE_BENEVOLE : entrée des bénévoles. CODE_BUREAU : à donner aux personnes qui demandent l'accès au bureau (il ne suffit pas à entrer).
+  // CODE_SECOURS : détenu par la personne qui gère l'hébergement ; sert si la présidence a perdu son accès ou si le poste est vacant.
+  const codes = { benevole: env.CODE_BENEVOLE || '', bureau: env.CODE_BUREAU || '', secours: env.CODE_SECOURS || '' };
+  const journal = creerJournal(stockage, maintenant);
   const echecsCode = limiteur(8, 10 * 60 * 1000);
+  const echecsEmail = limiteur(10, 60 * 60 * 1000);
   const envois = limiteur(25, 10 * 60 * 1000);
   const pauseEchec = env.PAUSE_ECHEC_MS !== undefined ? Number(env.PAUSE_ECHEC_MS) : 500;
 
@@ -69,20 +79,41 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   }
   const lireEtat = async () => ((await stockage.lire(FICHIER_ETAT)) || { valeur: etatInitial() }).valeur;
   const lireBoite = async () => ((await stockage.lire(FICHIER_BOITE)) || { valeur: boiteVide() }).valeur;
+  const lireEvenements = async () => ((await stockage.lire(FICHIER_EVENEMENTS)) || { valeur: documentInitial() }).valeur;
 
-  /* ----- Session ----- */
-  function session(request) {
+  /* ----- Qui est-ce ? -----
+     Bénévoles : le code commun, puis un prénom. Bureau : un compte personnel (e-mail + mot de passe).
+     Pour le bureau, chaque requête relit le compte : une personne retirée, ou qui n'est plus présidente,
+     perd ses droits tout de suite, sans attendre l'expiration de sa session. */
+  const secure = request => new URL(request.url).protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https';
+  function identifier(e, d) {
+    if (d.r === 'bureau') {
+      const c = compteParId(e, d.m);
+      if (!c || c.statut !== 'actif' || d.c !== empreinteCompte(secret, c)) return null;
+      return { role: 'bureau', membre: c.id, president: !!c.president, compte: c };
+    }
+    if (d.c !== empreinteCode(secret, 'benevole', codes.benevole)) return null;
+    if (e && d.m && !e.membres.some(m => m.id === d.m && m.role === 'benevole')) return null;   // retiré entre-temps
+    return { role: 'benevole', membre: d.m || null, president: false, compte: null };
+  }
+  async function session(request) {
     const d = verifier(lireCookie(request, NOM_COOKIE), secret, maintenant());
     if (!d || !['benevole', 'bureau'].includes(d.r)) return null;
-    if (d.c !== empreinteCode(secret, d.r, codes[d.r])) return null;   // le code a changé depuis
-    return { role: d.r, membre: d.m || null };
+    if (d.r === 'benevole') return identifier(null, d);   // le prénom est vérifié plus loin, avec l'état
+    return identifier(await lireEtat(), d);
   }
-  function cookieSession(request, { role, membre = null, duree, persistant = false }) {
-    const secure = new URL(request.url).protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https';
-    const jeton = signer({ r: role, m: membre, c: empreinteCode(secret, role, codes[role]), e: maintenant() + duree }, secret);
-    return ecrireCookie(jeton, { maxAge: persistant ? Math.floor(duree / 1000) : undefined, secure });
+  function cookieSession(request, { role, membre = null, empreinte, duree, persistant = false }) {
+    const jeton = signer({ r: role, m: membre, c: empreinte || empreinteCode(secret, role, codes[role]), e: maintenant() + duree }, secret);
+    return ecrireCookie(jeton, { maxAge: persistant ? Math.floor(duree / 1000) : undefined, secure: secure(request) });
   }
-  const cookieEfface = request => effacerCookie(new URL(request.url).protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https');
+  const cookieBureau = (request, compte, souvenir) => cookieSession(request, { role: 'bureau', membre: compte.id, empreinte: empreinteCompte(secret, compte), duree: souvenir ? 30 * 24 * HEURE : 12 * HEURE, persistant: souvenir });
+  const cookieEfface = request => effacerCookie(secure(request));
+  // Ce qui est écrit dans le journal sur la personne qui agit
+  const acteurDe = (e, s) => {
+    const c = s.compte || compteParId(e, s.membre);
+    const m = e.membres.find(x => x.id === s.membre);
+    return { id: s.membre, prenom: (c || m || {}).prenom || 'Inconnu', role: s.role, fonction: c ? c.fonction : undefined };
+  };
 
   const ip = request => (request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'inconnue').split(',')[0].trim();
 
@@ -153,6 +184,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   }
 
   /* ===================== Espace bénévoles ===================== */
+  const vueMembres = (etat, role) => etat.membres.filter(m => m.role === role).map(({ id, prenom, role }) => ({ id, prenom, role }));
+
   async function connexion(request) {
     const adresse = ip(request);
     const t = maintenant();
@@ -160,62 +193,176 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (echecsCode.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-essais' }, { entetes: { 'Retry-After': '600' } });
     const b = await corps(request);
     const code = b && typeof b.code === 'string' ? b.code.slice(0, 64) : '';
-    const role = codesEgaux(code, codes.bureau) ? 'bureau' : codesEgaux(code, codes.benevole) ? 'benevole' : null;
-    if (!role) {
+    if (!codesEgaux(code, codes.benevole)) {
       echecsCode.noter(adresse, t);
       await pause(pauseEchec);
       return reponse(401, { erreur: 'code' });
     }
     echecsCode.oublier(adresse);
     const etat = await lireEtat();
-    return reponse(200, { role, membres: etat.membres.filter(m => m.role === role).map(({ id, prenom }) => ({ id, prenom, role })) },
-      { cookies: [cookieSession(request, { role, duree: 2 * HEURE })] });
+    return reponse(200, { role: 'benevole', membres: vueMembres(etat, 'benevole') },
+      { cookies: [cookieSession(request, { role: 'benevole', duree: 2 * HEURE })] });
+  }
+
+  /* ----- Bureau : connexion, demande d'accès, mot de passe, accès de secours ----- */
+  async function connexionBureau(request) {
+    const adresse = ip(request);
+    const t = maintenant();
+    if (!secret) return reponse(503, { erreur: 'configuration' });
+    const b = await corps(request);
+    const mail = emailNormalise(b && b.email).slice(0, 254);
+    const cleMail = `mail:${mail}`;
+    if (echecsCode.atteinte(adresse, t) || echecsEmail.atteinte(cleMail, t)) return reponse(429, { erreur: 'trop-d-essais' }, { entetes: { 'Retry-After': '600' } });
+    const etat = await lireEtat();
+    const compte = compteParEmail(etat, mail);
+    const ok = await mdpCorrect(b && b.motDePasse, compte);   // même durée de calcul si l'adresse est inconnue
+    if (!ok) {
+      echecsCode.noter(adresse, t);
+      echecsEmail.noter(cleMail, t);
+      if (compte) await journal.noter({ qui: { id: compte.id, prenom: compte.prenom, role: 'bureau' }, action: 'connexion.echec' });
+      await pause(pauseEchec);
+      return reponse(401, { erreur: 'identifiants' });
+    }
+    echecsCode.oublier(adresse);
+    echecsEmail.oublier(cleMail);
+    if (compte.statut !== 'actif') return reponse(403, { erreur: 'attente' });
+    await journal.noter({ qui: { id: compte.id, prenom: compte.prenom, role: 'bureau', fonction: compte.fonction }, action: 'connexion' });
+    return reponse(200, { role: 'bureau', membre: compte.id, president: !!compte.president }, { cookies: [cookieBureau(request, compte, !!(b && b.souvenir))] });
+  }
+
+  async function inscriptionBureau(request) {
+    const adresse = ip(request);
+    const t = maintenant();
+    if (!secret || !codes.bureau) return reponse(503, { erreur: 'configuration' });
+    if (echecsCode.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-essais' }, { entetes: { 'Retry-After': '600' } });
+    const b = await corps(request);
+    if (!b) return erreur('invalide');
+    if (b.site) return reponse(200, { statut: 'attente' });   // champ piège rempli : on fait semblant
+    if (!codesEgaux(typeof b.code === 'string' ? b.code.slice(0, 64) : '', codes.bureau)) {
+      echecsCode.noter(adresse, t);
+      await pause(pauseEchec);
+      return reponse(401, { erreur: 'code' });
+    }
+    if (!mdpValide(b.motDePasse)) return reponse(400, { erreur: 'mdp-court', min: MDP_MIN });
+    const mdp = await hacherMdp(b.motDePasse);
+    const instant = new Date(maintenant()).toISOString();
+    const r = await modifier(FICHIER_ETAT, etatInitial, e => demanderBureau(e, { prenom: b.prenom, email: b.email, fonction: b.fonction, mdp }, instant));
+    if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(r.champ ? { champ: r.champ } : {}) });
+    const c = compteParId(r.valeur, r.donnees.id);
+    await journal.noter({ qui: { id: c.id, prenom: c.prenom, role: 'bureau' }, ...r.journal });
+    if (r.donnees.statut === 'actif') return reponse(200, { ...r.donnees, role: 'bureau', membre: c.id }, { cookies: [cookieBureau(request, c, false)] });
+    return reponse(200, { statut: 'attente' });
+  }
+
+  async function changerMotDePasse(request) {
+    const s = await session(request);
+    if (!s || s.role !== 'bureau') return reponse(401, { erreur: 'session' });
+    const adresse = ip(request);
+    const t = maintenant();
+    if (echecsCode.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-essais' }, { entetes: { 'Retry-After': '600' } });
+    const b = await corps(request);
+    if (!b) return erreur('invalide');
+    if (!(await mdpCorrect(b.actuel, s.compte))) { echecsCode.noter(adresse, t); await pause(pauseEchec); return erreur('mdp'); }
+    if (!mdpValide(b.nouveau)) return reponse(400, { erreur: 'mdp-court', min: MDP_MIN });
+    const mdp = await hacherMdp(b.nouveau);
+    const r = await modifier(FICHIER_ETAT, etatInitial, e => {
+      const c = compteParId(e, s.membre);
+      if (!c || c.statut !== 'actif') return { erreur: 'interdit' };
+      c.sel = mdp.sel; c.hash = mdp.hash;
+      return { compte: c };
+    });
+    if (r.erreur) return erreur(r.erreur);
+    await journal.noter({ qui: acteurDe(r.valeur, { ...s, compte: r.compte }), action: 'bureau.mdp' });
+    return reponse(200, { ok: true }, { cookies: [cookieBureau(request, r.compte, false)] });   // les autres appareils devront se reconnecter
+  }
+
+  async function secours(request) {
+    const adresse = ip(request);
+    const t = maintenant();
+    if (!secret || !codes.secours) return reponse(503, { erreur: 'configuration' });
+    if (echecsCode.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-essais' }, { entetes: { 'Retry-After': '600' } });
+    const b = await corps(request);
+    if (!b) return erreur('invalide');
+    if (!codesEgaux(typeof b.code === 'string' ? b.code.slice(0, 64) : '', codes.secours)) {
+      echecsCode.noter(adresse, t);
+      await pause(pauseEchec);
+      return reponse(401, { erreur: 'code' });
+    }
+    const veutMdp = b.motDePasse !== undefined && b.motDePasse !== '';
+    if (veutMdp && !mdpValide(b.motDePasse)) return reponse(400, { erreur: 'mdp-court', min: MDP_MIN });
+    const mdp = veutMdp ? await hacherMdp(b.motDePasse) : null;
+    const instant = new Date(maintenant()).toISOString();
+    const r = await modifier(FICHIER_ETAT, etatInitial, e => secoursBureau(e, { email: b.email, mdp, president: b.president === true }, instant));
+    if (r.erreur) return erreur(r.erreur);
+    await journal.noter({ qui: { id: null, prenom: 'Accès de secours', role: 'secours' }, ...r.journal });
+    return reponse(200, { ok: true });
   }
 
   async function infoSession(request) {
-    const s = session(request);
+    const s = await session(request);
     if (!s) return reponse(200, {});
+    if (s.role === 'bureau') return reponse(200, { role: 'bureau', membre: s.membre, president: s.president });
     if (s.membre) return reponse(200, { role: s.role, membre: s.membre });
-    const etat = await lireEtat();
-    return reponse(200, { role: s.role, membres: etat.membres.filter(m => m.role === s.role).map(({ id, prenom, role }) => ({ id, prenom, role })) });
+    return reponse(200, { role: s.role, membres: vueMembres(await lireEtat(), 'benevole') });
   }
 
   async function choisirMembre(request) {
-    const s = session(request);
-    if (!s) return reponse(401, { erreur: 'session' });
+    const s = await session(request);
+    if (!s || s.role !== 'benevole') return reponse(401, { erreur: 'session' });
     const b = await corps(request);
     const etat = await lireEtat();
-    const m = b && etat.membres.find(x => x.id === b.id && x.role === s.role);
+    const m = b && etat.membres.find(x => x.id === b.id && x.role === 'benevole');
     if (!m) return erreur('invalide');
     const souvenir = !!b.souvenir;
-    return reponse(200, { ok: true }, { cookies: [cookieSession(request, { role: s.role, membre: m.id, duree: souvenir ? 90 * 24 * HEURE : 12 * HEURE, persistant: souvenir })] });
+    await journal.noter({ qui: { id: m.id, prenom: m.prenom, role: 'benevole' }, action: 'connexion' });
+    return reponse(200, { ok: true }, { cookies: [cookieSession(request, { role: 'benevole', membre: m.id, duree: souvenir ? 90 * 24 * HEURE : 12 * HEURE, persistant: souvenir })] });
   }
 
   const deconnexion = request => reponse(200, { ok: true }, { cookies: [cookieEfface(request)] });
 
   async function etat(request) {
-    const s = session(request);
+    const s = await session(request);
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
-    return reponse(200, { etat: etatPour(await lireEtat(), s.role) });
+    return reponse(200, { etat: etatPour(await lireEtat(), s.role, s.membre) });
   }
 
   async function operation(request, nom) {
-    const s = session(request);
+    const s = await session(request);
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
     if (OPERATIONS_BUREAU.has(nom) && s.role !== 'bureau') return erreur('interdit');
+    if (OPERATIONS_PRESIDENT.has(nom) && !s.president) return erreur('interdit');
     const b = await corps(request);
     if (!b) return erreur('invalide');
+    delete b.mdp;   // jamais fourni par le navigateur : calculé ici
+    if (nom === 'presidence-passer') {
+      // Geste important : la présidence confirme avec son mot de passe
+      const adresse = ip(request);
+      const t = maintenant();
+      if (echecsCode.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-essais' }, { entetes: { 'Retry-After': '600' } });
+      if (!(await mdpCorrect(b.motDePasse, s.compte))) { echecsCode.noter(adresse, t); await pause(pauseEchec); return erreur('mdp'); }
+    }
+    if (nom === 'compte-mdp') {
+      if (!mdpValide(b.motDePasse)) return reponse(400, { erreur: 'mdp-court', min: MDP_MIN });
+      b.mdp = await hacherMdp(b.motDePasse);
+    }
+    delete b.motDePasse;
+    const ctx = { evenements: nom === 'manifestation' ? (await lireEvenements()).liste : undefined };
     const aujourdhui = new Date(maintenant()).toISOString().slice(0, 10);
+    let acteur = null;
     const r = await modifier(FICHIER_ETAT, etatInitial, e => {
-      if (!e.membres.some(m => m.id === s.membre)) return { erreur: 'interdit' };   // retiré entre-temps
-      return OPERATIONS[nom](e, b, s, aujourdhui);
+      const qui = identifier(e, { r: s.role, m: s.membre, c: s.role === 'bureau' ? empreinteCompte(secret, s.compte) : empreinteCode(secret, 'benevole', codes.benevole) });
+      if (!qui || !e.membres.some(m => m.id === s.membre)) return { erreur: 'interdit' };   // retiré entre-temps
+      if (OPERATIONS_PRESIDENT.has(nom) && !qui.president) return { erreur: 'interdit' };
+      acteur = acteurDe(e, qui);
+      return OPERATIONS[nom](e, b, qui, aujourdhui, ctx);
     });
-    if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(r.valeur ? { etat: etatPour(r.valeur, s.role) } : {}) });
-    return reponse(200, { ...r.donnees, etat: etatPour(r.valeur, s.role) });
+    if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(r.valeur ? { etat: etatPour(r.valeur, s.role, s.membre) } : {}) });
+    if (r.journal) await journal.noter({ qui: acteur, ...r.journal });
+    return reponse(200, { ...r.donnees, etat: etatPour(r.valeur, s.role, s.membre) });
   }
 
   async function boite(request) {
-    const s = session(request);
+    const s = await session(request);
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
     if (s.role !== 'bureau') return erreur('interdit');
     if (request.method === 'GET') return reponse(200, await lireBoite());
@@ -228,17 +375,89 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       if (b.type === 'abonnes') { if (b.traite) liste.splice(k, 1); } else liste[k].traite = !!b.traite;
       return {};
     });
-    return r.erreur ? erreur(r.erreur) : reponse(200, r.valeur);
+    if (r.erreur) return erreur(r.erreur);
+    await journal.noter({ qui: acteurDe(await lireEtat(), s), action: b.type === 'abonnes' ? 'lettre.retirer-abonne' : 'boite.traiter', cible: { type: b.type, id: b.id }, detail: b.type === 'abonnes' ? undefined : (b.traite ? 'traité' : 'remis à traiter') });
+    return reponse(200, r.valeur);
   }
 
   async function photo(request, id) {
-    const s = session(request);
+    const s = await session(request);
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
     if (s.role !== 'bureau') return erreur('interdit');
     if (!/^[\w-]{1,80}$/.test(id)) return erreur('invalide');
     const p = await stockage.lireOctets(`photos/${id}.jpg`);
     if (!p) return erreur('introuvable');
     return new Response(p.octets, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' } });
+  }
+
+  /* ===================== Fêtes du site public ===================== */
+  // Public : les fêtes en vigueur et le bureau (prénoms et fonctions) pour la page « Le comité »
+  async function evenementsPublics() {
+    const [doc, e] = await Promise.all([lireEvenements(), lireEtat()]);
+    return reponse(200, { evenements: doc.liste, bureau: bureauPublic(e) });
+  }
+
+  async function evenementOperation(request, action) {
+    const s = await session(request);
+    if (!s || !s.membre) return reponse(401, { erreur: 'session' });
+    if (s.role !== 'bureau') return erreur('interdit');
+    const b = await corps(request);
+    if (!b) return erreur('invalide');
+    const instant = new Date(maintenant()).toISOString();
+    let acteur = null;
+    let fait = null;
+    let champ = null;
+    const r = await modifier(FICHIER_EVENEMENTS, documentInitial, async doc => {
+      acteur = { id: s.membre, prenom: s.compte.prenom, role: 'bureau', fonction: s.compte.fonction };
+      const k = typeof b.id === 'string' ? doc.liste.findIndex(x => x.id === b.id) : -1;
+      if (action === 'creer') {
+        if (doc.liste.length >= MAX_EVENEMENTS) return { erreur: 'plein' };
+        const f = fabriquerFiche(b.donnees);
+        if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
+        f.fiche.id = identifiantLibre(f.fiche.titre, f.fiche.date, doc.liste);
+        doc.liste.push(f.fiche);
+        fait = { action: 'evenement.creer', cible: { type: 'evenement', id: f.fiche.id, nom: f.fiche.titre }, detail: `prévue le ${f.fiche.date.split('-').reverse().join('/')}` };
+      } else if (action === 'modifier') {
+        if (k < 0) return { erreur: 'introuvable' };
+        const f = fabriquerFiche(b.donnees, doc.liste[k]);
+        if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
+        const champs = champsModifies(doc.liste[k], f.fiche);
+        doc.liste[k] = f.fiche;
+        fait = { action: 'evenement.modifier', cible: { type: 'evenement', id: f.fiche.id, nom: f.fiche.titre }, detail: champs.length ? `modifié : ${champs.join(', ')}` : 'aucun changement' };
+      } else {
+        if (k < 0) return { erreur: 'introuvable' };
+        const present = (await lireEtat()).orga[doc.liste[k].id];
+        if (present && b.avecPlanning !== true) return { erreur: 'planning' };
+        const [sup] = doc.liste.splice(k, 1);
+        fait = { action: 'evenement.supprimer', cible: { type: 'evenement', id: sup.id, nom: sup.titre }, detail: `prévue le ${sup.date.split('-').reverse().join('/')}` };
+      }
+      doc.liste.sort((x, y) => x.date.localeCompare(y.date));
+      doc.modifie = true;
+      doc.maj = instant;
+      doc.par = acteur.prenom;
+      return { id: fait.cible.id };
+    });
+    if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(champ ? { champ } : {}) });
+    await journal.noter({ qui: acteur, ...fait });
+    if (action === 'supprimer' && b.avecPlanning === true) {
+      // Le planning des bénévoles disparaît avec la fête (ce que la personne a confirmé)
+      const p = await modifier(FICHIER_ETAT, etatInitial, e => (e.orga[b.id] ? OPERATIONS['manifestation-supprimer'](e, { eid: b.id }) : {}));
+      if (p.journal) await journal.noter({ qui: acteur, ...p.journal });
+    }
+    return reponse(200, { id: r.id, evenements: r.valeur.liste });
+  }
+
+  /* ===================== Journal d'activité (bureau) ===================== */
+  async function lireJournal(request, url) {
+    const s = await session(request);
+    if (!s || !s.membre) return reponse(401, { erreur: 'session' });
+    if (s.role !== 'bureau') return erreur('interdit');
+    const demande = url.searchParams.get('mois');
+    const mois = demande || nomMois(new Date(maintenant()).toISOString());
+    if (!MOIS.test(mois)) return erreur('invalide');
+    const [a, m] = mois.split('-').map(Number);
+    const precedent = m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`;
+    return reponse(200, { mois, precedent, entrees: await journal.lire(mois) });
   }
 
   /* ===================== Aiguillage ===================== */
@@ -270,6 +489,14 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
         return await publics[chemin](request);
       }
 
+      if (chemin === 'evenements' && methode === 'GET') return await evenementsPublics();
+      if (chemin === 'bureau/connexion' && methode === 'POST') return await connexionBureau(request);
+      if (chemin === 'bureau/inscription' && methode === 'POST') return await inscriptionBureau(request);
+      if (chemin === 'bureau/mot-de-passe' && methode === 'POST') return await changerMotDePasse(request);
+      if (chemin === 'bureau/secours' && methode === 'POST') return await secours(request);
+      if (chemin === 'espace/journal' && methode === 'GET') return await lireJournal(request, url);
+      let ev;
+      if ((ev = chemin.match(/^espace\/evenement\/(creer|modifier|supprimer)$/)) && methode === 'POST') return await evenementOperation(request, ev[1]);
       if (chemin === 'espace/session' && methode === 'GET') return await infoSession(request);
       if (chemin === 'espace/connexion' && methode === 'POST') return await connexion(request);
       if (chemin === 'espace/membre' && methode === 'POST') return await choisirMembre(request);

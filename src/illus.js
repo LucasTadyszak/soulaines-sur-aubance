@@ -218,4 +218,5 @@ const ICO = {
   lettre: i('<path d="M4 8.5L12 4l8 4.5V19H4z"/><path d="M4.5 9L12 14l7.5-5"/>'),
   info: i('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.4"/>'),
   aa: i('<path d="M3 18l4.5-12L12 18M4.6 14h5.8"/><path d="M14 18l3-8 3 8M15 15.5h4"/>'),
+  reglages: i('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
 };

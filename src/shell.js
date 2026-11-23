@@ -1,0 +1,207 @@
+/* =====================================================================
+   Coquille du site : navigation, routes, en-tête, menu, pied de page,
+   titres et descriptions des pages. Ce code ne touche pas à la page :
+   il sert aussi, à la construction du site, à produire le HTML de chaque page.
+   ===================================================================== */
+
+const NOM_SITE = 'Comité des Fêtes de Soulaines-sur-Aubance';
+
+const NAV = [
+  ['accueil', '#/', 'Accueil'],
+  ['agenda', '#/agenda', 'Agenda'],
+  ['reservations', '#/reservations', 'Réservations'],
+  ['souvenirs', '#/retour-en-images', 'Retour en images'],
+  ['comite', '#/le-comite', 'Le comité'],
+  ['contact', '#/contact', 'Nous contacter'],
+];
+
+/* [expression, section du menu, titre (null : tiré de la page), page] */
+const ROUTES = [
+  [/^$/, 'accueil', 'Accueil', pageAccueil],
+  [/^agenda$/, 'agenda', 'Agenda', pageAgenda],
+  [/^evenement\/([\w-]+)$/, 'agenda', null, pageEvenement],
+  [/^reservations$/, 'reservations', 'Réservations', pageReservations],
+  [/^reserver\/([\w-]+)$/, 'reservations', 'Réserver', pageReserver],
+  [/^merci\/([\w-]+)$/, 'reservations', 'Merci', pageMerci],
+  [/^retour-en-images$/, 'souvenirs', 'Retour en images', pageSouvenirs],
+  [/^album\/([\w-]+)$/, 'souvenirs', null, pageAlbum],
+  [/^partager-mes-photos$/, 'souvenirs', 'Partagez vos photos', pagePartager],
+  [/^le-comite$/, 'comite', 'Le comité', pageComite],
+  [/^contact$/, 'contact', 'Nous contacter', pageContact],
+  [/^benevoles$/, 'benevoles', 'Espace bénévoles', () => (SESSION && SESSION.membre ? pageTableau() : SESSION && SESSION.role ? pageQui() : pageCode())],
+  [/^benevoles\/qui$/, 'benevoles', 'Espace bénévoles', pageQui],
+  [/^benevoles\/planning$/, 'benevoles', 'Planning', () => pageManif(null)],
+  [/^benevoles\/manifestation\/([\w-]+)$/, 'benevoles', 'Planning', pageManif],
+  [/^benevoles\/missions$/, 'benevoles', 'Mes missions', pageMissions],
+  [/^benevoles\/nouvelle$/, 'benevoles', 'Nouvelle manifestation', pageNouvelle],
+  [/^benevoles\/gestion$/, 'benevoles', 'Gestion', pageGestion],
+  [/^mentions-legales$/, 'legal', 'Mentions légales', pageMentions],
+  [/^accessibilite$/, 'legal', 'Accessibilité', pageAccessibilite],
+];
+
+/* ---------- Typographie française ---------- */
+function typo(html) {
+  return html
+    .replace(/([^\s>]) ([!?;:»])(?=[\s<]|$)/g, '$1\u202f$2')
+    .replace(/« /g, '«\u202f')
+    .replace(/(\d) (h|€|km|Ko|ans|min)(?=[\s<.,)]|$)/g, '$1\u00a0$2');
+}
+
+/* Les liens sont écrits « #/agenda » : sur le site, l'adresse devient « /agenda » */
+function finaliser(html) {
+  return typo(URLS_CHEMIN ? html.replace(/href="#\//g, 'href="/') : html);
+}
+
+/* ---------- En-tête, menu et pied de page ---------- */
+function enteteHtml() {
+  if (ESPACE) {
+    return `<div class="wrap entete-site__barre">
+      <a class="marque" href="#/benevoles">
+        <img src="${LOGO}" alt="" width="46" height="46">
+        <span><span class="marque__nom">Espace bénévoles</span><span class="marque__lieu">Comité des Fêtes de Soulaines</span></span>
+        <span class="sr-only">, accueil</span>
+      </a>
+    </div>`;
+  }
+  return `<div class="wrap entete-site__barre">
+        <a class="marque" href="#/">
+          <img src="${LOGO}" alt="" width="46" height="46">
+          <span><span class="marque__nom">Comité des Fêtes</span><span class="marque__lieu">Soulaines-sur-Aubance</span></span>
+          <span class="sr-only">, accueil</span>
+        </a>
+        <nav class="nav-site" aria-label="Principale"><ul>${NAV.map(([k, h, l]) => `<li><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
+        <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace bénévoles</span></a>
+        <button class="btn-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="menu">${ICO.menu} Menu</button>
+      </div>`;
+}
+
+function menuHtml() {
+  if (ESPACE) return '';
+  return `<div class="wrap menu__haut"><p>Menu</p><button class="btn-fermer" type="button" data-action="fermer-menu">${ICO.fermer} Fermer</button></div>
+      <nav class="wrap" aria-label="Rubriques"><ul class="menu__liste">${NAV.map(([k, h, l], i) => `<li style="--i:${i}"><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
+      <div class="wrap menu__bas">
+        <a class="btn btn--contour" href="#/benevoles">${ICO.cadenas} Espace bénévoles</a>
+        <div class="menu__contact">
+          <a class="lien-ico" href="${CONTACT.telHref}">${ICO.tel} ${CONTACT.tel}</a>
+          <a class="lien-ico" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook} Facebook</a>
+          <a class="lien-ico" href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram} Instagram</a>
+        </div>
+      </div>`;
+}
+
+function piedHtml() {
+  const annee = AUJOURDHUI.getFullYear();
+  if (ESPACE) {
+    return `<div class="wrap pied__espace">
+      <div class="pied__marque">
+        <img src="${LOGO}" alt="Logo du Comité des Fêtes de Soulaines-sur-Aubance" width="84" height="84">
+        <p><strong>Comité des Fêtes</strong>Soulaines-sur-Aubance</p>
+      </div>
+      <p class="pied__aide"><span>Besoin d’aide ?</span> <a class="pied__tel" href="${CONTACT.telHref}">${ICO.tel}<span>${CONTACT.tel}</span></a></p>
+      <ul class="pied__liens"><li><a href="#" data-action="doc">Accessibilité</a></li><li><a href="#" data-action="doc">Mentions légales</a></li></ul>
+    </div>
+    <div class="wrap"><p class="pied__bas">© ${annee} ${NOM_SITE}</p></div>`;
+  }
+  return `<div class="wrap pied__grille">
+        <div class="pied__marque">
+          <img src="${LOGO}" alt="Logo du Comité des Fêtes de Soulaines-sur-Aubance" width="84" height="84">
+          <p><strong>Comité des Fêtes</strong>Soulaines-sur-Aubance</p>
+        </div>
+        <div class="pied__col pied__col--contact"><h2 class="pied__titre">Nous joindre</h2><ul class="pied__icones">
+          <li><a class="pied__tel" href="${CONTACT.telHref}">${ICO.tel}<span>${CONTACT.tel}</span></a></li>
+          <li><a href="mailto:${CONTACT.email}">${ICO.email}<span class="pied__libelle">${CONTACT.email}</span></a></li></ul></div>
+        <div class="pied__col pied__col--contact"><h2 class="pied__titre">Nous suivre</h2><ul class="pied__icones">
+          <li><a href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook}<span class="pied__libelle">Facebook</span></a></li>
+          <li><a href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram}<span class="pied__libelle">Instagram</span></a></li></ul>
+          <div class="pied__qr"><div class="qr" role="img" aria-label="QR code vers la page du comité">${QR_SVG}</div></div></div>
+        <div class="pied__col pied__col--site"><h2 class="pied__titre">Le site</h2><ul class="pied__liens">
+          <li><a href="#/benevoles">${ICO.cadenas} Espace bénévoles</a></li>
+          <li><a href="#/accessibilite">Accessibilité</a></li>
+          <li><a href="#/mentions-legales">Mentions légales</a></li></ul></div>
+      </div>
+      <div class="wrap"><p class="pied__bas">© ${annee} ${NOM_SITE}</p></div>`;
+}
+
+/* ---------- Une page : HTML, section du menu, titre ---------- */
+function trouverRoute(chemin) {
+  return ROUTES.find(([re]) => re.test(chemin)) || null;
+}
+
+function pageDe(chemin, params) {
+  const introuvable = () => ({ html: pageIntrouvable(), section: 'accueil', titre: 'Page introuvable', inconnue: true });
+  const r = trouverRoute(chemin);
+  if (!r) return introuvable();
+  const [re, section, titre, fn] = r;
+  const m = chemin.match(re) || [];
+  const arg = m[1] !== undefined ? m[1] : params;
+  let html = fn(arg, params);
+  if (html === null || html === undefined) return introuvable();
+  if (section !== 'benevoles') html += bandeLettre();
+  return { html, section, titre, inconnue: false };
+}
+
+/* ---------- Titre, description et indexation d'une page ---------- */
+const PAGES_PRIVEES = /^(benevoles|reserver|merci)(\/|$)/;
+
+function metaDe(chemin) {
+  const annee = (prochainsEvenements()[0] ? d(prochainsEvenements()[0].date) : AUJOURDHUI).getFullYear();
+  const privee = PAGES_PRIVEES.test(chemin);
+  let m;
+  if ((m = chemin.match(/^evenement\/([\w-]+)$/))) {
+    const e = evt(m[1]);
+    if (e) return { titre: `${e.titre}, ${dateCourte(e.date)} ${d(e.date).getFullYear()}`, description: `${e.resume} ${cap(dateLongue(e.date))}, ${e.heure}, ${e.lieu} à Soulaines-sur-Aubance.`, privee };
+  }
+  if ((m = chemin.match(/^album\/([\w-]+)$/))) {
+    const a = ALBUMS.find(x => x.id === m[1]);
+    if (a) return { titre: `${a.titre}, photos (${dateMois(a.date).toLowerCase()})`, description: `Les photos de « ${a.titre} » (${dateMois(a.date).toLowerCase()}), à Soulaines-sur-Aubance.`, privee };
+  }
+  if ((m = chemin.match(/^reserver\/([\w-]+)$/))) {
+    const e = evt(m[1]) || SOUTIENS[m[1]];
+    if (e) return { titre: `Réserver : ${e.titre}`, description: `Réservation en ligne : ${e.titre}.`, privee: true };
+  }
+  const fixes = {
+    '': { titre: `${NOM_SITE}, fêtes et animations du village`, description: 'Le Comité des Fêtes de Soulaines-sur-Aubance organise les fêtes du village : concours de belote, randonnée, guinguette, balade contée. Agenda, réservations et photos.' },
+    agenda: { titre: `Agenda ${annee}`, description: 'Toutes les fêtes de l’année à Soulaines-sur-Aubance : dates, lieux, tarifs et réservations.' },
+    reservations: { titre: 'Réservations', description: 'Réservez votre place pour les fêtes de Soulaines-sur-Aubance, adhérez au comité ou faites un don : paiement sécurisé avec HelloAsso.' },
+    'retour-en-images': { titre: 'Retour en images', description: 'Les photos des fêtes de Soulaines-sur-Aubance, année après année.' },
+    'partager-mes-photos': { titre: 'Partagez vos photos', description: 'Vous étiez à la fête ? Envoyez vos photos : le bureau les publie après les avoir regardées.' },
+    'le-comite': { titre: 'Le comité', description: 'Le Comité des Fêtes de Soulaines-sur-Aubance : des habitants bénévoles qui font vivre le village. Le bureau, les bénévoles et les documents de l’association.' },
+    'mentions-legales': { titre: 'Mentions légales', description: 'Éditeur, hébergeur et protection de vos informations : mentions légales du site du Comité des Fêtes de Soulaines-sur-Aubance.' },
+    accessibilite: { titre: 'Accessibilité', description: 'L’accessibilité du site du Comité des Fêtes de Soulaines-sur-Aubance : ce qui est prévu et comment signaler une difficulté.' },
+    contact: { titre: 'Nous contacter', description: 'Contactez le Comité des Fêtes de Soulaines-sur-Aubance : téléphone, e-mail, formulaire, devenir bénévole ou partenaire.' },
+    benevoles: { titre: 'Espace bénévoles', description: 'Espace réservé aux bénévoles du Comité des Fêtes : missions et planning des fêtes.' },
+  };
+  const f = fixes[chemin] || (chemin.startsWith('benevoles') ? fixes.benevoles : null);
+  if (f) return { ...f, privee };
+  return { titre: 'Page introuvable', description: 'Cette page n’existe pas ou n’existe plus.', privee: true };
+}
+
+const titreComplet = titre => (titre.includes(NOM_SITE) ? titre : `${titre} – ${NOM_SITE}`);
+
+/* ---------- Données structurées (moteurs de recherche) ---------- */
+function donneesStructurees(chemin) {
+  const base = SITE_URL;
+  const organisation = {
+    '@type': 'Organization', name: NOM_SITE, url: base || undefined, logo: base ? `${base}/logo-comite.webp` : undefined,
+    telephone: CONTACT.telHref.replace('tel:', ''), email: CONTACT.email,
+    address: { '@type': 'PostalAddress', streetAddress: CONTACT.adresse, postalCode: CONTACT.ville.slice(0, 5), addressLocality: CONTACT.ville.slice(6), addressCountry: 'FR' },
+    sameAs: [CONTACT.facebook, CONTACT.instagram],
+  };
+  let m;
+  if (chemin === '') return { '@context': 'https://schema.org', ...organisation };
+  if ((m = chemin.match(/^evenement\/([\w-]+)$/))) {
+    const e = evt(m[1]);
+    if (!e) return null;
+    const prix = e.gratuit ? '0' : (e.prix.match(/\d+(?:[.,]\d+)?/) || ['0'])[0].replace(',', '.');
+    return {
+      '@context': 'https://schema.org', '@type': 'Event', name: e.titre, description: e.resume,
+      startDate: `${e.date}T${e.debut}`, endDate: `${e.date}T${e.fin === '23:59' ? '23:59' : e.fin}`,
+      eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      location: { '@type': 'Place', name: e.lieu, address: { '@type': 'PostalAddress', addressLocality: 'Soulaines-sur-Aubance', postalCode: '49610', addressCountry: 'FR' } },
+      organizer: { '@type': 'Organization', name: NOM_SITE, url: base || undefined },
+      image: base ? [`${base}/og.png`] : undefined,
+      offers: { '@type': 'Offer', price: prix, priceCurrency: 'EUR', url: base ? `${base}/reserver/${e.id}` : undefined, availability: statutDe(e) === 'ouvert' ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder' },
+    };
+  }
+  return null;
+}

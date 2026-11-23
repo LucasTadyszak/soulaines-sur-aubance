@@ -32,18 +32,20 @@ les animations, et le contraste renforcé de l'appareil est lui aussi pris en co
 
 ## Sources
 
+Les maquettes et le site en ligne partagent le même code, à la racine du dépôt :
+
 - `src/styles.css` : jetons de couleur, typographie, composants (date façon calendrier, bouton de
   réservation, cartes, listes groupées, contrôles segmentés…).
-- `src/data.js` : contenus de démonstration (fêtes, albums, membres, étapes d'organisation, modèles,
-  missions déjà faites).
+- `content/*.json` : contenus (fêtes, albums, contact, membres, étapes d'organisation, modèles).
 - `src/illus.js` : dessins des fêtes et icônes (SVG).
-- `src/pages.js`, `src/app.js` : pages et interactions.
+- `src/pages.js`, `src/shell.js`, `src/espace.js`, `src/app.js` : pages, navigation, espace bénévoles
+  et interactions.
 - `src/fonts` : Inter (licence SIL OFL, fichier de licence inclus).
 
 ## Régénérer
 
 ```bash
-python3 maquettes/build.py      # assemble prototype.html et prototype-benevoles.html
+npm run maquettes               # assemble prototype.html et prototype-benevoles.html
 node maquettes/captures.js      # captures des planches (Playwright + Chromium)
 node maquettes/pdf.js           # planches.pdf
 ```

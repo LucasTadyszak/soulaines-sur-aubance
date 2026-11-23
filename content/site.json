@@ -1,0 +1,67 @@
+{
+  "contact": {
+    "tel": "02 41 00 00 00",
+    "telHref": "tel:+33241000000",
+    "telNom": "Martine, présidente",
+    "email": "contact@exemple.fr",
+    "adresse": "Mairie de Soulaines-sur-Aubance",
+    "ville": "49610 Soulaines-sur-Aubance",
+    "facebook": "https://www.facebook.com/",
+    "instagram": "https://www.instagram.com/",
+    "telNote": "Martine, en soirée"
+  },
+  "assemblee": {
+    "date": "2027-02-05",
+    "heure": "20 h 30",
+    "lieu": "salle des fêtes, ouverte à tous"
+  },
+  "documents": [
+    {
+      "titre": "Statuts",
+      "detail": "PDF, 180 Ko",
+      "url": null
+    },
+    {
+      "titre": "Compte rendu de l’AG 2026",
+      "detail": "PDF, 320 Ko",
+      "url": null
+    },
+    {
+      "titre": "Bilan financier 2026",
+      "detail": "PDF, 140 Ko",
+      "url": null
+    }
+  ],
+  "partenaires": [
+    "Mairie de Soulaines",
+    "Boulangerie",
+    "Ferme du coin",
+    "Supérette",
+    "Cave",
+    "Votre logo ici"
+  ],
+  "soutiens": {
+    "adhesion": {
+      "id": "adhesion",
+      "titre": "Carte d’adhérent 2027",
+      "texte": "Pour un foyer, toute l’année.",
+      "prix": "10 €",
+      "prixDetail": "par foyer",
+      "cta": "J’adhère",
+      "illu": "village",
+      "gratuit": false,
+      "helloasso": null
+    },
+    "don": {
+      "id": "don",
+      "titre": "Faire un don",
+      "texte": "Le montant de votre choix.",
+      "prix": "Libre",
+      "prixDetail": "au choix",
+      "cta": "Je fais un don",
+      "illu": "coeur",
+      "gratuit": false,
+      "helloasso": null
+    }
+  }
+}

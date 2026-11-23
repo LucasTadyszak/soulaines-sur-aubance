@@ -112,6 +112,7 @@ b, strong { font-weight: 600; }
 .manif-carte[aria-current="page"]:focus-visible { outline-color: var(--nuit); }
 
 main { overflow-x: clip; }
+[hidden] { display: none !important; }
 .sr-only {
   position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -1024,6 +1025,38 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
   .bloc { padding-block: 4mm; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ---------- Site : gestion du bureau, pages légales, chargement ---------- */
+.piege { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.statut--passee, .vedette__sur .statut--passee { background: var(--creme); color: var(--lien-gris); }
+.chargement { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 40vh; color: var(--gris); font-weight: 500; }
+.chargement__rond { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--creme); border-top-color: var(--vert); animation: tourne .8s linear infinite; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+
+.texte-long { display: grid; gap: 14px; font-size: 1.0625rem; line-height: 1.6; }
+.texte-long h2 { margin-top: 18px; font-size: 1.375rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.texte-long h2:first-child { margin-top: 0; }
+.texte-long ul { display: grid; gap: 10px; padding-left: 1.2em; list-style: disc; }
+.texte-long a { font-weight: 600; }
+
+.titre-bloc--petit { font-size: 1.375rem; letter-spacing: -.02em; }
+.boite { display: grid; overflow: hidden; background: var(--carte); border: 1px solid var(--bord-carte); border-radius: var(--r); box-shadow: var(--carte-ombre); }
+.boite__entree { display: grid; gap: 12px; padding: 16px 18px; }
+.boite__entree + .boite__entree { border-top: 1px solid var(--trait-doux); }
+.boite__entree--ligne { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 16px; }
+.boite__entree--ligne:has(.initiale) { grid-template-columns: auto minmax(0, 1fr) auto; }
+.boite__corps { display: grid; gap: 4px; min-width: 0; }
+.boite__titre { font-weight: 600; overflow-wrap: anywhere; }
+.boite__texte { white-space: pre-wrap; overflow-wrap: anywhere; }
+.boite__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.boite__photos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.boite__photos a { display: block; border-radius: var(--r-s); }
+.boite__photos img { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: var(--r-s); background: var(--creme); }
+@media (min-width: 720px) {
+  .boite__entree:not(.boite__entree--ligne) { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px 24px; }
+  .boite__entree:not(.boite__entree--ligne) .boite__actions { flex-direction: column; align-items: flex-end; }
+}
+.form-membre { margin-top: 24px; max-width: 520px; }
 
 /* ---------- Utilitaires ---------- */
 .espace-haut { margin-top: 26px; }

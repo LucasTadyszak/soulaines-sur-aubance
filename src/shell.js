@@ -78,7 +78,7 @@ function enteteHtml() {
           <span class="sr-only">, accueil</span>
         </a>
         <nav class="nav-site" aria-label="Principale"><ul>${NAV.map(([k, h, l]) => `<li><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
-        <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace bénévoles</span></a>
+        <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace collaboratif</span></a>
         <button class="btn-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="menu">${ICO.menu} Menu</button>
       </div>`;
 }
@@ -88,7 +88,7 @@ function menuHtml() {
   return `<div class="wrap menu__haut"><p>Menu</p><button class="btn-fermer" type="button" data-action="fermer-menu">${ICO.fermer} Fermer</button></div>
       <nav class="wrap" aria-label="Rubriques"><ul class="menu__liste">${NAV.map(([k, h, l], i) => `<li style="--i:${i}"><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
       <div class="wrap menu__bas">
-        <a class="btn btn--contour" href="#/benevoles">${ICO.cadenas} Espace bénévoles</a>
+        <a class="btn btn--contour" href="#/benevoles">${ICO.cadenas} Espace collaboratif</a>
         <div class="menu__contact">
           <a class="lien-ico" href="${CONTACT.telHref}">${ICO.tel} ${CONTACT.tel}</a>
           <a class="lien-ico" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook} Facebook</a>

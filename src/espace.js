@@ -109,8 +109,13 @@ async function connecter(f) {
     bouton.disabled = true;
     const r = await appelApi('POST', '/api/espace/connexion', { code });
     bouton.disabled = false;
-    if (r.statut === 0) { $('#code-err').textContent = 'Pas de connexion : réessayez dans un instant.'; marquer(i, $('#code-err'), true); i.focus(); return; }
-    if (!r.ok) { $('#code-err').textContent = `Ce code ne fonctionne pas. Demandez-le à ${CONTACT.telNom}, au ${CONTACT.tel}.`; marquer(i, $('#code-err'), true); i.focus(); return; }
+    if (!r.ok) {
+      $('#code-err').textContent = r.statut === 0 ? 'Pas de connexion : réessayez dans un instant.'
+        : r.erreur === 'configuration' ? `L’espace bénévoles n’est pas encore ouvert. Pour tout renseignement : ${CONTACT.tel}.`
+        : r.statut === 429 ? 'Trop d’essais : patientez quelques minutes, puis réessayez.'
+        : `Ce code ne fonctionne pas. Demandez-le à ${CONTACT.telNom}, au ${CONTACT.tel}.`;
+      marquer(i, $('#code-err'), true); i.focus(); return;
+    }
     role = r.donnees.role;
     MEMBRES.splice(0, MEMBRES.length, ...proteger(r.donnees.membres));
   } else {
@@ -208,6 +213,7 @@ const MESSAGES_ERREUR = {
   occupe: 'Le site est très sollicité : réessayez dans un instant.',
   plein: 'La boîte du site est pleine : prévenez le bureau.',
   reseau: 'Pas de connexion : réessayez dans un instant.',
+  configuration: 'L’espace bénévoles n’est pas encore ouvert.',
 };
 
 async function operer(nom, args) {

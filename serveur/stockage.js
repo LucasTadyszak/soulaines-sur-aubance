@@ -96,9 +96,25 @@ export function stockageBlob(token) {
   };
 }
 
+/* ---------- Préfixe : plusieurs environnements (site publié, essais) peuvent partager un stockage sans se mélanger ---------- */
+export function avecPrefixe(stockage, prefixe) {
+  if (!prefixe) return stockage;
+  const p = nom => `${prefixe}${nom}`;
+  return {
+    lire: nom => stockage.lire(p(nom)),
+    ecrire: (nom, valeur, options) => stockage.ecrire(p(nom), valeur, options),
+    lireOctets: nom => stockage.lireOctets(p(nom)),
+    ecrireOctets: (nom, octets, type) => stockage.ecrireOctets(p(nom), octets, type),
+    supprimer: noms => stockage.supprimer([].concat(noms).map(p)),
+  };
+}
+
 /* ---------- Choix selon l'environnement ---------- */
 export function stockageDeEnv(env = process.env) {
-  if (env.BLOB_READ_WRITE_TOKEN) return stockageBlob(env.BLOB_READ_WRITE_TOKEN);
+  // PREFIXE_DONNEES (par exemple « essais ») : les aperçus de la branche de travail écrivent à part
+  const prefixe = String(env.PREFIXE_DONNEES || '').replace(/[^\w-]/g, '');
+  const nom = prefixe ? `${prefixe}/` : '';
+  if (env.BLOB_READ_WRITE_TOKEN) return avecPrefixe(stockageBlob(env.BLOB_READ_WRITE_TOKEN), nom);
   if (env.VERCEL) throw new NonConfigure();   // en ligne, jamais de repli sur un dossier : il serait perdu à chaque démarrage
-  return stockageFichiers(env.DONNEES_LOCALES || path.resolve(process.cwd(), '.local-data'));
+  return avecPrefixe(stockageFichiers(env.DONNEES_LOCALES || path.resolve(process.cwd(), '.local-data')), nom);
 }

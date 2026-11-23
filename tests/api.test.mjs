@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { creerApp } from '../serveur/app.js';
-import { stockageFichiers } from '../serveur/stockage.js';
+import { stockageFichiers, avecPrefixe, stockageDeEnv } from '../serveur/stockage.js';
 
 const ENV = { SESSION_SECRET: 'x'.repeat(40), CODE_BENEVOLE: 'ABCD-2345', CODE_BUREAU: 'WXYZ-6789-KLMN', PAUSE_ECHEC_MS: '0' };
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(400, 7), Buffer.from([0xff, 0xd9])]);
@@ -302,4 +302,21 @@ test('sans secret de session : l’espace est fermé (503), les formulaires rest
   const api = nouveau({ SESSION_SECRET: '' });
   assert.equal((await api.appel('POST', 'espace/connexion', { corps: { code: 'ABCD-2345' } })).statut, 503);
   assert.equal((await api.appel('POST', 'lettre', { corps: { email: 'a@b.fr' } })).statut, 200);
+});
+
+test('préfixe : deux environnements partagent un stockage sans se mélanger', async () => {
+  const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'cdf-'));
+  const brut = stockageFichiers(dossier);
+  const publie = creerApp({ stockage: avecPrefixe(brut, ''), env: ENV });
+  const essais = creerApp({ stockage: avecPrefixe(brut, 'essais/'), env: ENV });
+  const post = (app, corps) => app(new Request('http://localhost/api/lettre', { method: 'POST', headers: { host: 'localhost', 'content-type': 'application/json', 'x-forwarded-for': '1.1.1.1' }, body: JSON.stringify(corps) }));
+  assert.equal((await post(essais, { email: 'test@exemple.fr' })).status, 200);
+  assert.deepEqual((await brut.lire('espace/boite.json')), null, 'rien n’est écrit côté publication');
+  assert.equal((await brut.lire('essais/espace/boite.json')).valeur.abonnes.length, 1);
+  assert.equal((await post(publie, { email: 'vrai@exemple.fr' })).status, 200);
+  assert.equal((await brut.lire('espace/boite.json')).valeur.abonnes[0].email, 'vrai@exemple.fr');
+  // le préfixe vient de la variable d'environnement, nettoyée
+  const s = stockageDeEnv({ DONNEES_LOCALES: dossier, PREFIXE_DONNEES: '../essais/' });
+  await s.ecrire('x.json', { ok: 1 });
+  assert.ok(fs.existsSync(path.join(dossier, 'essais', 'x.json')), 'préfixe nettoyé : pas de sortie du dossier');
 });

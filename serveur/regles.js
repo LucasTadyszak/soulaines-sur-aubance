@@ -26,6 +26,16 @@ export function texte(v, min, max) {
   const t = v.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim();
   return t.length >= min && t.length <= max ? t : null;
 }
+// Lien HelloAsso : une page https du site helloasso.com, rien d'autre (jamais un lien vers un autre site)
+export function lienHelloAsso(v) {
+  if (v === null || v === undefined || v === '') return { valeur: null };
+  if (typeof v !== 'string' || v.length > 300) return { erreur: true };
+  try {
+    const u = new URL(v.trim());
+    if (u.protocol !== 'https:' || !/^(www\.)?helloasso\.com$/.test(u.hostname) || u.username || u.password) return { erreur: true };
+    return { valeur: u.href };
+  } catch (e) { return { erreur: true }; }
+}
 const NOM = /^[\p{L}\p{M}][\p{L}\p{M}'’ .-]{0,29}$/u;
 
 /* ---------- État de départ (à la première utilisation) ---------- */
@@ -160,7 +170,7 @@ export const OPERATIONS = {
     return { donnees: {}, journal: { action: 'etape.supprimer', cible: cibleEtape(s, eid) } };
   },
 
-  manifestation(etat, { fete, nom, date, lieu, modele, etapes, brouillon }, qui, aujourdhui, ctx = {}) {
+  manifestation(etat, { fete, nom, date, lieu, helloasso, modele, etapes, brouillon }, qui, aujourdhui, ctx = {}) {
     if (!MODELES.includes(modele) || !Array.isArray(etapes) || etapes.length > 60) return { erreur: 'invalide' };
     let eid;
     let nouvelle = null;
@@ -172,10 +182,12 @@ export const OPERATIONS = {
       titre = e.titre;
     } else {
       const n = texte(nom, 1, 80);
-      const l = lieu === undefined || lieu === '' ? 'Salle des fêtes' : texte(lieu, 1, 80);
-      if (!n || !l || !dateValide(date)) return { erreur: 'invalide' };
+      const l = lieu === undefined || lieu === '' ? 'Salle des fêtes' : texte(lieu, 1, 160);
+      const ha = lienHelloAsso(helloasso);
+      if (!n || !l || ha.erreur || !dateValide(date)) return { erreur: 'invalide' };
       eid = `fete-${Date.now().toString(36)}${aleatoire(3)}`;
       nouvelle = { id: eid, titre: n, date, lieu: l, illu: ILLU_MODELE[modele] || 'village' };
+      if (ha.valeur) nouvelle.helloasso = ha.valeur;
       titre = n;
     }
     const liste = [];

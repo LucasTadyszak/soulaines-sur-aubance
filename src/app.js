@@ -538,7 +538,7 @@ document.addEventListener('click', ev => {
     }
     case 'ajouter-ligne': {
       const ed = $('#editeur');
-      ed.insertAdjacentHTML('beforeend', typo(ligneEtape(ed.children.length + 100, '', '', null, 'tous', 2)));
+      ed.insertAdjacentHTML('beforeend', typo(ligneEtape(ed.children.length + 100, '', '', 'tous', 2, $('#nm-date').value)));
       $('input', ed.lastElementChild).focus();
       break;
     }
@@ -629,6 +629,10 @@ document.addEventListener('change', ev => {
     const date = $('#nm-date').value;
     $('#editeur').innerHTML = typo(lignesEtapes(modele, date));
     if (t.name === 'modele' && $('#nm-nom')) $('#nm-nom').value = MODELES[modele].nom === 'Partir de zéro' ? '' : MODELES[modele].nom;
+  } else if (t.closest && t.closest('.le-date')) {
+    // Une étape change de date : son repère « J-64 » suit, et les étapes se remettent dans l'ordre
+    majRepereJours();
+    trierEtapes();
   }
   if (t.name === 'fe-acces' && EDITION) { EDITION.acces = t.value; $('.fe-inscription').hidden = t.value === 'info'; majInscrits(); }
   if (t.id === 'ev-gratuit') { $('#ev-prix-champ').hidden = t.checked; }

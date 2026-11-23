@@ -231,14 +231,14 @@ const OPERATIONS_LOCALES = {
     ORGA[eid].splice(k, 1);
     return {};
   },
-  manifestation({ fete: fid, nom, date, lieu, modele, etapes, brouillon }) {
+  manifestation({ fete: fid, nom, date, lieu, helloasso, modele, etapes, brouillon }) {
     const eid = fid || `fete-${Date.now().toString(36)}`;
     const liste = etapes.map((x, k) => {
       const s = { id: `${eid}-${k + 1}`, titre: x.titre, date: x.date || null, acces: x.acces };
       if (x.acces !== 'info') { s.places = x.places; s.inscrits = []; }
       return s;
     });
-    if (!fid) PERSO.push({ id: eid, titre: nom, date, lieu, illu: ILLU_MODELE[modele] || 'village' });
+    if (!fid) PERSO.push({ id: eid, titre: nom, date, lieu, ...(helloasso ? { helloasso } : {}), illu: ILLU_MODELE[modele] || 'village' });
     ORGA[eid] = liste;
     if (brouillon) BROUILLONS[eid] = true; else delete BROUILLONS[eid];
     return { eid };
@@ -360,7 +360,7 @@ async function supprimerEtape() {
 /* ---------- Bureau : créer une manifestation ou préparer le planning d'une fête ---------- */
 async function creerManifestation(f, brouillon) {
   const fid = $('#nm-fete') ? $('#nm-fete').value : null;
-  let nom, date, lieu;
+  let nom, date, lieu, helloasso;
   if (fid) {
     const e = evt(fid);
     ({ titre: nom, date, lieu } = e);
@@ -368,15 +368,23 @@ async function creerManifestation(f, brouillon) {
     nom = $('#nm-nom').value.trim();
     date = $('#nm-date').value;
     lieu = $('#nm-lieu').value.trim() || 'Salle des fêtes';
-    const kos = [marquer($('#nm-nom'), $('#nm-nom-err'), !nom), marquer($('#nm-date'), $('#nm-date-err'), !date)];
-    if (kos.includes(true)) { $$('[aria-invalid="true"]', f)[0].focus(); return; }
+    helloasso = $('#nm-helloasso').value.trim();
+    const kos = [marquer($('#nm-nom'), $('#nm-nom-err'), !nom), marquer($('#nm-date'), $('#nm-date-err'), !date),
+      marquer($('#nm-helloasso'), $('#nm-helloasso-err'), !!helloasso && !/^https:\/\/(www\.)?helloasso\.com\//.test(helloasso))];
+    if (kos.includes(true)) {
+      const x = $$('[aria-invalid="true"]', f)[0];
+      (x.type === 'hidden' ? x.nextElementSibling : x).focus();
+      return;
+    }
   }
   const modele = $('input[name=modele]:checked', f).value;
   const etapes = $$('.ligne-etape', f).map(l => {
     const acces = $('.le-qui select', l).value;
     return { titre: $('.le-nom input', l).value.trim(), date: $('.le-date input', l).value || null, acces, places: Math.max(1, Math.min(30, Number($('.le-places input', l).value) || 1)) };
   }).filter(x => x.titre);
-  const r = await operer('manifestation', { fete: fid, nom, date, lieu, modele, etapes, brouillon });
+  // Toujours dans l'ordre du calendrier (tri stable : les étapes sans date restent à la fin)
+  etapes.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+  const r = await operer('manifestation', { fete: fid, nom, date, lieu, helloasso, modele, etapes, brouillon });
   if (!r.ok) return;
   FILTRE_ORGA = 'tout';
   aller(`#/benevoles/manifestation/${r.donnees.eid}`);

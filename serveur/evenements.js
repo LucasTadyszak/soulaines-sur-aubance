@@ -5,7 +5,8 @@
    ne sert que de point de départ, tant que le bureau n'a rien modifié.
    ===================================================================== */
 import evenementsDepart from '../content/evenements.json' with { type: 'json' };
-import { texte as texteBrut } from './regles.js';
+import { texte as texteBrut, lienHelloAsso } from './regles.js';
+export { lienHelloAsso };
 
 // Les fiches sont insérées telles quelles dans les pages : plus de guillemets droits (ni de chevrons, déjà retirés)
 const texte = (v, min, max) => { const x = texteBrut(v, min, max); return x === null ? null : x.replace(/"/g, '”').replace(/'/g, '’'); };
@@ -25,17 +26,6 @@ export const documentInitial = () => ({ v: 1, modifie: false, liste: copie(evene
 
 // « 14:30 » → « 14 h 30 », « 09:00 » → « 9 h »
 export const heureLisible = h => { const [a, b] = h.split(':'); return `${Number(a)} h${b === '00' ? '' : ` ${b}`}`; };
-
-// Lien HelloAsso : une page https du site helloasso.com, rien d'autre (jamais un lien vers un autre site)
-export function lienHelloAsso(v) {
-  if (v === null || v === undefined || v === '') return { valeur: null };
-  if (typeof v !== 'string' || v.length > 300) return { erreur: true };
-  try {
-    const u = new URL(v.trim());
-    if (u.protocol !== 'https:' || !/^(www\.)?helloasso\.com$/.test(u.hostname) || u.username || u.password) return { erreur: true };
-    return { valeur: u.href };
-  } catch (e) { return { erreur: true }; }
-}
 
 // Titre coupé en deux ou trois lignes courtes pour l'affiche (décoratif)
 function afficheDe(titre) {

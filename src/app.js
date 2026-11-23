@@ -584,6 +584,7 @@ document.addEventListener('click', ev => {
     case 'compte-fonction': ouvrirFonction(id, el.dataset.fonction); break;
     case 'compte-mdp': ouvrirMdpMembre(id); break;
     case 'compte-retirer': ouvrirRetrait(id); break;
+    case 'as-retour': assistantAller(el.closest('form'), Number(el.closest('form').dataset.etape) - 1); break;
     case 'evenement-supprimer': confirmerSuppressionEvenement(id); break;
     case 'journal-mois': changerMoisJournal(el.dataset.mois); break;
     case 'traiter': traiterBoite(el.dataset.type, id, el.dataset.traite === 'oui'); break;

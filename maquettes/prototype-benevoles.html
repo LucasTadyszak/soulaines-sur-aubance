@@ -4492,6 +4492,134 @@ input[type=hidden][aria-invalid=true] + .datepick {
     animation: none;
   }
 }
+.assistant {
+  gap: 24px;
+}
+.assistant__tete {
+  display: grid;
+  gap: 10px;
+}
+.assistant__compteur {
+  font-weight: 600;
+  color: var(--gris);
+  font-size: .9375rem;
+}
+.assistant__barre {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--doux);
+  overflow: hidden;
+}
+.assistant__barre span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--vert);
+  transition: width .25s ease;
+}
+.assistant__etape {
+  display: grid;
+  gap: 18px;
+}
+.assistant__etape[hidden] {
+  display: none;
+}
+.assistant__etape > h2:focus {
+  outline: none;
+}
+.assistant__questions {
+  display: grid;
+  gap: 18px;
+}
+.assistant__nav {
+  padding-top: 4px;
+}
+.assistant__nav .btn[hidden] {
+  display: none;
+}
+.as-genres {
+  display: grid;
+  gap: 10px;
+}
+@media (min-width: 640px) {
+  .as-genres {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.as-genre {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 12px 16px;
+  border-radius: var(--r-s);
+  background: var(--doux);
+  cursor: pointer;
+}
+.as-genre:hover {
+  background: var(--creme);
+}
+.as-genre:has(input:checked) {
+  background: var(--menthe);
+  box-shadow: inset 0 0 0 2px var(--vert);
+}
+.as-genre:has(input:focus-visible) {
+  outline: 3px solid var(--vert);
+  outline-offset: 2px;
+}
+.as-genre input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.as-genre__txt {
+  display: grid;
+  gap: 2px;
+}
+.as-genre__txt b {
+  font-weight: 600;
+  color: var(--nuit);
+}
+.as-genre__txt span {
+  font-size: .9375rem;
+  color: var(--gris);
+}
+.as-alerte {
+  color: var(--beige-texte, #8A5A00);
+  font-weight: 600;
+}
+.as-recap {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 4px 16px;
+  border-radius: var(--r-s);
+  background: var(--doux);
+}
+.as-recap > div {
+  display: grid;
+  gap: 2px;
+  padding: 12px 0;
+}
+.as-recap > div + div {
+  border-top: 1px solid var(--trait-doux);
+}
+@media (min-width: 560px) {
+  .as-recap > div {
+    grid-template-columns: 9rem 1fr;
+    gap: 16px;
+  }
+}
+.as-recap dt {
+  font-weight: 600;
+  color: var(--gris);
+}
+.as-recap dd {
+  margin: 0;
+  color: var(--nuit);
+  font-weight: 500;
+}
 </style>
 </head>
 <body>
@@ -5386,7 +5514,7 @@ function bandeCoulisses(actif = "") {
   const m = moiConnecte();
   const titre = ESPACE ? "" : `<p class="coulisses-bande__titre">${ICO.cadenas} Espace b\xE9n\xE9voles</p>`;
   const qui = m ? `<p class="coulisses-bande__moi"><span class="initiale initiale--petite" aria-hidden="true">${m.prenom[0]}</span><span>${m.prenom}, ${estBureau(m) ? m.fonction.toLowerCase() : "b\xE9n\xE9vole"}</span> <button class="lien-ico" type="button" data-action="deconnexion">${API_ACTIVE && estBureau(m) ? "Se d\xE9connecter" : "Ce n\u2019est pas moi"}</button></p>` : "";
-  const onglets = m ? `<nav class="onglets-espace" aria-label="Espace b\xE9n\xE9voles"><ul>${ONGLETS.filter((o) => (!o[5] || estBureau(m)) && (!o[6] || API_ACTIVE) && (!o[7] || SESSION && SESSION.president)).map(([k, h, l, c, ic]) => `<li><a href="${h}"${k === actif ? ' aria-current="page"' : ""}><span class="onglets-espace__pic">${ICO[ic]}</span><span>${API_ACTIVE ? c : l}${k === "equipe" && EQUIPE && EQUIPE.president && EQUIPE.demandes.length ? ` <b class="pastille-n" aria-label="${pluriel(EQUIPE.demandes.length, "demande")} en attente">${EQUIPE.demandes.length}</b>` : ""}</span></a></li>`).join("")}</ul></nav>` : "";
+  const onglets = m ? `<nav class="onglets-espace" aria-label="Espace b\xE9n\xE9voles"><ul>${ONGLETS.filter((o) => (!o[5] || estBureau(m)) && (!o[6] || API_ACTIVE) && (!o[7] || SESSION && SESSION.president)).map(([k, h, l, c, ic]) => `<li><a href="${k === "nouvelle" && API_ACTIVE ? "#/benevoles/evenements/nouveau" : h}"${k === actif ? ' aria-current="page"' : ""}><span class="onglets-espace__pic">${ICO[ic]}</span><span>${API_ACTIVE ? c : l}${k === "equipe" && EQUIPE && EQUIPE.president && EQUIPE.demandes.length ? ` <b class="pastille-n" aria-label="${pluriel(EQUIPE.demandes.length, "demande")} en attente">${EQUIPE.demandes.length}</b>` : ""}</span></a></li>`).join("")}</ul></nav>` : "";
   if (!titre && !qui) return "";
   return `<div class="coulisses-bande${onglets ? " coulisses-bande--onglets" : ""}"><div class="wrap">${titre}${qui}${onglets}</div></div>`;
 }
@@ -6031,11 +6159,12 @@ function pageEvenementForm(id) {
   if (!moi) return pageCode();
   if (!estBureau(moi)) return pageReserveBureau();
   const nouveau = id === "nouveau";
+  if (nouveau) return pageAssistantFete();
   const e = nouveau ? { titre: "", categorie: "", type: "", date: dateParDefaut(), debut: "14:00", fin: "18:00", lieu: "Salle des f\xEAtes", gratuit: false, prix: "", prixDetail: "", tarifs: [], resume: "", pourQui: "Tout public", acces: "Plain-pied", deroule: [], benevoles: "", helloasso: null, statut: "ouvert", ouverture: "", illu: "village" } : evt(id);
   if (!e) return null;
   const bientot = e.statut === "bientot";
   const champ = (cle, libelle, opts = {}) => champTexte(`ev-${cle}`, libelle, e[cle], { erreur: opts.erreur || "\xC0 remplir.", ...opts });
-  return `${bandeCoulisses("evenements")}
+  return `${bandeCoulisses(nouveau ? "nouvelle" : "evenements")}
   ${entete({ titre: nouveau ? "Nouvelle f\xEAte" : "Modifier la f\xEAte", chapo: nouveau ? "Elle appara\xEEt sur le site d\xE8s l\u2019enregistrement." : e.titre, retour: ["#/benevoles/evenements", "\xC9v\xE9nements"] })}
   <section class="bloc bloc--serre"><div class="wrap">
     <form class="formulaire" data-form="evenement" data-id="${nouveau ? "" : e.id}" novalidate>
@@ -6727,6 +6856,597 @@ document.addEventListener("click", (ev) => {
 document.addEventListener("focusout", (ev) => {
   if (ev.target.id === "nm-lieu") setTimeout(fermerLieu, 150);
 });
+const ETAPES_FETE = ["Quel genre de f\xEAte ?", "L\u2019essentiel", "Les pr\xE9cisions", "Tarif et r\xE9servation", "Programme et b\xE9n\xE9voles", "Dernier coup d\u2019\u0153il"];
+const minutesDe = (h) => {
+  const [a, b] = String(h || "0:0").split(":").map(Number);
+  return (a || 0) * 60 + (b || 0);
+};
+const heureDe = (m) => {
+  const x = Math.max(0, Math.min(1439, Math.round(m)));
+  return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+};
+const heureTexte = (m) => {
+  const x = Math.max(0, Math.min(1439, Math.round(m)));
+  return `${Math.floor(x / 60)} h${x % 60 ? ` ${String(x % 60).padStart(2, "0")}` : ""}`;
+};
+const enListe = (l, mot = "et") => l.length < 2 ? l[0] || "" : `${l.slice(0, -1).join(", ")} ${mot} ${l[l.length - 1]}`;
+const majuscule = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const unePhrase = (l) => {
+  const t = enListe(l.filter(Boolean));
+  return t ? `${majuscule(t)}.` : "";
+};
+function deroulePropose(c, lignes) {
+  const base = { d: c.debut, m: Math.round((c.debut + c.fin) / 2 / 15) * 15, f: c.fin };
+  const vus = /* @__PURE__ */ new Set();
+  return lignes.filter(Boolean).map(([ref, dec, texte]) => [base[ref] + dec, texte]).filter(([t]) => t >= 0 && t <= c.fin).sort((a, b) => a[0] - b[0]).filter(([t]) => !vus.has(t) && vus.add(t)).map(([t, texte]) => [heureTexte(t), texte]);
+}
+const tarifsPropose = (c, ligne, extras = []) => [c.gratuit ? "Gratuit" : `${c.prix || "\u2026 \u20AC"} ${ligne}`.trim(), ...extras.filter(Boolean)];
+const nombres = (s) => [...new Set((String(s).match(/\d+(?:[.,]\d+)?/g) || []).map((x) => Number(x.replace(",", "."))).filter((x) => x > 0 && x < 200))].sort((a, b) => a - b).slice(0, 4);
+const mots = ["", "un", "deux", "trois", "quatre"];
+const CATEGORIES_FETE = [
+  {
+    cle: "cartes",
+    nom: "Concours de cartes",
+    ex: "Belote, coinche, tarot\u2026",
+    illu: "cartes",
+    couleur: "terre",
+    debut: "14:00",
+    duree: 300,
+    lieu: "Salle des f\xEAtes",
+    gratuit: false,
+    prix: "10 \u20AC",
+    titre: "Concours de belote",
+    intro: "Le jeu, le format et les lots : de quoi \xE9crire l\u2019affiche et le programme.",
+    questions: [
+      { id: "jeu", t: "choix", l: "\xC0 quel jeu joue-t-on ?", o: [["belote", "Belote"], ["coinche", "Coinche"], ["tarot", "Tarot"], ["cartes", "Autre jeu de cartes"]], d: "belote" },
+      { id: "format", t: "choix", l: "Comment joue-t-on ?", o: [["equipes", "En \xE9quipes de deux"], ["solo", "Chacun pour soi"]], d: "equipes" },
+      { id: "parties", t: "nombre", l: "Nombre de parties", d: 4, min: 1, max: 12 },
+      { id: "lots", t: "oui", l: "Des lots pour tous les participants", d: true },
+      { id: "buvette", t: "oui", l: "Buvette tenue par les b\xE9n\xE9voles", d: true }
+    ],
+    compose(r, c) {
+      const eq = r.format === "equipes";
+      const jeu = r.jeu === "cartes" ? "cartes" : { belote: "belote", coinche: "coinche", tarot: "tarot" }[r.jeu];
+      return {
+        type: `Concours de ${jeu} ${eq ? "en \xE9quipes de deux" : "en individuel"}`,
+        prixDetail: eq ? "par \xE9quipe" : "par joueur",
+        tarifs: tarifsPropose(c, eq ? "par \xE9quipe de deux joueurs" : "par joueur", [r.lots && `Des lots pour ${eq ? "toutes les \xE9quipes" : "tous les joueurs"}`]),
+        deroule: deroulePropose(c, [["d", -30, `Accueil et inscription des ${eq ? "\xE9quipes" : "joueurs"}`], ["d", 0, "D\xE9but des parties"], r.buvette && ["m", 0, "Pause go\xFBter \xE0 la buvette"], r.lots && ["f", -30, "Remise des lots"]]),
+        pourQui: "Tout public, d\xE9butants bienvenus",
+        acces: "Plain-pied, parking \xE0 proximit\xE9",
+        benevoles: r.buvette ? "Il manque des bras \xE0 la buvette." : "",
+        resume: unePhrase([`${r.parties} parties`, r.lots && `des lots pour ${eq ? "toutes les \xE9quipes" : "tous les joueurs"}`, r.buvette && "la buvette des b\xE9n\xE9voles"])
+      };
+    }
+  },
+  {
+    cle: "petanque",
+    nom: "Concours de p\xE9tanque",
+    ex: "Doublettes, triplettes, m\xEAl\xE9e\u2026",
+    illu: "boules",
+    couleur: "creme",
+    debut: "14:00",
+    duree: 300,
+    lieu: "Terrain de boules du bourg",
+    gratuit: true,
+    prix: "5 \u20AC",
+    titre: "Concours de p\xE9tanque",
+    intro: "Le format du concours et ce qui est pr\xE9vu autour.",
+    questions: [
+      { id: "format", t: "choix", l: "Quel format ?", o: [["doublettes", "Doublettes"], ["triplettes", "Triplettes"], ["tete", "T\xEAte-\xE0-t\xEAte"], ["melee", "M\xEAl\xE9e (\xE9quipes tir\xE9es au sort)"]], d: "doublettes" },
+      { id: "inscription", t: "oui", l: "Inscription conseill\xE9e", d: true },
+      { id: "lots", t: "oui", l: "Des lots ou une remise de prix", d: true },
+      { id: "buvette", t: "oui", l: "Buvette sur place", d: true }
+    ],
+    compose(r, c) {
+      const fmt = { doublettes: ["en doublettes", "par doublette"], triplettes: ["en triplettes", "par triplette"], tete: ["en t\xEAte-\xE0-t\xEAte", "par joueur"], melee: ["en m\xEAl\xE9e", "par joueur"] }[r.format];
+      return {
+        type: `Concours de p\xE9tanque ${fmt[0]}`,
+        prixDetail: c.gratuit ? r.inscription ? "inscription conseill\xE9e" : "" : fmt[1],
+        tarifs: tarifsPropose(c, fmt[1], [r.format === "doublettes" || r.format === "triplettes" ? "\xC9quipes form\xE9es entre amis ou tir\xE9es au sort" : r.format === "melee" ? "\xC9quipes tir\xE9es au sort sur place" : "", r.inscription && "Inscription conseill\xE9e"]),
+        deroule: deroulePropose(c, [["d", -30, "Accueil et inscriptions"], ["d", 0, "D\xE9but des parties"], r.buvette && ["m", 0, "Pause \xE0 la buvette"], ["f", -30, r.lots ? "Finale et remise des lots" : "Finale"]]),
+        pourQui: "Tout public, licenci\xE9s ou non",
+        acces: "Terrain de plein air, acc\xE8s libre",
+        benevoles: r.buvette ? "Il manque du monde \xE0 la buvette." : "",
+        resume: unePhrase([`Concours ${fmt[0]}`, r.lots && "des lots \xE0 gagner", r.buvette && "la buvette sur place"])
+      };
+    }
+  },
+  {
+    cle: "rando",
+    nom: "Randonn\xE9e",
+    ex: "Parcours balis\xE9s \xE0 pied",
+    illu: "rando",
+    couleur: "vert",
+    debut: "09:00",
+    duree: 240,
+    lieu: "D\xE9part de la salle des f\xEAtes",
+    gratuit: true,
+    prix: "5 \u20AC",
+    titre: "La Petite Vadrouille",
+    intro: "Les parcours et les \xE0-c\xF4t\xE9s, pour que chacun choisisse le sien.",
+    questions: [
+      { id: "parcours", t: "texte", l: "Longueur des parcours, en km", a: "S\xE9parez-les par une virgule : \xAB 5, 12 \xBB.", d: "5, 12", e: "Indiquez au moins une distance (5, 12)." },
+      { id: "ravitaillement", t: "oui", l: "Ravitaillement en cours de route", d: true },
+      { id: "poussettes", t: "oui", l: "Le plus court parcours convient aux poussettes", d: true },
+      { id: "verre", t: "oui", l: "Verre de l\u2019amiti\xE9 \xE0 l\u2019arriv\xE9e", d: true }
+    ],
+    compose(r, c) {
+      const km = nombres(r.parcours);
+      const n = km.length;
+      const txt = (x) => String(x).replace(".", ",");
+      const liste = n ? enListe(km.map(txt), "ou") : "";
+      const dep = [["d", 0, n > 1 ? `D\xE9part du ${txt(km[n - 1])} km` : "D\xE9part de la randonn\xE9e"], ...km.slice(0, -1).reverse().map((x, i2) => ["d", 45 * (i2 + 1), `D\xE9part du ${txt(x)} km`])];
+      return {
+        type: !n ? "Randonn\xE9e" : n === 1 ? `Randonn\xE9e de ${liste} km` : `Randonn\xE9e, ${mots[n]} parcours de ${liste} km`,
+        prixDetail: c.gratuit ? r.ravitaillement ? "ravitaillement offert" : "" : "par personne",
+        tarifs: tarifsPropose(c, "par personne", [r.ravitaillement && "Ravitaillement de produits locaux en cours de parcours"]),
+        deroule: deroulePropose(c, [["d", -30, "Accueil, caf\xE9 et remise des plans"], ...dep, r.verre && ["f", -30, "Verre de l\u2019amiti\xE9 \xE0 l\u2019arriv\xE9e"]]),
+        pourQui: `Tous niveaux${r.poussettes && n ? `, poussettes sur le ${txt(km[0])} km` : ""}`,
+        acces: `Bonnes chaussures${n && km[n - 1] >= 10 ? ` pour le ${txt(km[n - 1])} km` : ""}`,
+        benevoles: r.ravitaillement ? "Il manque du monde au ravitaillement." : "Il manque des baliseurs et des accompagnateurs.",
+        resume: unePhrase([n ? `Parcours balis\xE9s de ${liste} km` : "Une randonn\xE9e balis\xE9e", r.ravitaillement && "ravitaillement local en route", r.verre && "verre de l\u2019amiti\xE9 \xE0 l\u2019arriv\xE9e"])
+      };
+    }
+  },
+  {
+    cle: "repas",
+    nom: "Repas et bal populaire",
+    ex: "Repas dansant, soir\xE9e, banquet",
+    illu: "lampions",
+    couleur: "vert",
+    debut: "19:00",
+    duree: 270,
+    lieu: "Salle des f\xEAtes",
+    gratuit: false,
+    prix: "18 \u20AC",
+    titre: "Soir\xE9e guinguette",
+    intro: "Le menu, l\u2019animation et la fa\xE7on de r\xE9server.",
+    questions: [
+      { id: "menu", t: "long", l: "Au menu", a: "Une ligne par plat, ou une phrase.", f: true, d: "", ph: "Jambon \xE0 l\u2019os, gratin dauphinois, fromage, dessert maison" },
+      { id: "bal", t: "oui", l: "Bal populaire apr\xE8s le repas", d: true },
+      { id: "anim", t: "texte", l: "Animation (orchestre, DJ, chanteur\u2026)", f: true, d: "", ph: "L\u2019orchestre Les Joyeux Comp\xE8res" },
+      { id: "reservation", t: "oui", l: "R\xE9servation obligatoire (places limit\xE9es)", d: true },
+      { id: "prixEnfant", t: "texte", l: "Tarif enfant", f: true, d: "", ph: "9 \u20AC", etape: 4, max: 20 },
+      { id: "emporter", t: "oui", l: "Repas \xE0 emporter possible", d: false, etape: 4 }
+    ],
+    compose(r, c) {
+      const menu = String(r.menu || "").split("\n").map((x) => x.trim()).filter(Boolean);
+      return {
+        type: `Repas${r.bal ? " et bal populaire" : ""}${r.anim ? ` avec ${r.anim}` : ""}`.slice(0, 100),
+        prixDetail: c.gratuit ? "" : "le repas, boissons en plus",
+        tarifs: c.gratuit ? ["Gratuit"] : [`Adulte : ${c.prix || "\u2026 \u20AC"}`, r.prixEnfant && `Enfant : ${r.prixEnfant}`, r.emporter && "Repas \xE0 emporter possible", r.reservation && "R\xE9servation obligatoire, places limit\xE9es", menu.length ? `Au menu : ${menu.join(", ")}` : ""].filter(Boolean),
+        deroule: deroulePropose(c, [["d", 0, "Accueil et ap\xE9ritif"], ["d", 60, "Service du repas"], r.bal && ["d", 180, r.anim ? `Bal avec ${r.anim}` : "Bal populaire"]]),
+        pourQui: "Tout public, en famille",
+        acces: r.reservation ? "Plain-pied, r\xE9servation obligatoire" : "Plain-pied, parking \xE0 proximit\xE9",
+        benevoles: "Il manque des bras pour le service et la plonge.",
+        resume: `Un repas convivial${r.bal ? " suivi d\u2019un bal populaire" : ""}${r.anim ? ` anim\xE9 par ${r.anim}` : ""}.`.slice(0, 300)
+      };
+    }
+  },
+  {
+    cle: "concert",
+    nom: "Concerts et animations",
+    ex: "Concert, spectacle, soir\xE9e musicale",
+    illu: "guitare",
+    couleur: "terre",
+    debut: "20:30",
+    duree: 150,
+    lieu: "Salle des f\xEAtes",
+    gratuit: true,
+    prix: "8 \u20AC",
+    titre: "Soir\xE9e musicale",
+    intro: "Qui joue, o\xF9, et ce qu\u2019on peut manger ou boire.",
+    questions: [
+      { id: "artistes", t: "texte", l: "Qui joue ?", f: true, d: "", ph: "Nom du groupe ou de l\u2019artiste" },
+      { id: "style", t: "choix", l: "Quel genre de musique ?", o: [["", "Pour tous les go\xFBts"], ["de vari\xE9t\xE9s", "Vari\xE9t\xE9s"], ["rock", "Rock et pop"], ["de chansons fran\xE7aises", "Chanson fran\xE7aise"], ["de jazz", "Jazz"], ["du monde", "Musiques du monde"]], d: "" },
+      { id: "lieu", t: "choix", l: "O\xF9 se passe-t-il ?", o: [["salle", "En salle"], ["dehors", "En plein air (repli en salle s\u2019il pleut)"]], d: "salle" },
+      { id: "restauration", t: "oui", l: "Buvette et petite restauration", d: true }
+    ],
+    compose(r, c) {
+      return {
+        type: `Concert${r.style ? ` ${r.style}` : ""}${r.artistes ? ` avec ${r.artistes}` : ""}`.slice(0, 100),
+        prixDetail: c.gratuit ? "entr\xE9e libre" : "l\u2019entr\xE9e",
+        tarifs: [c.gratuit ? "Entr\xE9e libre" : `${c.prix || "\u2026 \u20AC"} l\u2019entr\xE9e`, r.restauration && "Buvette et petite restauration sur place"].filter(Boolean),
+        deroule: deroulePropose(c, [["d", -30, "Ouverture des portes"], ["d", 0, r.artistes ? `Concert : ${r.artistes}` : "D\xE9but du concert"], r.restauration && ["m", 0, "Entracte \xE0 la buvette"]]),
+        pourQui: "Tout public",
+        acces: r.lieu === "dehors" ? "En plein air, repli en salle en cas de pluie" : "Plain-pied, parking \xE0 proximit\xE9",
+        benevoles: r.restauration ? "Il manque des bras \xE0 la buvette." : "",
+        resume: `${r.artistes ? `Une soir\xE9e avec ${r.artistes}` : "Une soir\xE9e musicale"}${r.restauration ? ", buvette et petite restauration sur place" : ""}.`.slice(0, 300)
+      };
+    }
+  },
+  {
+    cle: "conte",
+    nom: "Balade cont\xE9e",
+    ex: "Contes en chemin, en famille",
+    illu: "livre",
+    couleur: "creme",
+    debut: "15:00",
+    duree: 120,
+    lieu: "Rendez-vous devant la mairie",
+    gratuit: true,
+    prix: "5 \u20AC",
+    titre: "Balade cont\xE9e",
+    intro: "Le conteur, le parcours et \xE0 qui s\u2019adresse la balade.",
+    questions: [
+      { id: "conteur", t: "texte", l: "Qui raconte ?", f: true, d: "", ph: "Nom du conteur ou de la conteuse" },
+      { id: "distance", t: "nombre", l: "Longueur de la balade, en km", d: 3, min: 1, max: 20 },
+      { id: "age", t: "choix", l: "\xC0 partir de quel \xE2ge ?", o: [["tous", "Tout public"], ["5", "D\xE8s 5 ans"], ["8", "D\xE8s 8 ans"]], d: "tous" },
+      { id: "lampe", t: "oui", l: "\xC0 la nuit tomb\xE9e : pr\xE9voir une lampe de poche", d: false },
+      { id: "gouter", t: "oui", l: "Go\xFBter ou verre offert \xE0 l\u2019arriv\xE9e", d: true }
+    ],
+    compose(r, c) {
+      return {
+        type: `Balade cont\xE9e${r.conteur ? ` avec ${r.conteur}` : ""}`.slice(0, 100),
+        prixDetail: c.gratuit ? r.gouter ? "go\xFBter offert" : "" : "par personne",
+        tarifs: tarifsPropose(c, "par personne", [r.gouter && "Go\xFBter offert \xE0 l\u2019arriv\xE9e"]),
+        deroule: deroulePropose(c, [["d", -15, "Rendez-vous au point de d\xE9part"], ["d", 0, "D\xE9part de la balade"], r.gouter && ["f", -30, "Go\xFBter offert \xE0 l\u2019arriv\xE9e"]]),
+        pourQui: r.age === "tous" ? "Tout public, en famille" : `En famille, d\xE8s ${r.age} ans`,
+        acces: `Chemins de campagne (${r.distance} km), chaussures de marche${r.lampe ? " et lampe de poche" : ""}`.slice(0, 120),
+        benevoles: "",
+        resume: `Une balade de ${r.distance} km, ponctu\xE9e de contes${r.conteur ? ` par ${r.conteur}` : ""}${r.gouter ? " et suivie d\u2019un go\xFBter" : ""}.`.slice(0, 300)
+      };
+    }
+  },
+  {
+    cle: "loto",
+    nom: "Loto",
+    ex: "Quine, lots \xE0 gagner",
+    illu: "village",
+    couleur: "terre",
+    debut: "14:00",
+    duree: 270,
+    lieu: "Salle des f\xEAtes",
+    gratuit: false,
+    prix: "4 \u20AC",
+    titre: "Grand loto du comit\xE9",
+    intro: "Les parties, les lots et la buvette.",
+    questions: [
+      { id: "parties", t: "nombre", l: "Nombre de parties", d: 18, min: 1, max: 40 },
+      { id: "lots", t: "texte", l: "Les gros lots", f: true, d: "", ph: "Bon d\u2019achat, panier garni, \xE9lectrom\xE9nager\u2026" },
+      { id: "enfants", t: "oui", l: "Une partie pour les enfants", d: false },
+      { id: "buvette", t: "oui", l: "Buvette et p\xE2tisseries", d: true }
+    ],
+    compose(r, c) {
+      return {
+        type: `Loto, ${r.parties} parties`,
+        prixDetail: c.gratuit ? "" : "le carton",
+        tarifs: tarifsPropose(c, "le carton", [r.lots && `\xC0 gagner : ${r.lots}`, r.enfants && "Une partie r\xE9serv\xE9e aux enfants"]),
+        deroule: deroulePropose(c, [["d", -60, "Ouverture des portes"], ["d", 0, "Premi\xE8re partie"], r.buvette && ["m", 0, "Entracte \xE0 la buvette"], ["f", 0, "Derni\xE8re partie"]]),
+        pourQui: "Tout public, en famille",
+        acces: "Plain-pied, parking \xE0 proximit\xE9",
+        benevoles: r.buvette ? "Il manque des bras \xE0 la buvette et \xE0 la v\xE9rification des cartons." : "Il manque des bras pour tenir les tables.",
+        resume: unePhrase([`${r.parties} parties`, r.lots && `des lots \xE0 gagner : ${r.lots}`, r.enfants && "une partie pour les enfants", r.buvette && "buvette et p\xE2tisseries"]).slice(0, 300)
+      };
+    }
+  },
+  {
+    cle: "videgrenier",
+    nom: "Vide-greniers",
+    ex: "Brocante, march\xE9, bourse",
+    illu: "village",
+    couleur: "vert",
+    debut: "08:00",
+    duree: 600,
+    lieu: "Place du bourg",
+    gratuit: true,
+    prix: "2 \u20AC",
+    titre: "Vide-greniers du village",
+    intro: "Les exposants et les visiteurs n\u2019ont pas les m\xEAmes tarifs : pr\xE9cisez ceux des exposants.",
+    questions: [
+      { id: "emplacement", t: "texte", l: "Prix de l\u2019emplacement exposant", d: "3 \u20AC le m\xE8tre", max: 40, e: "Indiquez le prix de l\u2019emplacement (3 \u20AC le m\xE8tre)." },
+      { id: "inscriptionExposants", t: "oui", l: "Inscription obligatoire pour les exposants", d: true },
+      { id: "installation", t: "heure", l: "Installation des exposants d\xE8s", d: "06:30" },
+      { id: "buvette", t: "oui", l: "Buvette et restauration rapide", d: true }
+    ],
+    compose(r, c) {
+      return {
+        type: "Vide-greniers, entr\xE9e libre pour les visiteurs",
+        prixDetail: c.gratuit ? "entr\xE9e libre" : "",
+        tarifs: [c.gratuit ? "Entr\xE9e gratuite pour les visiteurs" : `Visiteurs : ${c.prix || "\u2026 \u20AC"}`, `Emplacement exposant : ${r.emplacement}`, r.inscriptionExposants && "Inscription obligatoire pour les exposants"].filter(Boolean),
+        deroule: deroulePropose(c, [r.installation && ["d", minutesDe(r.installation) - c.debut, "Installation des exposants"], ["d", 0, "Ouverture au public"], r.buvette && ["m", 0, "Restauration rapide sur place"], ["f", 0, "Fin de la journ\xE9e"]]),
+        pourQui: "Visiteurs et exposants, tout public",
+        acces: `En plein air, parking \xE0 proximit\xE9${r.installation ? `, installation d\xE8s ${heureTexte(minutesDe(r.installation))}` : ""}`.slice(0, 120),
+        benevoles: "Il manque des bras \xE0 l\u2019accueil des exposants.",
+        resume: `Chinez \xE0 votre rythme${c.gratuit ? ", entr\xE9e libre pour les visiteurs" : ""}${r.buvette ? ", buvette et restauration rapide sur place" : ""}.`
+      };
+    }
+  },
+  {
+    cle: "autre",
+    nom: "Autre f\xEAte",
+    ex: "Autre chose : \xE0 vous de la d\xE9crire",
+    illu: "village",
+    couleur: "creme",
+    debut: "14:00",
+    duree: 240,
+    lieu: "Salle des f\xEAtes",
+    gratuit: true,
+    prix: "5 \u20AC",
+    titre: "",
+    intro: "Dites-nous simplement de quoi il s\u2019agit.",
+    questions: [
+      { id: "categorie", t: "texte", l: "Quel genre de f\xEAte ?", d: "", ph: "Soir\xE9e cr\xEApes, bourse aux jouets\u2026", max: 40, e: "Indiquez le genre de f\xEAte (Soir\xE9e cr\xEApes\u2026)." },
+      { id: "description", t: "texte", l: "En une ligne, de quoi s\u2019agit-il ?", d: "", ph: "Cr\xEApes sucr\xE9es et sal\xE9es, cidre \xE0 volont\xE9", max: 100, e: "D\xE9crivez la f\xEAte en une ligne." },
+      { id: "public", t: "texte", l: "Pour qui ?", f: true, d: "Tout public", max: 100 },
+      { id: "buvette", t: "oui", l: "Buvette sur place", d: false }
+    ],
+    compose(r, c) {
+      return {
+        categorie: r.categorie,
+        type: r.description,
+        prixDetail: "",
+        tarifs: tarifsPropose(c, ""),
+        deroule: [],
+        pourQui: r.public || "Tout public",
+        acces: "Plain-pied, parking \xE0 proximit\xE9",
+        benevoles: r.buvette ? "Il manque des bras \xE0 la buvette." : "",
+        resume: `${r.description}${r.description && !/[.!?]$/.test(r.description) ? "." : ""}${r.buvette ? " Buvette sur place." : ""}`.trim().slice(0, 300)
+      };
+    }
+  }
+];
+const CHAMPS_PROPOSES = ["categorie", "type", "resume", "prixDetail", "tarifs", "deroule", "pourQui", "acces", "benevoles"];
+const CHAMPS_HABITUELS = ["debut", "fin", "lieu", "prix"];
+const categorieFete = (f) => CATEGORIES_FETE.find((c) => c.cle === f.dataset.categorie) || null;
+function htmlQuestion(q) {
+  const id = `q-${q.id}`;
+  const aide = q.a ? `<p class="aide" id="${id}-aide">${q.a}</p>` : "";
+  const err = `<p class="erreur" id="${id}-err" hidden>${q.e || "\xC0 remplir."}</p>`;
+  const fac = q.f ? ' <span class="facultatif">(facultatif)</span>' : "";
+  const dec = `${q.a ? `${id}-aide ` : ""}${id}-err`;
+  if (q.t === "oui") return `<label class="case"><input type="checkbox" id="${id}"${q.d ? " checked" : ""}> <span>${q.l}</span></label>`;
+  if (q.t === "choix") return `<fieldset class="groupe"><legend class="legende">${q.l}</legend><div class="choix choix--2">${q.o.map(([k, l]) => `<label><input type="radio" name="${id}" value="${val(k)}"${q.d === k ? " checked" : ""}> ${l}</label>`).join("")}</div></fieldset>`;
+  if (q.t === "long") return `<div class="champ"><label for="${id}">${q.l}${fac}</label><textarea id="${id}" rows="3" maxlength="300"${q.ph ? ` placeholder="${val(q.ph)}"` : ""} aria-describedby="${dec}">${val(q.d)}</textarea>${aide}${err}</div>`;
+  const type = q.t === "nombre" ? "number" : q.t === "heure" ? "time" : "text";
+  const bornes = q.t === "nombre" ? ` min="${q.min}" max="${q.max}" inputmode="numeric"` : ` maxlength="${q.max || 80}"`;
+  return `<div class="champ"><label for="${id}">${q.l}${fac}</label><input id="${id}" type="${type}" value="${val(q.d)}"${bornes}${q.ph ? ` placeholder="${val(q.ph)}"` : ""}${q.f ? "" : " required"} autocomplete="off" aria-describedby="${dec}">${aide}${err}</div>`;
+}
+function lireReponses(f, cat) {
+  const r = {};
+  for (const q of cat.questions) {
+    const el = $(q.t === "choix" ? `input[name="q-${q.id}"]:checked` : `#q-${q.id}`, f);
+    r[q.id] = !el ? q.d : q.t === "oui" ? el.checked : q.t === "nombre" ? Number(el.value) || q.d : el.value.trim();
+  }
+  return r;
+}
+function lireContexte(f) {
+  const debut = minutesDe($("#ev-debut", f).value);
+  const fin = minutesDe($("#ev-fin", f).value);
+  return { debut, fin: fin > debut ? fin : Math.min(1439, debut + 60), gratuit: $("#ev-gratuit", f).checked, prix: $("#ev-prix", f).value.trim(), titre: $("#ev-titre", f).value.trim(), lieu: $("#ev-lieu", f).value.trim() };
+}
+function recalculerFiche(f) {
+  const cat = categorieFete(f);
+  if (!cat) return;
+  const sortie = cat.compose(lireReponses(f, cat), lireContexte(f));
+  for (const k of CHAMPS_PROPOSES) {
+    const el = $(`#ev-${k}`, f);
+    const v = sortie[k];
+    if (!el || v === void 0 || el.dataset.touche === "1") continue;
+    const t = Array.isArray(v) ? (k === "deroule" ? v.map(([h, x]) => `${h} | ${x}`) : v).join("\n") : String(v);
+    el.value = el.maxLength > 0 ? t.slice(0, el.maxLength) : t;
+  }
+}
+function pageAssistantFete() {
+  const cartes = CATEGORIES_FETE.map((c) => `<label class="as-genre"><input type="radio" name="as-genre" value="${c.cle}"><span class="icone-tuile as-genre__illu" aria-hidden="true">${illu(c.illu)}</span><span class="as-genre__txt"><b>${c.nom}</b><span>${c.ex}</span></span></label>`).join("");
+  const champ = (cle, libelle, valeur, opts = {}) => champTexte(`ev-${cle}`, libelle, valeur, { erreur: "\xC0 remplir.", ...opts });
+  const grandChamp = (cle, libelle, aide, { lignes = 3, erreur = "\xC0 remplir.", max = 0, facultatif = false } = {}) => `<div class="champ"><label for="ev-${cle}">${libelle}${facultatif ? ' <span class="facultatif">(facultatif)</span>' : ""}</label><textarea id="ev-${cle}" rows="${lignes}"${max ? ` maxlength="${max}"` : ""} aria-describedby="ev-${cle}-err"></textarea>${aide ? `<p class="aide">${aide}</p>` : ""}<p class="erreur" id="ev-${cle}-err" hidden>${erreur}</p></div>`;
+  return `${bandeCoulisses("nouvelle")}
+  ${entete({ titre: "Nouvelle f\xEAte", chapo: "En quelques \xE9tapes : elle appara\xEEt sur le site d\xE8s l\u2019enregistrement.", retour: ["#/benevoles/evenements", "\xC9v\xE9nements"] })}
+  <section class="bloc bloc--serre"><div class="wrap--etroit">
+    <form class="formulaire assistant" data-form="evenement" data-id="" data-etapes="${ETAPES_FETE.length}" data-etape="1" novalidate>
+      <div class="assistant__tete">
+        <p class="assistant__compteur" id="as-compteur" aria-live="polite">\xC9tape 1 sur ${ETAPES_FETE.length} \xB7 ${ETAPES_FETE[0]}</p>
+        <div class="assistant__barre" aria-hidden="true"><span id="as-barre" style="width:${100 / ETAPES_FETE.length}%"></span></div>
+      </div>
+
+      <section class="assistant__etape" data-etape="1" aria-labelledby="as-t1">
+        <h2 class="h-moyen" id="as-t1" tabindex="-1">${ETAPES_FETE[0]}</h2>
+        <p class="aide">Selon votre choix, nous posons les questions qui comptent pour ce genre de f\xEAte.</p>
+        <fieldset class="groupe"><legend class="sr-only">Genre de f\xEAte</legend><div class="as-genres">${cartes}</div></fieldset>
+        <p class="erreur" id="as-genre-err" hidden>Choisissez un genre de f\xEAte pour continuer.</p>
+      </section>
+
+      <section class="assistant__etape" data-etape="2" aria-labelledby="as-t2" hidden>
+        <h2 class="h-moyen" id="as-t2" tabindex="-1">${ETAPES_FETE[1]}</h2>
+        <input type="hidden" id="ev-categorie" value=""><input type="hidden" id="ev-illu" value="village">
+        <div class="grille-champs">
+          ${champ("titre", "Nom de la f\xEAte", "", { max: 80, erreur: "Donnez un nom \xE0 la f\xEAte." })}
+          <div class="champ"><label for="ev-date">Date</label><input id="ev-date" type="date" value="${dateParDefaut()}" required aria-describedby="as-date-alerte ev-date-err"><p class="aide as-alerte" id="as-date-alerte" hidden></p><p class="erreur" id="ev-date-err" hidden>Choisissez une date \xE0 venir.</p></div>
+          ${champ("debut", "D\xE9but", "14:00", { type: "time", erreur: "Indiquez l\u2019heure de d\xE9but." })}
+          ${champ("fin", "Fin", "18:00", { type: "time", erreur: "Indiquez l\u2019heure de fin, apr\xE8s le d\xE9but." })}
+        </div>
+        ${champ("lieu", "Lieu", "Salle des f\xEAtes", { max: 80 })}
+      </section>
+
+      <section class="assistant__etape" data-etape="3" aria-labelledby="as-t3" hidden>
+        <h2 class="h-moyen" id="as-t3" tabindex="-1">${ETAPES_FETE[2]}</h2>
+        <p class="aide" id="as-intro"></p>
+        <div class="assistant__questions" id="as-questions"></div>
+      </section>
+
+      <section class="assistant__etape" data-etape="4" aria-labelledby="as-t4" hidden>
+        <h2 class="h-moyen" id="as-t4" tabindex="-1">${ETAPES_FETE[3]}</h2>
+        <label class="case"><input type="checkbox" id="ev-gratuit"> <span id="as-gratuit-txt">Gratuit</span></label>
+        <div class="grille-champs">
+          <div id="ev-prix-champ">${champTexte("ev-prix", "Prix", "", { max: 20, erreur: "Indiquez le prix (10 \u20AC).", facultatif: true })}</div>
+          ${champTexte("ev-prixDetail", "Pr\xE9cision du prix", "", { max: 40, facultatif: true })}
+        </div>
+        <div class="assistant__questions" id="as-questions-tarif"></div>
+        ${grandChamp("tarifs", "D\xE9tail des tarifs", "Pr\xE9par\xE9 pour vous, une ligne par tarif : modifiez-le si besoin.", { lignes: 3, erreur: "Huit tarifs au plus, de 120 caract\xE8res chacun.", facultatif: true })}
+        <div class="champ"><label for="ev-helloasso">Lien de la billetterie HelloAsso <span class="facultatif">(facultatif)</span></label>
+          <input id="ev-helloasso" type="url" value="" maxlength="300" placeholder="https://www.helloasso.com/associations/\u2026" aria-describedby="ev-helloasso-aide ev-helloasso-err">
+          <p class="aide" id="ev-helloasso-aide">Copiez l\u2019adresse de la page publique de la campagne HelloAsso. Sans lien, on r\xE9serve par t\xE9l\xE9phone.</p>
+          <p class="erreur" id="ev-helloasso-err" hidden>Ce lien doit commencer par https://www.helloasso.com/</p></div>
+        <fieldset class="groupe"><legend class="legende">R\xE9servations</legend>
+          <div class="choix choix--2"><label><input type="radio" name="ev-statut" value="ouvert" checked> Ouvertes d\xE8s maintenant</label><label><input type="radio" name="ev-statut" value="bientot"> Bient\xF4t (s\u2019ouvrent \xE0 une date)</label></div></fieldset>
+        <div id="ev-ouverture-champ" hidden>${champTexte("ev-ouverture", "Date d\u2019ouverture des r\xE9servations", "", { type: "date", erreur: "Choisissez une date d\u2019ouverture, avant la f\xEAte.", facultatif: true })}</div>
+      </section>
+
+      <section class="assistant__etape" data-etape="5" aria-labelledby="as-t5" hidden>
+        <h2 class="h-moyen" id="as-t5" tabindex="-1">${ETAPES_FETE[4]}</h2>
+        <p class="aide">Nous avons pr\xE9par\xE9 une proposition \xE0 partir de vos r\xE9ponses : changez ce que vous voulez.</p>
+        ${grandChamp("deroule", "D\xE9roul\xE9", "Une ligne par moment : \xAB 14 h | D\xE9but des parties \xBB.", { lignes: 5, erreur: "Chaque ligne : une heure, une barre \xAB | \xBB, puis le texte.", facultatif: true })}
+        <div class="grille-champs">
+          ${champ("pourQui", "Pour qui", "", { max: 100 })}
+          ${champ("acces", "Acc\xE8s", "", { max: 120 })}
+        </div>
+        ${champTexte("ev-benevoles", "Appel aux b\xE9n\xE9voles", "", { max: 160, facultatif: true })}
+      </section>
+
+      <section class="assistant__etape" data-etape="6" aria-labelledby="as-t6" hidden>
+        <h2 class="h-moyen" id="as-t6" tabindex="-1">${ETAPES_FETE[5]}</h2>
+        <dl class="as-recap" id="as-recap"></dl>
+        ${champ("type", "En une ligne", "", { max: 100, erreur: "D\xE9crivez la f\xEAte en une ligne." })}
+        <div class="champ"><label for="ev-resume">R\xE9sum\xE9 (affich\xE9 sur l\u2019affiche)</label><textarea id="ev-resume" rows="3" maxlength="300" required aria-describedby="ev-resume-err"></textarea><p class="erreur" id="ev-resume-err" hidden>\xC9crivez un court r\xE9sum\xE9.</p></div>
+        <div class="champ"><label for="as-illu">Illustration</label><select id="as-illu">${ILLUS_FETES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></div>
+      </section>
+
+      <p class="erreur erreur-envoi" id="ev-err" role="alert" hidden></p>
+      <div class="boutons assistant__nav">
+        <button class="btn" type="submit" id="as-suite">Continuer</button>
+        <a class="btn btn--contour" id="as-annuler" href="#/benevoles/evenements">Annuler</a>
+        <button class="btn btn--contour" type="button" id="as-retour" data-action="as-retour" hidden>${ICO.retour} Retour</button>
+      </div>
+    </form>
+  </div></section>`;
+}
+function assistantAller(f, n, { focus = true } = {}) {
+  const total = Number(f.dataset.etapes);
+  f.dataset.etape = n;
+  $$(".assistant__etape", f).forEach((s) => {
+    s.hidden = Number(s.dataset.etape) !== n;
+  });
+  $("#as-compteur", f).textContent = `\xC9tape ${n} sur ${total} \xB7 ${ETAPES_FETE[n - 1]}`;
+  $("#as-barre", f).style.width = `${n / total * 100}%`;
+  $("#as-retour", f).hidden = n === 1;
+  $("#as-annuler", f).hidden = n !== 1;
+  $("#as-suite", f).innerHTML = n === total ? `${ICO.ok} Cr\xE9er la f\xEAte` : "Continuer";
+  if (n === 2) assistantAlerteDate(f);
+  if (n === total) assistantRecap(f);
+  if (focus) {
+    f.scrollIntoView({ block: "start" });
+    $(`#as-t${n}`, f).focus({ preventScroll: true });
+  }
+}
+function assistantRecap(f) {
+  const v = (id) => $(`#ev-${id}`, f).value.trim();
+  const gratuit = $("#ev-gratuit", f).checked;
+  const bientot = $("input[name=ev-statut]:checked", f).value === "bientot";
+  const lignes = [
+    ["Genre", v("categorie")],
+    ["F\xEAte", v("titre")],
+    ["Quand", `${dateLongue(v("date"))}, de ${heureTexte(minutesDe(v("debut")))} \xE0 ${heureTexte(minutesDe(v("fin")))}`],
+    ["O\xF9", v("lieu")],
+    ["Tarif", gratuit ? "Gratuit" : `${v("prix")}${v("prixDetail") ? ` (${v("prixDetail")})` : ""}`],
+    ["R\xE9servation", `${v("helloasso") ? "En ligne (HelloAsso)" : "Par t\xE9l\xE9phone"}${bientot ? `, ouverte le ${dateLongue(v("ouverture"))}` : ""}`],
+    ["Programme", v("deroule") ? `${v("deroule").split("\n").filter(Boolean).length} moments au d\xE9roul\xE9` : "Pas de d\xE9roul\xE9"]
+  ];
+  $("#as-recap", f).innerHTML = lignes.map(([k, t]) => `<div><dt>${k}</dt><dd>${echapper(t)}</dd></div>`).join("");
+  $("#ev-illu", f).value = $("#as-illu", f).value;
+}
+function assistantVerifier(f, n) {
+  if (n === 1) {
+    const ko = !categorieFete(f);
+    $("#as-genre-err", f).hidden = !ko;
+    return !ko;
+  }
+  const ids = { 2: ["titre", "date", "debut", "fin", "lieu"], 4: ["prix", "tarifs", "helloasso", "ouverture"], 5: ["deroule", "pourQui", "acces"], 6: ["type", "resume"] }[n];
+  const kos = ids ? verifierEvenement(f, lireFormEvenement(f), ids) : [];
+  if (n === 3) {
+    const cat = categorieFete(f);
+    for (const q of cat.questions.filter((x) => !x.etape || x.etape === 3)) {
+      const el = $(`#q-${q.id}`, f);
+      if (!el || q.t === "oui" || q.t === "choix") continue;
+      const ko = !q.f && !el.value.trim() || q.t === "nombre" && (Number(el.value) < q.min || Number(el.value) > q.max) || q.id === "parcours" && !nombres(el.value).length;
+      if (marquer(el, $(`#q-${q.id}-err`, f), ko)) kos.push(`q-${q.id}`);
+    }
+  }
+  if (kos.length) {
+    const k = $(`#${kos[0].startsWith("q-") ? kos[0] : `ev-${kos[0]}`}`, f);
+    if (k) k.focus();
+  }
+  return !kos.length;
+}
+function assistantMontrer(f, champ) {
+  const etape2 = champ && champ.closest(".assistant__etape");
+  if (etape2 && etape2.hidden) assistantAller(f, Number(etape2.dataset.etape), { focus: false });
+}
+function assistantSuivant(f) {
+  const n = Number(f.dataset.etape);
+  if (!assistantVerifier(f, n)) return;
+  recalculerFiche(f);
+  assistantAller(f, n + 1);
+}
+function assistantChoisir(f, cle) {
+  const cat = CATEGORIES_FETE.find((c) => c.cle === cle);
+  if (!cat) return;
+  f.dataset.categorie = cat.cle;
+  f.dataset.couleur = cat.couleur;
+  $("#as-genre-err", f).hidden = true;
+  $("#ev-categorie", f).value = cat.cle === "autre" ? "" : cat.nom;
+  $("#ev-illu", f).value = cat.illu;
+  $("#as-illu", f).value = cat.illu;
+  $$("[data-touche]", f).forEach((x) => {
+    delete x.dataset.touche;
+  });
+  const libre = (id) => $(`#ev-${id}`, f).dataset.perso !== "1";
+  if (libre("debut")) $("#ev-debut", f).value = cat.debut;
+  if (libre("fin")) $("#ev-fin", f).value = heureDe(minutesDe(cat.debut) + cat.duree);
+  if (libre("lieu")) $("#ev-lieu", f).value = cat.lieu;
+  if (libre("prix")) $("#ev-prix", f).value = cat.prix;
+  if ($("#ev-gratuit", f).dataset.perso !== "1") {
+    $("#ev-gratuit", f).checked = cat.gratuit;
+    $("#ev-prix-champ", f).hidden = cat.gratuit;
+  }
+  $("#ev-titre", f).placeholder = cat.titre;
+  $("#ev-lieu", f).placeholder = cat.lieu;
+  $("#as-intro", f).textContent = cat.intro;
+  $("#as-questions", f).innerHTML = cat.questions.filter((q) => !q.etape || q.etape === 3).map(htmlQuestion).join("");
+  const tarif = cat.questions.filter((q) => q.etape === 4);
+  $("#as-questions-tarif", f).innerHTML = tarif.map(htmlQuestion).join("");
+  $("#as-gratuit-txt", f).textContent = cat.cle === "videgrenier" ? "Entr\xE9e gratuite pour les visiteurs" : "Gratuit";
+  recalculerFiche(f);
+}
+const dansAssistant = (ev) => ev.target.closest && ev.target.closest("form.assistant");
+document.addEventListener("change", (ev) => {
+  const f = dansAssistant(ev);
+  if (!f) return;
+  const t = ev.target;
+  if (t.name === "as-genre") {
+    assistantChoisir(f, t.value);
+    return;
+  }
+  if (t.id === "as-illu") {
+    $("#ev-illu", f).value = t.value;
+    return;
+  }
+  if (t.id === "ev-gratuit") t.dataset.perso = "1";
+  if (t.id === "ev-date") assistantAlerteDate(f);
+  if (t.id === "ev-debut" && $("#ev-fin", f).dataset.perso !== "1" && categorieFete(f)) $("#ev-fin", f).value = heureDe(minutesDe(t.value) + categorieFete(f).duree);
+  recalculerFiche(f);
+});
+document.addEventListener("input", (ev) => {
+  const f = dansAssistant(ev);
+  if (!f) return;
+  const t = ev.target;
+  const cle = t.id && t.id.startsWith("ev-") ? t.id.slice(3) : "";
+  if (CHAMPS_PROPOSES.includes(cle)) {
+    t.dataset.touche = "1";
+    return;
+  }
+  if (CHAMPS_HABITUELS.includes(cle)) t.dataset.perso = "1";
+  if (t.id === "ev-debut" && $("#ev-fin", f).dataset.perso !== "1" && categorieFete(f)) $("#ev-fin", f).value = heureDe(minutesDe(t.value) + categorieFete(f).duree);
+  recalculerFiche(f);
+});
+function assistantAlerteDate(f) {
+  const date = $("#ev-date", f).value;
+  const memes = date ? EVENEMENTS.filter((e) => e.date === date) : [];
+  const el = $("#as-date-alerte", f);
+  el.hidden = !memes.length;
+  el.textContent = memes.length ? `Attention : ${enListe(memes.map((e) => `\xAB ${e.titre} \xBB`))} ${memes.length > 1 ? "ont" : "a"} d\xE9j\xE0 lieu ce jour-l\xE0.` : "";
+}
 let SESSION = API_ACTIVE ? null : lire("cdf-session");
 let SESSION_LUE = !API_ACTIVE;
 let ETAT_LE = 0;
@@ -7484,25 +8204,41 @@ function lireFormEvenement(f) {
     pourQui: v("pourQui"),
     acces: v("acces"),
     benevoles: v("benevoles"),
+    ...f.dataset.couleur ? { couleur: f.dataset.couleur } : {},
     deroule: lignes("deroule").map((l) => {
       const k = l.indexOf("|");
       return k < 0 ? [l, ""] : [l.slice(0, k).trim(), l.slice(k + 1).trim()];
     })
   };
 }
+function verifierEvenement(f, donnees, ids = null) {
+  const creation = !f.dataset.id;
+  const regles = [
+    ...["titre", "categorie", "type", "lieu", "resume", "pourQui", "acces", "debut"].map((k) => [k, !donnees[k]]),
+    ["date", !donnees.date || creation && donnees.date < isoDe(jourZero())],
+    ["prix", !donnees.gratuit && !donnees.prix],
+    ["fin", !donnees.fin || !!donnees.debut && donnees.fin <= donnees.debut],
+    ["ouverture", donnees.statut === "bientot" && (!donnees.ouverture || donnees.ouverture > donnees.date)],
+    ["helloasso", !!donnees.helloasso && !/^https:\/\/(www\.)?helloasso\.com\//.test(donnees.helloasso)],
+    ["tarifs", donnees.tarifs.length > 8 || donnees.tarifs.some((t) => t.length > 120)],
+    ["deroule", donnees.deroule.some(([h, t]) => !h || !t)]
+  ].filter(([k]) => !ids || ids.includes(k));
+  return regles.filter(([k, ko]) => marquer($(`#ev-${k}`, f), $(`#ev-${k}-err`, f), ko) && ko).map(([k]) => k);
+}
 async function enregistrerEvenement(f) {
+  if (f.dataset.etapes && Number(f.dataset.etape) < Number(f.dataset.etapes)) {
+    assistantSuivant(f);
+    return;
+  }
   const donnees = lireFormEvenement(f);
   const id = f.dataset.id;
-  const requis = ["titre", "categorie", "type", "lieu", "date", "debut", "fin", "resume", "pourQui", "acces"];
-  const kos = requis.map((k) => marquer($(`#ev-${k}`, f), $(`#ev-${k}-err`, f), !donnees[k]));
-  if (!donnees.gratuit) kos.push(marquer($("#ev-prix", f), $("#ev-prix-err", f), !donnees.prix));
-  kos.push(marquer($("#ev-fin", f), $("#ev-fin-err", f), !!donnees.debut && !!donnees.fin && donnees.fin <= donnees.debut));
-  kos.push(marquer($("#ev-ouverture", f), $("#ev-ouverture-err", f), donnees.statut === "bientot" && (!donnees.ouverture || donnees.ouverture > donnees.date)));
-  kos.push(marquer($("#ev-helloasso", f), $("#ev-helloasso-err", f), !!donnees.helloasso && !/^https:\/\/(www\.)?helloasso\.com\//.test(donnees.helloasso)));
-  kos.push(marquer($("#ev-deroule", f), $("#ev-deroule-err", f), donnees.deroule.some(([h, t]) => !h || !t)));
-  if (kos.includes(true)) {
-    const k = $$('[aria-invalid="true"]', f)[0];
-    if (k) k.focus();
+  const kos = verifierEvenement(f, donnees);
+  if (kos.length) {
+    const k = $(`#ev-${kos[0]}`, f);
+    if (k) {
+      assistantMontrer(f, k);
+      k.focus();
+    }
     return;
   }
   const bouton = $("button[type=submit]", f);
@@ -7516,6 +8252,7 @@ async function enregistrerEvenement(f) {
   if (!r.ok) {
     if (r.erreur === "invalide" && r.donnees && r.donnees.champ && $(`#ev-${r.donnees.champ}`, f)) {
       marquer($(`#ev-${r.donnees.champ}`, f), $(`#ev-${r.donnees.champ}-err`, f), true);
+      assistantMontrer(f, $(`#ev-${r.donnees.champ}`, f));
       $(`#ev-${r.donnees.champ}`, f).focus();
       return;
     }
@@ -8298,6 +9035,9 @@ document.addEventListener("click", (ev) => {
       break;
     case "compte-retirer":
       ouvrirRetrait(id);
+      break;
+    case "as-retour":
+      assistantAller(el.closest("form"), Number(el.closest("form").dataset.etape) - 1);
       break;
     case "evenement-supprimer":
       confirmerSuppressionEvenement(id);

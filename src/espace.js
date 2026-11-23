@@ -620,21 +620,36 @@ function lireFormEvenement(f) {
     titre: v('titre'), categorie: v('categorie'), type: v('type'), lieu: v('lieu'), date: v('date'), debut: v('debut'), fin: v('fin'), resume: v('resume'), illu: v('illu'),
     gratuit, prix: gratuit ? undefined : v('prix'), prixDetail: v('prixDetail'), tarifs: lignes('tarifs'), helloasso: v('helloasso') || null,
     statut: $('input[name=ev-statut]:checked', f).value, ouverture: v('ouverture') || null,
-    pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'),
+    pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'), ...(f.dataset.couleur ? { couleur: f.dataset.couleur } : {}),
     deroule: lignes('deroule').map(l => { const k = l.indexOf('|'); return k < 0 ? [l, ''] : [l.slice(0, k).trim(), l.slice(k + 1).trim()]; }),
   };
 }
+// Contrôle les champs de la fête (tous, ou seulement ceux de `ids`) : les marque en erreur et renvoie les identifiants fautifs
+function verifierEvenement(f, donnees, ids = null) {
+  const creation = !f.dataset.id;
+  const regles = [
+    ...['titre', 'categorie', 'type', 'lieu', 'resume', 'pourQui', 'acces', 'debut'].map(k => [k, !donnees[k]]),
+    ['date', !donnees.date || (creation && donnees.date < isoDe(jourZero()))],
+    ['prix', !donnees.gratuit && !donnees.prix],
+    ['fin', !donnees.fin || (!!donnees.debut && donnees.fin <= donnees.debut)],
+    ['ouverture', donnees.statut === 'bientot' && (!donnees.ouverture || donnees.ouverture > donnees.date)],
+    ['helloasso', !!donnees.helloasso && !/^https:\/\/(www\.)?helloasso\.com\//.test(donnees.helloasso)],
+    ['tarifs', donnees.tarifs.length > 8 || donnees.tarifs.some(t => t.length > 120)],
+    ['deroule', donnees.deroule.some(([h, t]) => !h || !t)],
+  ].filter(([k]) => !ids || ids.includes(k));
+  return regles.filter(([k, ko]) => marquer($(`#ev-${k}`, f), $(`#ev-${k}-err`, f), ko) && ko).map(([k]) => k);
+}
 async function enregistrerEvenement(f) {
+  // Création pas à pas : « Continuer » tant qu'on n'est pas à la dernière étape
+  if (f.dataset.etapes && Number(f.dataset.etape) < Number(f.dataset.etapes)) { assistantSuivant(f); return; }
   const donnees = lireFormEvenement(f);
   const id = f.dataset.id;
-  const requis = ['titre', 'categorie', 'type', 'lieu', 'date', 'debut', 'fin', 'resume', 'pourQui', 'acces'];
-  const kos = requis.map(k => marquer($(`#ev-${k}`, f), $(`#ev-${k}-err`, f), !donnees[k]));
-  if (!donnees.gratuit) kos.push(marquer($('#ev-prix', f), $('#ev-prix-err', f), !donnees.prix));
-  kos.push(marquer($('#ev-fin', f), $('#ev-fin-err', f), !!donnees.debut && !!donnees.fin && donnees.fin <= donnees.debut));
-  kos.push(marquer($('#ev-ouverture', f), $('#ev-ouverture-err', f), donnees.statut === 'bientot' && (!donnees.ouverture || donnees.ouverture > donnees.date)));
-  kos.push(marquer($('#ev-helloasso', f), $('#ev-helloasso-err', f), !!donnees.helloasso && !/^https:\/\/(www\.)?helloasso\.com\//.test(donnees.helloasso)));
-  kos.push(marquer($('#ev-deroule', f), $('#ev-deroule-err', f), donnees.deroule.some(([h, t]) => !h || !t)));
-  if (kos.includes(true)) { const k = $$('[aria-invalid="true"]', f)[0]; if (k) k.focus(); return; }
+  const kos = verifierEvenement(f, donnees);
+  if (kos.length) {
+    const k = $(`#ev-${kos[0]}`, f);
+    if (k) { assistantMontrer(f, k); k.focus(); }
+    return;
+  }
   const bouton = $('button[type=submit]', f);
   bouton.disabled = true;
   const r = await appelApi('POST', `/api/espace/evenement/${id ? 'modifier' : 'creer'}`, { id: id || undefined, donnees });
@@ -642,7 +657,7 @@ async function enregistrerEvenement(f) {
   if (r.statut === 401) { sessionExpiree(); return; }
   if (!r.ok) {
     if (r.erreur === 'invalide' && r.donnees && r.donnees.champ && $(`#ev-${r.donnees.champ}`, f)) {
-      marquer($(`#ev-${r.donnees.champ}`, f), $(`#ev-${r.donnees.champ}-err`, f), true); $(`#ev-${r.donnees.champ}`, f).focus(); return;
+      marquer($(`#ev-${r.donnees.champ}`, f), $(`#ev-${r.donnees.champ}-err`, f), true); assistantMontrer(f, $(`#ev-${r.donnees.champ}`, f)); $(`#ev-${r.donnees.champ}`, f).focus(); return;
     }
     messageForm(f, '#ev-err', r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === 'plein' ? 'Il y a déjà trop de fêtes : supprimez les plus anciennes.' : 'L’enregistrement n’a pas abouti : vérifiez les champs.');
     return;

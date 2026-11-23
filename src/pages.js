@@ -1395,6 +1395,7 @@ function pageEvenementForm(id) {
   if (!moi) return pageCode();
   if (!estBureau(moi)) return pageReserveBureau();
   const nouveau = id === 'nouveau';
+  if (nouveau) return pageAssistantFete();
   const e = nouveau ? { titre: '', categorie: '', type: '', date: dateParDefaut(), debut: '14:00', fin: '18:00', lieu: 'Salle des fêtes', gratuit: false, prix: '', prixDetail: '', tarifs: [], resume: '', pourQui: 'Tout public', acces: 'Plain-pied', deroule: [], benevoles: '', helloasso: null, statut: 'ouvert', ouverture: '', illu: 'village' } : evt(id);
   if (!e) return null;
   const bientot = e.statut === 'bientot';

@@ -40,7 +40,7 @@ function fauxBlob() {
   };
 }
 
-const ENV = { SESSION_SECRET: 'x'.repeat(40), CODE_BENEVOLE: 'ABCD-2345', CODE_BUREAU: 'WXYZ-6789-KLMN', PAUSE_ECHEC_MS: '0' };
+const ENV = { SESSION_SECRET: 'x'.repeat(40), CODE_BENEVOLE: 'ABCD-2345', CODE_BUREAU: 'WXYZ-6789-KLMN', PAUSE_ECHEC_MS: '0', LOGS_HTTP: '0' };
 
 test('stockage Blob : lecture, création unique, écriture conditionnelle, octets, suppression', async () => {
   const faux = fauxBlob();

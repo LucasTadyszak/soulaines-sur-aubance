@@ -10,6 +10,7 @@ let SESSION_LUE = !API_ACTIVE;     // site : la session est lue une fois auprès
 let ETAT_LE = 0;                   // site : moment du dernier chargement des données
 let BOITE = null;                  // site : messages, abonnés et photos reçus (bureau)
 let EQUIPE = null;                 // site : équipe du bureau (comptes, demandes, présidence)
+let ACTIVITE = null;               // site : dernières actions du journal, pour l'accueil du bureau
 let JOURNAL = null;                // site : journal d'activité d'un mois (bureau)
 let EVENEMENTS_LUS = !API_ACTIVE;  // site : les fêtes en vigueur ont été relues auprès du back-end
 let CHARGEMENT_EVENEMENTS = null;
@@ -96,6 +97,11 @@ function chargerEvenements() {
   }
   return CHARGEMENT_EVENEMENTS;
 }
+async function chargerActivite() {
+  const r = await appelApi('GET', '/api/espace/journal');
+  if (r.statut === 401) { sessionExpiree(); return; }
+  ACTIVITE = r.ok ? r.donnees.entrees.slice(0, 6) : [];   // en cas d'échec : liste vide, on ne boucle pas
+}
 async function chargerJournal(mois) {
   const r = await appelApi('GET', `/api/espace/journal${mois ? `?mois=${encodeURIComponent(mois)}` : ''}`);
   if (r.statut === 401) { sessionExpiree(); return false; }
@@ -116,6 +122,7 @@ async function preparerEspace(chemin) {
     if (!ETAT_LE) await chargerEtat();
     if (chemin === 'benevoles/gestion' && SESSION && SESSION.role === 'bureau') await chargerBoite();
     if (chemin === 'benevoles/journal' && SESSION && SESSION.role === 'bureau') await chargerJournal();
+    if (/^benevoles(\/bureau)?$/.test(chemin) && SESSION && SESSION.role === 'bureau') await chargerActivite();
   }
 }
 // Les données ont pu changer chez les autres : on les relit en arrière-plan quand elles sont un peu anciennes
@@ -126,7 +133,7 @@ async function rafraichirEspace() {
   if (await chargerEtat() && JSON.stringify([ORGA, PERSO, BROUILLONS]) !== avant) rendre({ garderScroll: true });
 }
 function sessionExpiree(avecMessage = true) {
-  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null; JOURNAL = null;
+  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null; JOURNAL = null; ACTIVITE = null;
   if (avecMessage) toast('Votre session a expiré : connectez-vous de nouveau.');
   aller('#/benevoles', true);
 }
@@ -178,7 +185,7 @@ async function choisirMembre(id) {
 
 async function deconnecter() {
   if (API_ACTIVE) await appelApi('POST', '/api/espace/deconnexion');
-  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null; JOURNAL = null; RETOUR_CONNEXION = null;
+  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null; JOURNAL = null; ACTIVITE = null; RETOUR_CONNEXION = null;
   if (!API_ACTIVE) ecrire('cdf-session', null);
   aller('#/benevoles', true);
 }

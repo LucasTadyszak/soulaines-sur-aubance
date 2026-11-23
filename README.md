@@ -106,6 +106,16 @@ Elles sont gardées dans `espace/evenements.json` ; `content/evenements.json` ne
 Limite : les pages construites à la publication (ce que voient les moteurs de recherche avant l'exécution du
 script) restent celles du fichier de départ jusqu'à la prochaine publication.
 
+### Les logs
+
+- **Journal d'activité** (onglet *Journal*, et « Dernières actions » sur l'accueil du bureau) : ce que font les
+  personnes, y compris les visiteurs (message envoyé, abonnement à la lettre, photos reçues). Jamais d'e-mail ni de
+  mot de passe.
+- **Logs du serveur** (Vercel → projet → *Logs*) : une ligne JSON par appel de l'API
+  (`{"msg":"api","methode","chemin","statut","ms","role","membre","erreur"}`). Ni corps de requête, ni e-mail, ni
+  adresse IP, ni cookie. Chercher `"erreur":"configuration"` pour un stockage ou une variable manquante, `"statut":401`
+  pour les échecs de connexion, `"statut":429` pour les blocages après trop d'essais. `LOGS_HTTP=0` les coupe.
+
 ## Où sont gardées les données
 
 Dans un stockage Vercel Blob **privé**, relié au projet (variable `BLOB_READ_WRITE_TOKEN`) :

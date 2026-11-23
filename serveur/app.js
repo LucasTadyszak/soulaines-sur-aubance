@@ -55,6 +55,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   // CODE_SECOURS : détenu par la personne qui gère l'hébergement ; sert si la présidence a perdu son accès ou si le poste est vacant.
   const codes = { benevole: env.CODE_BENEVOLE || '', bureau: env.CODE_BUREAU || '', secours: env.CODE_SECOURS || '' };
   const journal = creerJournal(stockage, maintenant);
+  const VISITEUR = { id: null, prenom: 'Visiteur', role: 'public' };
+  const journaux = env.LOGS_HTTP !== '0';   // logs du serveur (visibles dans Vercel → Logs) ; « 0 » les coupe (tests)
   const echecsCode = limiteur(8, 10 * 60 * 1000);
   const echecsEmail = limiteur(10, 60 * 60 * 1000);
   const envois = limiteur(25, 10 * 60 * 1000);
@@ -132,8 +134,9 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       if (boite.abonnes.some(a => a.email === email)) return {};
       if (boite.abonnes.length >= LIMITES.abonnes) return { erreur: 'plein' };
       boite.abonnes.push({ id: `a-${aleatoire()}`, email, date: new Date(maintenant()).toISOString() });
-      return {};
+      return { nouveau: true };
     });
+    if (!r.erreur && r.nouveau) await journal.noter({ qui: VISITEUR, action: 'lettre.abonnement' });   // jamais l'adresse e-mail
     return r.erreur ? erreur(r.erreur) : reponse(200, { ok: true });
   }
 
@@ -151,6 +154,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       boite.messages.unshift({ id: `m-${aleatoire()}`, date: new Date(maintenant()).toISOString(), nom, joindre, sujet, message, traite: false });
       return {};
     });
+    if (!r.erreur) await journal.noter({ qui: VISITEUR, action: 'contact.recu', detail: sujet });
     return r.erreur ? erreur(r.erreur) : reponse(200, { ok: true });
   }
 
@@ -180,6 +184,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       if (!l.photos.includes(id) && l.photos.length < LIMITES.photosParLot) l.photos.push(id);
       return {};
     });
+    if (!r.erreur && n === 1) await journal.noter({ qui: VISITEUR, action: 'photos.recues', cible: { type: 'album', id: fete } });
     return r.erreur ? erreur(r.erreur) : reponse(200, { ok: true });
   }
 
@@ -461,7 +466,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   }
 
   /* ===================== Aiguillage ===================== */
-  return async function gerer(request) {
+  async function gerer(request) {
     try {
       const url = new URL(request.url);
       let chemin = url.searchParams.get('path');
@@ -513,5 +518,22 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       console.error('Erreur API :', e && e.stack ? e.stack : e);
       return reponse(500, { erreur: 'serveur' });
     }
+  }
+
+  // Une ligne de log par requête : méthode, chemin, statut, durée, rôle et identifiant de la personne connectée (jamais de corps, de mot de passe, d'e-mail ni d'adresse IP)
+  return async function avecLogs(request) {
+    const debut = Date.now();
+    const reponseFinale = await gerer(request);
+    if (!journaux) return reponseFinale;
+    try {
+      const url = new URL(request.url);
+      const chemin = (url.searchParams.get('path') ?? url.pathname.replace(/^\/api\/?/, '')).replace(/^\/+|\/+$/g, '');
+      const d = verifier(lireCookie(request, NOM_COOKIE), secret, maintenant());
+      let erreurCode;
+      if (reponseFinale.status >= 400) { try { erreurCode = (await reponseFinale.clone().json()).erreur; } catch (e) { /* sans corps */ } }
+      const ligne = { t: new Date().toISOString(), msg: 'api', methode: request.method.toUpperCase(), chemin, statut: reponseFinale.status, ms: Date.now() - debut, ...(d ? { role: d.r, membre: d.m || null } : {}), ...(erreurCode ? { erreur: erreurCode } : {}) };
+      (reponseFinale.status >= 500 ? console.error : reponseFinale.status >= 400 ? console.warn : console.log)(JSON.stringify(ligne));
+    } catch (e) { /* un log ne doit jamais faire échouer la requête */ }
+    return reponseFinale;
   };
 }

@@ -856,6 +856,10 @@ function pageTableau() {
       ${manque.length ? `<ul class="missions">${manque.map(s => mission(s, moi, false)).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Tous les postes sont pourvus.</p>'}
     </section>
   </div></section>
+  ${API_ACTIVE && bureau ? `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-activite"><div class="wrap">
+    <div class="entete-bloc"><h2 class="titre-bloc" id="t-activite">Dernières actions</h2><a class="lien-ico" href="#/benevoles/journal">Tout le journal</a></div>
+    ${ACTIVITE && ACTIVITE.length ? `<ul class="boite boite--liste journal">${ACTIVITE.map(ligneJournal).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucune action pour l’instant.</p>'}
+  </div></section>` : ''}
   <section class="bloc bloc--creme" aria-labelledby="t-manifs"><div class="wrap">
     <div class="entete-bloc"><h2 class="titre-bloc" id="t-manifs">Les manifestations</h2>
       ${bureau ? `<a class="btn" href="#/benevoles/nouvelle">${ICO.plus} Nouvelle manifestation</a>` : ''}</div>
@@ -1444,9 +1448,17 @@ const ACTIONS = {
   'inscription.ajout': 's’est inscrit à', 'inscription.retrait': 's’est désinscrit de',
   'benevole.ajouter': 'a ajouté le bénévole', 'benevole.retirer': 'a retiré le bénévole',
   'boite.traiter': 'a traité', 'lettre.retirer-abonne': 'a retiré un abonné de la lettre',
+  'lettre.abonnement': 's’est abonné à la lettre', 'contact.recu': 'a envoyé un message', 'photos.recues': 'a envoyé des photos',
 };
 const nomMoisJournal = m => { const [a, n] = m.split('-').map(Number); return `${cap(MOIS[n - 1])} ${a}`; };
 const dateHeure = iso => { const x = new Date(iso); return isNaN(x) ? '' : `${jourTxt(x)} ${MOIS_COURT[x.getMonth()]}, ${x.getHours()} h ${String(x.getMinutes()).padStart(2, '0')}`; };
+
+function ligneJournal(x) {
+  const cible = x.cible && x.cible.nom && x.cible.nom !== x.qui.prenom ? ` <b>${echapper(x.cible.nom)}</b>` : '';
+  return `<li class="boite__entree boite__entree--ligne"><div class="boite__corps">
+    <p class="boite__titre"><b>${echapper(x.qui.prenom)}</b>${x.qui.fonction ? ` <span class="badge badge--gris">${echapper(x.qui.fonction)}</span>` : x.qui.role === 'benevole' ? ' <span class="badge badge--gris">Bénévole</span>' : ''} ${ACTIONS[x.action] || echapper(x.action)}${cible}</p>
+    <p class="meta"><time datetime="${echapper(x.t)}">${dateHeure(x.t)}</time>${x.detail ? ` / ${echapper(x.detail)}` : ''}</p></div></li>`;
+}
 
 function pageJournal() {
   if (!API_ACTIVE) return null;
@@ -1460,12 +1472,7 @@ function pageJournal() {
     <p class="meta">Qui a fait quoi, et quand. Le journal ne peut être ni modifié ni effacé depuis le site.</p>
   </div></section>
   <section class="bloc bloc--serre sans-haut" aria-label="Actions du mois"><div class="wrap colonne">
-    ${j.entrees.length ? `<ul class="boite boite--liste journal">${j.entrees.map(x => {
-      const cible = x.cible && x.cible.nom && x.cible.nom !== x.qui.prenom ? ` <b>${echapper(x.cible.nom)}</b>` : '';
-      return `<li class="boite__entree boite__entree--ligne"><div class="boite__corps">
-        <p class="boite__titre"><b>${echapper(x.qui.prenom)}</b>${x.qui.fonction ? ` <span class="badge badge--gris">${echapper(x.qui.fonction)}</span>` : x.qui.role === 'benevole' ? ' <span class="badge badge--gris">Bénévole</span>' : ''} ${ACTIONS[x.action] || echapper(x.action)}${cible}</p>
-        <p class="meta"><time datetime="${echapper(x.t)}">${dateHeure(x.t)}</time>${x.detail ? ` / ${echapper(x.detail)}` : ''}</p></div></li>`;
-    }).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Rien ce mois-ci.</p>'}
+    ${j.entrees.length ? `<ul class="boite boite--liste journal">${j.entrees.map(ligneJournal).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Rien ce mois-ci.</p>'}
     ${j.precedent ? `<p class="espace-haut"><button class="btn btn--contour" type="button" data-action="journal-mois" data-mois="${j.precedent}">${ICO.retour} ${nomMoisJournal(j.precedent)}</button></p>` : ''}
   </div></section>`;
 }

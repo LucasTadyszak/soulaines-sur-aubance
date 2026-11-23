@@ -7,7 +7,7 @@ import path from 'node:path';
 import { creerApp } from '../serveur/app.js';
 import { stockageFichiers, avecPrefixe, stockageDeEnv } from '../serveur/stockage.js';
 
-const ENV = { SESSION_SECRET: 'x'.repeat(40), CODE_BENEVOLE: 'ABCD-2345', CODE_BUREAU: 'WXYZ-6789-KLMN', PAUSE_ECHEC_MS: '0' };
+const ENV = { SESSION_SECRET: 'x'.repeat(40), CODE_BENEVOLE: 'ABCD-2345', CODE_BUREAU: 'WXYZ-6789-KLMN', PAUSE_ECHEC_MS: '0', LOGS_HTTP: '0' };
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(400, 7), Buffer.from([0xff, 0xd9])]);
 
 function nouveau(extra = {}) {
@@ -609,4 +609,27 @@ test('bureau : connexion freinée après plusieurs échecs, pas d’inscription 
   const piege = await api.appel('POST', 'bureau/inscription', { corps: { prenom: 'Spam', email: 'spam@exemple.fr', motDePasse: 'un-mot-de-passe-solide', code: CODE_BUREAU, site: 'http://spam' } });
   assert.equal(piege.statut, 200);
   assert.equal((await connecterBureau(api, 'spam@exemple.fr')).statut, 401, 'le robot n’a pas de compte');
+});
+
+test('logs du serveur : une ligne par requête, sans donnée personnelle ; formulaires publics au journal', async () => {
+  const lignes = [];
+  const origine = { log: console.log, warn: console.warn, error: console.error };
+  console.log = console.warn = console.error = (...a) => lignes.push(a.join(' '));
+  try {
+    const api = nouveau({ LOGS_HTTP: '1' });
+    const pres = await presidente(api);
+    await api.appel('POST', 'lettre', { corps: { email: 'visiteur@exemple.fr' } });
+    await api.appel('POST', 'contact', { corps: { nom: 'Léa Secrète', joindre: 'lea@exemple.fr', sujet: 'info', message: 'Bonjour' } });
+    await connecterBureau(api, 'martine@exemple.fr', 'mauvais-mot-de-passe-1');
+    const j = (await api.appel('GET', 'espace/journal', { cookie: pres })).donnees.entrees.map(e => `${e.qui.prenom}:${e.action}`);
+    assert.ok(j.includes('Visiteur:lettre.abonnement') && j.includes('Visiteur:contact.recu'), `formulaires publics journalisés (${j})`);
+    const api2 = lignes.filter(l => l.startsWith('{')).map(l => JSON.parse(l));
+    assert.ok(api2.length >= 5 && api2.every(l => l.msg === 'api' && typeof l.ms === 'number' && l.chemin), 'une ligne JSON par requête');
+    const echec = api2.find(l => l.chemin === 'bureau/connexion');
+    assert.equal(echec.statut, 401);
+    assert.equal(echec.erreur, 'identifiants');
+    assert.ok(api2.some(l => l.chemin === 'espace/journal' && l.role === 'bureau' && l.membre === 'martine'), 'le rôle et l’identifiant de la personne connectée');
+    const brut = lignes.join('\n');
+    assert.ok(!/visiteur@exemple|lea@exemple|martine@exemple|Secrète|mot-de-passe|un-mot-de-passe-solide|cdf_session/.test(brut), 'ni e-mail, ni nom saisi, ni mot de passe, ni cookie dans les logs');
+  } finally { Object.assign(console, origine); }
 });

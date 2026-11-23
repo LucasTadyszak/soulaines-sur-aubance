@@ -35,6 +35,9 @@ const parDateEvt = (a, b) => a.date.localeCompare(b.date);
 const prochainsEvenements = () => EVENEMENTS.filter(e => joursAvant(e.date) >= 0).sort(parDateEvt);
 const anneesAlbums = () => [...new Set(ALBUMS.map(a => a.annee))].sort((a, b) => b - a);
 const anneeDe = liste => (liste[0] ? d(liste[0].date) : AUJOURDHUI).getFullYear();
+// Site en ligne : l'agenda (programmation annuelle) est réservé aux membres du bureau et aux bénévoles
+const AGENDA_RESERVE = MODE === 'production';
+const versReservations = () => (AGENDA_RESERVE ? ['#/reservations', 'Voir les réservations'] : ['#/agenda', 'Voir l’agenda']);
 const jTxt = j => (j === 0 ? 'Aujourd’hui' : `J-${j}`);
 // « Bientôt » devient « ouvert » à la date d'ouverture, sans rien modifier dans les contenus
 const statutDe = e => (e.statut === 'bientot' && e.ouverture && joursAvant(e.ouverture) <= 0 ? 'ouvert' : e.statut);
@@ -190,9 +193,10 @@ function pageAccueil() {
     <h1 class="accroche__titre" id="titre-page" tabindex="-1"><span class="sr-only">Comité des Fêtes de Soulaines-sur-Aubance : </span><span>Faisons vivre</span> <span class="decale">notre village.</span></h1>
   </div></section>
 
-  <section class="bloc bloc--serre sans-haut"><div class="wrap">${prochains[0] ? vedette(prochains[0]) : aucuneDate()}</div></section>
+  <section class="bloc bloc--serre sans-haut"><div class="wrap">${prochains[0] ? vedette(prochains[0]) : aucuneDate()}
+    ${AGENDA_RESERVE && prochains.length > 1 ? `<p class="lien-suite"><a class="lien-ico" href="#/reservations">Toutes les fêtes à réserver ${ICO.suivant}</a></p>` : ''}</div></section>
 
-  ${prochains.length > 1 ? `<section class="bloc" aria-labelledby="t-programme"><div class="wrap">
+  ${prochains.length > 1 && !AGENDA_RESERVE ? `<section class="bloc" aria-labelledby="t-programme"><div class="wrap">
     <div class="entete-bloc"><h2 class="titre-bloc" id="t-programme">Les rendez-vous ${annee}</h2><a class="lien-ico" href="#/agenda">Tout l’agenda</a></div>
     <ul class="rdv-liste">${prochains.slice(1).map(carteRdv).join('')}</ul>
   </div></section>` : ''}
@@ -263,10 +267,10 @@ function pageEvenement(id) {
   const fin = e.fin === '23:59' ? 'minuit' : e.fin.replace(':00', ' h').replace(':', ' h ');
   const action = passee
     ? `<div class="resa-ligne"><p class="prix prix--attente">${ICO.ok}<span>Cette fête a eu lieu</span></p>
-        ${album ? `<a class="btn btn--contour" href="#/album/${album.id}">${ICO.photo} Revoir les photos</a>` : '<a class="btn btn--contour" href="#/agenda">Voir l’agenda</a>'}</div>`
+        ${album ? `<a class="btn btn--contour" href="#/album/${album.id}">${ICO.photo} Revoir les photos</a>` : `<a class="btn btn--contour" href="${versReservations()[0]}">${versReservations()[1]}</a>`}</div>`
     : boutonResa(e);
   return `
-  <div class="wrap"><a class="lien-retour" href="#/agenda">${ICO.retour} Agenda</a></div>
+  <div class="wrap"><a class="lien-retour" href="${AGENDA_RESERVE ? '#/reservations' : '#/agenda'}">${ICO.retour} ${AGENDA_RESERVE ? 'Réservations' : 'Agenda'}</a></div>
   <section class="bloc bloc--serre sans-haut"><div class="wrap">
     <article class="affiche carte-blanche impression" aria-labelledby="titre-page">
       <div class="affiche__corps">
@@ -401,7 +405,7 @@ function pageReserver(id) {
     return `
   ${entete({ titre: 'Réserver', retour })}
   <section class="bloc bloc--serre"><div class="wrap--etroit">
-    <div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><p>Cette fête a déjà eu lieu.</p><a class="btn btn--petit" href="#/agenda">Voir l’agenda</a></div>
+    <div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><p>Cette fête a déjà eu lieu.</p><a class="btn btn--petit" href="${versReservations()[0]}">${versReservations()[1]}</a></div>
   </div></section>`;
   }
   const ligne = enLigne(e);
@@ -692,6 +696,7 @@ function dansTxt(iso) {
 // [clé, adresse, libellé, libellé court (site), icône, réservé au bureau, site seulement]
 const ONGLETS = [
   ['accueil', '#/benevoles', 'Accueil', 'Accueil', 'accueil'],
+  ['agenda', '#/benevoles/agenda', 'Agenda', 'Agenda', 'agenda', false, true],
   ['planning', '#/benevoles/planning', 'Planning', 'Planning', 'date'],
   ['missions', '#/benevoles/missions', 'Mes missions', 'Missions', 'missions'],
   ['nouvelle', '#/benevoles/nouvelle', 'Nouvelle fête', 'Créer', 'plus', true],
@@ -709,12 +714,22 @@ function bandeCoulisses(actif = '') {
   return `<div class="coulisses-bande${onglets ? ' coulisses-bande--onglets' : ''}"><div class="wrap">${titre}${qui}${onglets}</div></div>`;
 }
 
+// L'agenda, réservé aux membres : s'ouvre une fois le prénom choisi
+function pageAgendaEspace() {
+  if (!AGENDA_RESERVE) return null;
+  const moi = moiConnecte();
+  if (!moi) return SESSION && SESSION.role ? pageQui() : pageCode();
+  return `${bandeCoulisses('agenda')}${pageAgenda()}`;
+}
+
 function pageCode() {
+  const pourAgenda = typeof RETOUR_CONNEXION !== 'undefined' && RETOUR_CONNEXION === 'benevoles/agenda';
   return `${bandeCoulisses()}
   <section class="bloc"><div class="wrap--etroit">
     <div class="entree carte-blanche">
       <span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('cadenas')}</span>
       <h1 class="titre-page" id="titre-page" tabindex="-1">Espace bénévoles</h1>
+      ${pourAgenda ? '<p class="aide">L’agenda est réservé aux membres du bureau et aux bénévoles.</p>' : ''}
       <form class="formulaire" data-form="code" novalidate>
         <div class="champ code-champ">
           <label for="code">Code donné par le bureau</label>
@@ -1461,7 +1476,7 @@ function pageIntrouvable() {
     <span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span>
     <h1 class="titre-page" id="titre-page" tabindex="-1">Page introuvable</h1>
     <p>Cette page n’existe pas ou n’existe plus.</p>
-    <div class="boutons"><a class="btn" href="#/">Retour à l’accueil</a><a class="btn btn--contour" href="#/agenda">Voir l’agenda</a></div>
+    <div class="boutons"><a class="btn" href="#/">Retour à l’accueil</a><a class="btn btn--contour" href="${versReservations()[0]}">${versReservations()[1]}</a></div>
   </div></div></section>`;
 }
 

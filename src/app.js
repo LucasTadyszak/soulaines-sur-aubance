@@ -104,6 +104,12 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
   const { params } = lireRoute();
   let { chemin } = lireRoute();
   if (chemin === 'reinitialiser' && !API_ACTIVE) { reinitialiser(); return; }
+  // Site en ligne : l'ancienne adresse de l'agenda mène à l'agenda de l'espace réservé
+  if (AGENDA_RESERVE && chemin === 'agenda') {
+    chemin = 'benevoles/agenda';
+    ROUTE = '#/benevoles/agenda';
+    remplacerAdresse(ROUTE);
+  }
   let r = trouverRoute(chemin);
   // Maquette de l'espace bénévoles : seules ses pages existent
   if (ESPACE && (!r || r[1] !== 'benevoles')) {
@@ -121,6 +127,8 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
   }
   // Pages publiques : les fêtes en vigueur sont relues en arrière-plan, et la page se met à jour si elles ont changé
   if (API_ACTIVE && !EVENEMENTS_LUS && !(r && r[1] === 'benevoles')) chargerEvenements().then(change => { if (change && mien === COMPTEUR_RENDU) rendre({ garderScroll: true }); });
+  // Site : une page de l'espace demandée sans être connecté — on y revient après la connexion
+  if (API_ACTIVE && r && r[1] === 'benevoles' && SESSION_LUE && !(SESSION && SESSION.membre) && chemin !== 'benevoles/qui' && !chemin.startsWith('benevoles/bureau')) RETOUR_CONNEXION = chemin === 'benevoles' ? null : chemin;
   // Site : la session et les données de l'espace bénévoles sont lues avant d'afficher la page
   if (r && r[1] === 'benevoles' && besoinPreparation(chemin)) {
     $('#contenu').innerHTML = finaliser(pageChargement());
@@ -498,7 +506,7 @@ document.addEventListener('click', ev => {
     case 'copier': ev.preventDefault(); (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.url) : Promise.reject()).then(() => toast('Lien copié : collez-le dans un message.'), () => toast('Copie impossible sur cet appareil.')); fermerFeuille(); break;
     case 'fermer-feuille': fermerFeuille(); break;
     case 'imprimer-agenda':
-      if (lireRoute().chemin !== 'agenda') { aller('#/agenda'); setTimeout(() => window.print(), 350); } else window.print();
+      { const cible = AGENDA_RESERVE ? 'benevoles/agenda' : 'agenda'; if (lireRoute().chemin !== cible) { aller(`#/${cible}`); setTimeout(() => window.print(), 350); } else window.print(); }
       break;
     case 'imprimer': window.print(); break;
     case 'valider-resa': aller(`#/merci/${id}`); break;

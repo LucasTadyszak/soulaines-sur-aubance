@@ -13,6 +13,7 @@ let EQUIPE = null;                 // site : équipe du bureau (comptes, demande
 let JOURNAL = null;                // site : journal d'activité d'un mois (bureau)
 let EVENEMENTS_LUS = !API_ACTIVE;  // site : les fêtes en vigueur ont été relues auprès du back-end
 let CHARGEMENT_EVENEMENTS = null;
+let RETOUR_CONNEXION = null;       // site : page demandée avant la connexion, où l'on revient ensuite
 
 /* ---------- Données partagées (remplacées sur place pour que les pages les voient) ---------- */
 const ORGA_ORIGINE = JSON.stringify(ORGA);
@@ -170,12 +171,14 @@ async function choisirMembre(id) {
     SESSION = { role: SESSION.role, membre: id };
     ecrire('cdf-session', souvenir ? SESSION : null);
   }
-  aller('#/benevoles');
+  const retour = RETOUR_CONNEXION;
+  RETOUR_CONNEXION = null;
+  aller(retour ? `#/${retour}` : '#/benevoles');
 }
 
 async function deconnecter() {
   if (API_ACTIVE) await appelApi('POST', '/api/espace/deconnexion');
-  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null; JOURNAL = null;
+  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null; JOURNAL = null; RETOUR_CONNEXION = null;
   if (!API_ACTIVE) ecrire('cdf-session', null);
   aller('#/benevoles', true);
 }
@@ -419,7 +422,9 @@ function messageForm(f, id, texte) { const e = $(id, f) || $(id); if (e) { e.tex
 function ouvrirSessionBureau(donnees) {
   SESSION = { role: 'bureau', membre: donnees.membre, president: !!donnees.president };
   ETAT_LE = 0; EQUIPE = null;
-  aller('#/benevoles', true);
+  const retour = RETOUR_CONNEXION;
+  RETOUR_CONNEXION = null;
+  aller(retour ? `#/${retour}` : '#/benevoles', true);
 }
 
 async function connecterBureau(f) {

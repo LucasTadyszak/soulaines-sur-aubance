@@ -6,6 +6,16 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
+  "regions": [
+    "cdg1"
+  ],
+  "redirects": [
+    {
+      "source": "/agenda",
+      "destination": "/benevoles/agenda",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",
@@ -74,8 +84,5 @@
       "maxDuration": 15,
       "includeFiles": "content/**"
     }
-  },
-  "regions": [
-    "cdg1"
-  ]
+  }
 }

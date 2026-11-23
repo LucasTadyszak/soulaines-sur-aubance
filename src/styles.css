@@ -744,6 +744,10 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
   .avec-onglets { padding-bottom: var(--onglets-h, calc(70px + env(safe-area-inset-bottom))); }
   .avec-onglets .toast { bottom: calc(var(--onglets-h, calc(70px + env(safe-area-inset-bottom))) + 12px); }
 }
+@media (max-width: 359px) {
+  .onglets-espace a { padding-inline: 0; font-size: .6875rem; letter-spacing: -.01em; }
+  .onglets-espace .ico { width: 24px; height: 24px; }
+}
 @media (min-width: 720px) {
   .coulisses-bande--onglets .wrap { padding-bottom: 0; }
   .onglets-espace { flex-basis: 100%; margin-top: 2px; }
@@ -1028,6 +1032,7 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
 }
 
 /* ---------- Site : gestion du bureau, pages légales, chargement ---------- */
+.lien-suite { margin-top: 18px; text-align: center; }
 .piege { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 .statut--passee, .vedette__sur .statut--passee { background: var(--creme); color: var(--lien-gris); }
 .chargement { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 40vh; color: var(--gris); font-weight: 500; }

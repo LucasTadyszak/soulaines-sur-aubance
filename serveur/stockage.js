@@ -60,6 +60,9 @@ export function stockageFichiers(dossier) {
   };
 }
 
+// « "abc" », « W/"abc" » et « abc » désignent la même version
+const variantesEtag = v => { const nu = String(v).replace(/^W\//, '').replace(/^"|"$/g, ''); return [...new Set([v, nu, `"${nu}"`])]; };
+
 /* ---------- Vercel Blob (site en ligne) ----------
    sdk : les fonctions de @vercel/blob (remplaçables dans les tests) */
 export function stockageBlob(token, sdk = { put, get, del, BlobPreconditionFailedError }) {
@@ -76,15 +79,23 @@ export function stockageBlob(token, sdk = { put, get, del, BlobPreconditionFaile
       return r ? { valeur: JSON.parse(r.octets.toString('utf8')), version: r.version } : null;
     },
     async ecrire(nom, valeur, { si } = {}) {
-      try {
-        const r = await put(nom, JSON.stringify(valeur), {
-          ...options, contentType: 'application/json', addRandomSuffix: false, cacheControlMaxAge: 60,
-          allowOverwrite: si !== null, ...(typeof si === 'string' ? { ifMatch: si } : {}),
-        });
-        return r.etag;
-      } catch (e) {
-        if (e instanceof BlobPreconditionFailedError || /already exists/i.test(String(e && e.message))) throw new Conflit();
-        throw e;
+      // L'ETag lu (en-tête HTTP, souvent entre guillemets) et celui qu'attend l'écriture conditionnelle peuvent
+      // s'écrire différemment : on essaie les écritures usuelles. Sans risque : l'écriture n'a lieu que si l'ETag
+      // correspond vraiment à la version lue, quelle que soit l'écriture qui le dit.
+      const essais = typeof si === 'string' ? variantesEtag(si) : [undefined];
+      for (const [k, ifMatch] of essais.entries()) {
+        try {
+          const r = await put(nom, JSON.stringify(valeur), {
+            ...options, contentType: 'application/json', addRandomSuffix: false, cacheControlMaxAge: 60,
+            allowOverwrite: si !== null, ...(ifMatch !== undefined ? { ifMatch } : {}),
+          });
+          return r.etag;
+        } catch (e) {
+          const refus = e instanceof BlobPreconditionFailedError;
+          if (refus && k < essais.length - 1) continue;
+          if (refus || /already exists/i.test(String(e && e.message))) throw new Conflit();
+          throw e;
+        }
       }
     },
     async lireOctets(nom) {

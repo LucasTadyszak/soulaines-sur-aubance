@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { creerApp } from '../serveur/app.js';
 import { stockageBlob, stockageDeEnv, Conflit, NonConfigure } from '../serveur/stockage.js';
 
-function fauxBlob() {
+function fauxBlob({ etagCiteALaLecture = false } = {}) {
   const memoire = new Map();
   let n = 0;
   class PreconditionEchouee extends Error {}
@@ -22,7 +22,7 @@ function fauxBlob() {
         const existant = memoire.get(nom);
         if (o.ifMatch !== undefined && (!existant || existant.etag !== o.ifMatch)) throw new PreconditionEchouee('Precondition failed');
         if (existant && !o.allowOverwrite && o.ifMatch === undefined) throw new Error('Vercel Blob: This blob already exists, use `allowOverwrite: true` to overwrite it.');
-        const etag = `"v${++n}"`;
+        const etag = etagCiteALaLecture ? `v${++n}` : `"v${++n}"`;
         memoire.set(nom, { octets: Buffer.from(corps), type: o.contentType, etag });
         return { etag, pathname: nom, contentType: o.contentType };
       },
@@ -33,7 +33,7 @@ function fauxBlob() {
         await new Promise(r => setTimeout(r, Math.random() * 5));
         const e = memoire.get(nom);
         if (!e) return null;
-        return { statusCode: 200, stream: new Blob([e.octets]).stream(), blob: { etag: e.etag, contentType: e.type, size: e.octets.length } };
+        return { statusCode: 200, stream: new Blob([e.octets]).stream(), blob: { etag: etagCiteALaLecture ? `"${e.etag}"` : e.etag, contentType: e.type, size: e.octets.length } };
       },
       async del(noms) { for (const x of [].concat(noms)) memoire.delete(x); },
     },
@@ -108,4 +108,17 @@ test('choix du stockage : jeton, identifiant de stockage, ou rien (jamais de rep
   assert.equal(typeof stockageDeEnv({ VERCEL: '1', BLOB_STORE_ID: 'store_abc' }).lire, 'function', 'connexion sans jeton (OIDC)');
   assert.throws(() => stockageDeEnv({ VERCEL: '1' }), NonConfigure);
   assert.equal(typeof stockageDeEnv({ DONNEES_LOCALES: '/tmp/cdf-essai' }).lire, 'function', 'en local : un dossier');
+});
+
+test('ETag lu entre guillemets, attendu sans guillemets (et l\'inverse) : les mises à jour réussissent, les vrais conflits sont refusés', async () => {
+  for (const cite of [true, false]) {
+    const faux = fauxBlob({ etagCiteALaLecture: cite });
+    const s = stockageBlob('jeton-test', faux.sdk);
+    await s.ecrire('x.json', { n: 0 }, { si: null });
+    const a = await s.lire('x.json');
+    await s.ecrire('x.json', { n: 1 }, { si: a.version });                   // mise à jour d'un fichier existant
+    assert.deepEqual((await s.lire('x.json')).valeur, { n: 1 }, `mise à jour (guillemets à la lecture : ${cite})`);
+    await assert.rejects(() => s.ecrire('x.json', { n: 2 }, { si: a.version }), Conflit, 'version périmée : refusée');
+    assert.deepEqual((await s.lire('x.json')).valeur, { n: 1 }, 'rien n\'a été écrasé');
+  }
 });

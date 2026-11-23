@@ -77,6 +77,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
         await pause(15 + Math.random() * 50 * (essai + 1));
       }
     }
+    console.warn(JSON.stringify({ t: new Date().toISOString(), msg: 'stockage', erreur: 'conflits-repetes', document: nom }));
     return { erreur: 'occupe', valeur: null };
   }
   const lireEtat = async () => ((await stockage.lire(FICHIER_ETAT)) || { valeur: etatInitial() }).valeur;

@@ -478,19 +478,32 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
   background: var(--carte); border: 1px solid var(--bord-carte); border-radius: var(--r); box-shadow: var(--carte-ombre);
   color: var(--nuit); overflow: hidden;
 }
-.ticket__date { grid-area: date; display: grid; place-items: start center; padding: 18px 0 10px 16px; }
-.ticket__corps { grid-area: corps; padding: 16px 18px 14px 4px; display: grid; gap: 2px; align-content: start; }
+.ticket__date { grid-area: date; display: grid; place-items: start center; padding: 18px 0 8px 16px; }
+.ticket__corps { grid-area: corps; padding: 16px 18px 8px 4px; display: grid; gap: 2px; align-content: start; }
 .ticket__titre { font-size: 1.25rem; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; color: var(--nuit); }
-.ticket__talon { grid-area: talon; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 18px 16px; border-top: 1px solid var(--trait-doux); }
-.ticket__talon .btn { padding-inline: 18px; }
-.ticket__talon .prix-gros { font-size: 1.5rem; font-weight: 700; line-height: 1; letter-spacing: -.024em; color: var(--nuit); }
-.ticket__talon .lien-ico { min-height: 44px; }
+.ticket__talon { grid-area: talon; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 6px 18px 18px; }
+.ticket__prix { display: grid; gap: 2px; align-content: center; line-height: 1.2; }
+.prix-gros { font-size: 1.5rem; font-weight: 700; line-height: 1.05; letter-spacing: -.024em; color: var(--nuit); white-space: nowrap; }
+.prix-gros--gratuit { color: var(--vert); }
+.prix-detail { font-size: .8125rem; line-height: 1.25; color: var(--gris); }
+.ticket__prix--attente { display: flex; align-items: center; gap: 8px; font-size: .9375rem; font-weight: 500; color: var(--gris); }
+.ticket__prix--attente .ico { width: 20px; height: 20px; flex: none; }
+.ticket__action { flex: 1 1 auto; margin-left: auto; display: flex; justify-content: flex-end; }
+.ticket__action .btn { padding-inline: 20px; }
+.ticket__prix--attente { flex: 1 1 130px; }
+@container (max-width: 339px) {
+  .ticket__action { flex-basis: 100%; }
+  .ticket__action .btn { width: 100%; }
+}
 @container (min-width: 600px) {
-  .ticket { grid-template-columns: 92px minmax(0, 1fr) auto; grid-template-areas: "date corps talon"; }
-  .ticket__date { padding: 20px 0 18px 22px; }
-  .ticket__corps { padding: 20px 20px 20px 6px; align-content: center; }
-  .ticket__talon { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: center; min-width: 250px; border-top: 0; border-left: 1px solid var(--trait-doux); padding: 16px 22px; }
-  .ticket__talon .prix-gros { text-align: center; }
+  .ticket { grid-template-columns: 92px minmax(0, 1fr) auto auto; grid-template-areas: "date corps prix action"; align-items: center; }
+  .ticket__talon { display: contents; }
+  .ticket__date { padding: 20px 0 20px 22px; }
+  .ticket__corps { padding: 20px 16px 20px 6px; align-content: center; }
+  .ticket__prix { grid-area: prix; min-width: 112px; padding: 0 20px; justify-items: end; text-align: right; }
+  .ticket__prix--attente { justify-content: flex-end; }
+  .ticket__action { grid-area: action; padding: 0 22px 0 0; }
+  .ticket__action .btn { min-width: 212px; }
 }
 .resa { display: grid; gap: 24px; grid-template-areas: "recap" "form" "aide"; }
 .resa__recap { grid-area: recap; }
@@ -1436,7 +1449,7 @@ function prixPastille(e) {
 function boutonResa(e, mode = '') {
   if (e.statut === 'bientot') {
     return `<p class="attente">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p>
-      <a class="lien-ico" href="#lettre">${ICO.lettre} Être prévenu</a>`;
+      <a class="btn btn--contour btn--petit" href="#lettre">${ICO.lettre} Être prévenu</a>`;
   }
   const talon = e.gratuit
     ? '<span class="billet__talon billet__talon--mot">Gratuit</span>'
@@ -1636,12 +1649,16 @@ function pageEvenement(id) {
   </div></section>
   ${e.statut === 'ouvert' ? `<div class="barre-resa">${boutonResa(e, 'large')}</div>` : ''}`;
 }
+function prixBloc(e) {
+  return `<p class="ticket__prix"><span class="prix-gros${e.gratuit ? ' prix-gros--gratuit' : ''}">${e.gratuit ? 'Gratuit' : e.prix}</span>${e.prixDetail ? ` <span class="prix-detail">${e.prixDetail}</span>` : ''}</p>`;
+}
 function ticket(e) {
   const x = d(e.date);
   const talon = e.statut === 'bientot'
-    ? `<p class="attente">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p><a class="lien-ico" href="#lettre">${ICO.lettre} Être prévenu</a>`
-    : `<p class="prix-gros">${e.gratuit ? 'Gratuit' : e.prix}${e.gratuit ? '' : `<span class="sr-only"> ${e.prixDetail}</span>`}</p>
-       <a class="btn" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a>`;
+    ? `<p class="ticket__prix ticket__prix--attente">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p>
+       <div class="ticket__action"><a class="btn btn--contour btn--petit" href="#lettre">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`
+    : `${prixBloc(e)}
+       <div class="ticket__action"><a class="btn btn--petit" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
   return `<li class="ticket-cont"><article class="ticket">
     <div class="ticket__date" aria-hidden="true">${tuile(e.date)}</div>
     <div class="ticket__corps">
@@ -1659,8 +1676,8 @@ function ticketSoutien(s) {
       <p class="meta">${s.texte}</p>
     </div>
     <div class="ticket__talon">
-      <p class="prix-gros">${s.prix}<span class="sr-only"> ${s.prixDetail}</span></p>
-      <a class="btn" href="#/reserver/${s.id}">${s.cta}</a>
+      ${prixBloc(s)}
+      <div class="ticket__action"><a class="btn btn--petit" href="#/reserver/${s.id}">${s.cta}<span class="sr-only"> : ${s.titre}</span></a></div>
     </div>
   </article></li>`;
 }
@@ -1680,11 +1697,11 @@ function recapBillet(e) {
   if (SOUTIENS[e.id]) {
     return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date" aria-hidden="true">${icone(e.illu)}</div>
       <div class="ticket__corps"><p class="ticket__titre">${e.titre}</p><p class="meta">${e.texte}</p></div>
-      <div class="ticket__talon"><p class="prix-gros">${e.prix}</p><p class="meta">${e.prixDetail}</p></div></div></div>`;
+      <div class="ticket__talon">${prixBloc(e)}</div></div></div>`;
   }
   return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date" aria-hidden="true">${tuile(e.date)}</div>
     <div class="ticket__corps"><p class="ticket__titre">${e.titre}</p><p class="meta">${cap(dateCourte(e.date))}, ${e.heure}<br>${e.lieu}</p></div>
-    <div class="ticket__talon"><p class="prix-gros">${e.gratuit ? 'Gratuit' : e.prix}</p><p class="meta">${e.prixDetail}</p></div></div></div>`;
+    <div class="ticket__talon">${prixBloc(e)}</div></div></div>`;
 }
 function pageReserver(id) {
   const s = SOUTIENS[id];

@@ -541,19 +541,36 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
   background: var(--carte); border: 1px solid var(--bord-carte); border-radius: var(--r); box-shadow: var(--carte-ombre);
   color: var(--nuit); overflow: hidden;
 }
-.ticket__date { grid-area: date; display: grid; place-items: start center; padding: 18px 0 10px 16px; }
-.ticket__corps { grid-area: corps; padding: 16px 18px 14px 4px; display: grid; gap: 2px; align-content: start; }
+.ticket__date { grid-area: date; display: grid; place-items: start center; padding: 18px 0 8px 16px; }
+.ticket__corps { grid-area: corps; padding: 16px 18px 8px 4px; display: grid; gap: 2px; align-content: start; }
 .ticket__titre { font-size: 1.25rem; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; color: var(--nuit); }
-.ticket__talon { grid-area: talon; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 18px 16px; border-top: 1px solid var(--trait-doux); }
-.ticket__talon .btn { padding-inline: 18px; }
-.ticket__talon .prix-gros { font-size: 1.5rem; font-weight: 700; line-height: 1; letter-spacing: -.024em; color: var(--nuit); }
-.ticket__talon .lien-ico { min-height: 44px; }
+/* Prix puis bouton. Téléphone : sous le titre, le prix à gauche et le bouton à droite. */
+.ticket__talon { grid-area: talon; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 6px 18px 18px; }
+.ticket__prix { display: grid; gap: 2px; align-content: center; line-height: 1.2; }
+.prix-gros { font-size: 1.5rem; font-weight: 700; line-height: 1.05; letter-spacing: -.024em; color: var(--nuit); white-space: nowrap; }
+.prix-gros--gratuit { color: var(--vert); }
+.prix-detail { font-size: .8125rem; line-height: 1.25; color: var(--gris); }
+.ticket__prix--attente { display: flex; align-items: center; gap: 8px; font-size: .9375rem; font-weight: 500; color: var(--gris); }
+.ticket__prix--attente .ico { width: 20px; height: 20px; flex: none; }
+.ticket__action { flex: 1 1 auto; margin-left: auto; display: flex; justify-content: flex-end; }
+.ticket__action .btn { padding-inline: 20px; }
+/* Pas encore ouvert : la date d'ouverture peut passer sur deux lignes ; si la place manque, le bouton passe dessous */
+.ticket__prix--attente { flex: 1 1 130px; }
+/* Très petit écran ou texte très grand : le bouton prend toute la largeur sous le prix */
+@container (max-width: 339px) {
+  .ticket__action { flex-basis: 100%; }
+  .ticket__action .btn { width: 100%; }
+}
+/* Large : une seule ligne, le prix puis le bouton à droite, alignés d'une fête à l'autre */
 @container (min-width: 600px) {
-  .ticket { grid-template-columns: 92px minmax(0, 1fr) auto; grid-template-areas: "date corps talon"; }
-  .ticket__date { padding: 20px 0 18px 22px; }
-  .ticket__corps { padding: 20px 20px 20px 6px; align-content: center; }
-  .ticket__talon { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: center; min-width: 250px; border-top: 0; border-left: 1px solid var(--trait-doux); padding: 16px 22px; }
-  .ticket__talon .prix-gros { text-align: center; }
+  .ticket { grid-template-columns: 92px minmax(0, 1fr) auto auto; grid-template-areas: "date corps prix action"; align-items: center; }
+  .ticket__talon { display: contents; }
+  .ticket__date { padding: 20px 0 20px 22px; }
+  .ticket__corps { padding: 20px 16px 20px 6px; align-content: center; }
+  .ticket__prix { grid-area: prix; min-width: 112px; padding: 0 20px; justify-items: end; text-align: right; }
+  .ticket__prix--attente { justify-content: flex-end; }
+  .ticket__action { grid-area: action; padding: 0 22px 0 0; }
+  .ticket__action .btn { min-width: 212px; }
 }
 
 /* ---------- Réserver ---------- */

@@ -6,13 +6,12 @@
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const MOIS_COURT = ['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-const MOIS_TUILE = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
+const MOIS_TUILE = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
 const d = iso => { const [y, m, j] = iso.split('-').map(Number); return new Date(y, m - 1, j); };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const jourTxt = x => (x.getDate() === 1 ? '1er' : String(x.getDate()));
-const jourHtml = x => (x.getDate() === 1 ? '1<sup>er</sup>' : String(x.getDate()));
 const dateLongue = iso => { const x = d(iso); return `${JOURS[x.getDay()]} ${jourTxt(x)} ${MOIS[x.getMonth()]} ${x.getFullYear()}`; };
 const dateCourte = iso => { const x = d(iso); return `${jourTxt(x)} ${MOIS[x.getMonth()]}`; };
 const dateAbregee = iso => { const x = d(iso); return `${jourTxt(x)} ${MOIS_COURT[x.getMonth()]} ${x.getFullYear()}`; };
@@ -37,10 +36,10 @@ const SOUTIENS = {
 
 /* ---------- Composants ---------- */
 
-// Date en forme de petit calendrier
+// Date façon icône de l'app Calendrier : le mois en rouge, le jour en grand (décoratif : la date est aussi écrite en toutes lettres)
 function tuile(iso, grande = false) {
   const x = d(iso);
-  return `<span class="tuile${grande ? ' tuile--grande' : ''}" aria-hidden="true"><span class="tuile__mois">${MOIS_TUILE[x.getMonth()]}</span><span class="tuile__jour">${jourHtml(x)}</span></span>`;
+  return `<span class="tuile${grande ? ' tuile--grande' : ''}" aria-hidden="true"><span class="tuile__mois">${MOIS_TUILE[x.getMonth()]}</span><span class="tuile__jour">${x.getDate()}</span></span>`;
 }
 
 // Petit carré coloré qui porte le dessin d'une fête
@@ -82,8 +81,8 @@ function entete({ titre, chapo, retour, actions, illuNom, extra = '' }) {
 
 function carteRdv(e) {
   return `<li><a class="rdv-carte" href="#/evenement/${e.id}">
-    ${icone(e.illu)}
-    <span class="rdv-carte__texte"><span class="rdv-carte__titre">${e.titre}</span><span class="rdv-carte__date">${cap(dateCourte(e.date))}<span class="sr-only"> ${d(e.date).getFullYear()}</span></span></span>
+    ${tuile(e.date)}
+    <span class="rdv-carte__texte"><span class="rdv-carte__titre">${e.titre}</span><span class="rdv-carte__date">${cap(JOURS[d(e.date).getDay()])} à ${e.heure}<span class="sr-only">, ${dateCourte(e.date)} ${d(e.date).getFullYear()}</span></span></span>
     ${prixPastille(e)}
     <span class="chevron" aria-hidden="true">${ICO.suivant}</span>
   </a></li>`;

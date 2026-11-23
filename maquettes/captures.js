@@ -24,7 +24,7 @@ const APPAREILS = {
 const OUVRIR_B11 = "document.querySelector('[data-action=modifier-etape][data-id=b11]').click(); document.activeElement.blur()";
 const ECRANS = [
   { id: 'accueil', route: '', m: [0, '#t-programme'], t: [0], d: [0] },
-  { id: 'menu', route: '', m: [{ action: '__demo.menu()' }, { action: '__demo.confort()' }], t: [{ action: '__demo.menu()' }], d: [{ action: '__demo.confort()' }] },
+  { id: 'menu', route: '', m: [{ action: '__demo.menu()' }, { cible: '#pied' }], t: [{ action: '__demo.menu()' }], d: [0] },
   { id: 'agenda', route: 'agenda', m: [0, '#saison-1'], t: [0], d: [0] },
   { id: 'evenement', route: 'evenement/belote', m: [0, '.infos'], t: [0], d: [0] },
   { id: 'reservations', route: 'reservations', m: [0, '#t-soutenir'], t: [0], d: [0] },

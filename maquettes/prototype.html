@@ -30,11 +30,10 @@
   --vert-fonce: #0F6B4A;
   --menthe: #E6F2EC;      
   --menthe-fonce: #D7EBE1;
-  --terre: #B8461B;       
-  --terre-pale: #FBEDE6;
   --beige: #FFF3E0;       
   --beige-texte: #8A4B00;
-  --rouge: #C4291C;       
+  --rouge: #D70015;       
+  --rouge-pale: #FDECEE;
   --monogramme: linear-gradient(180deg, #A5ABB8, #858994);
   --carte: var(--blanc);
   --carte-ombre: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 20px rgba(0, 0, 0, .06);
@@ -60,21 +59,6 @@
 }
 @media (min-width: 720px) { :root { --gout: 32px; } }
 @media (min-width: 1024px) { :root { --gout: 48px; --entete-h: 64px; } }
-html.taille-2 { font-size: 112.5%; }
-html.taille-3 { font-size: 125%; }
-html.contraste {
-  --creme: #D8D8DE;
-  --trait: #C7C7CC;
-  --trait-doux: #D2D2D7;
-  --bord-champ: #3A3A3C;
-  --nuit: #000000;
-  --lien-gris: #1D1D1F;
-  --gris: #3A3A3C;
-  --vert: #0B5A3C;
-  --vert-fonce: #08472F;
-  --terre: #8F3412;
-  --beige-texte: #6B3A00;
-}
 *, *::before, *::after { box-sizing: border-box; }
 html {
   -webkit-text-size-adjust: 100%;
@@ -158,18 +142,17 @@ main { overflow-x: clip; }
 .ico { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ico--plein { fill: currentColor; stroke: none; }
 .tuile {
-  display: inline-grid; grid-template-rows: auto 1fr; flex: none; align-self: start;
-  width: 56px; padding: 6px 0 7px; text-align: center;
-  background: var(--doux); border-radius: 13px;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; flex: none; align-self: start;
+  width: 56px; height: 58px; text-align: center;
+  background: var(--doux); border-radius: 14px;
 }
 .bloc--creme .tuile { background: var(--blanc); }
-.tuile__mois { display: block; font-size: .6875rem; font-weight: 700; line-height: 1.2; letter-spacing: .06em; text-transform: uppercase; color: var(--terre); }
-.tuile__jour { display: block; margin-top: 1px; font-size: 1.75rem; font-weight: 500; line-height: 1.02; letter-spacing: -.03em; color: var(--nuit); font-variant-numeric: tabular-nums; }
-.tuile__jour sup { font-size: .45em; vertical-align: top; position: relative; top: .3em; letter-spacing: 0; }
-.tuile--grande { width: 68px; border-radius: 15px; padding: 7px 0 9px; }
+.tuile__mois { display: block; font-size: .6875rem; font-weight: 600; line-height: 1; letter-spacing: .04em; text-transform: uppercase; color: var(--rouge); }
+.tuile__jour { display: block; margin-top: 3px; font-size: 1.75rem; font-weight: 400; line-height: 1; letter-spacing: -.02em; color: var(--nuit); font-variant-numeric: tabular-nums; }
+.tuile--grande { width: 68px; height: 70px; border-radius: 16px; }
 .tuile--grande .tuile__mois { font-size: .75rem; }
-.tuile--grande .tuile__jour { font-size: 2.25rem; }
-.tuile--vide { display: inline-grid; place-items: center; height: 60px; font-size: 1.5rem; font-weight: 600; color: var(--gris); }
+.tuile--grande .tuile__jour { margin-top: 4px; font-size: 2.25rem; }
+.tuile--vide { font-size: 1.5rem; font-weight: 500; color: var(--gris); }
 .icone-tuile { display: grid; place-items: center; flex: none; width: 52px; height: 52px; padding: 6px; border-radius: 12px; background: var(--doux); --ik: var(--doux); --ip: var(--doux); }
 .bloc--creme .icone-tuile { background: var(--blanc); --ik: var(--blanc); --ip: var(--blanc); }
 .icone-tuile .illu { width: 100%; height: 100%; }
@@ -244,7 +227,6 @@ main { overflow-x: clip; }
   backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid rgba(0, 0, 0, .08);
 }
-html.contraste .entete-site { background: #fff; }
 .entete-site__barre { display: flex; align-items: center; gap: 4px; min-height: var(--entete-h); }
 .marque { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-right: auto; color: var(--nuit); text-decoration: none; min-width: 0; }
 .marque:hover { text-decoration: none; }
@@ -258,16 +240,6 @@ html.contraste .entete-site { background: #fff; }
   .marque img { width: 34px; height: 34px; }
 }
 @media (max-width: 374px) { .marque__lieu { display: none; } .marque__nom { white-space: normal; } }
-@media (max-width: 600px) {
-  html.taille-2 .marque__lieu, html.taille-3 .marque__lieu { display: none; }
-  html.taille-2 .marque__nom, html.taille-3 .marque__nom { white-space: normal; }
-}
-.btn-outil {
-  display: inline-grid; place-items: center; flex: none; min-width: 44px; height: 44px; padding: 0 10px;
-  border: 0; border-radius: 999px; background: transparent; color: var(--nuit);
-  font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; line-height: 1;
-}
-.btn-outil:hover, .btn-outil[aria-expanded="true"] { background: rgba(0, 0, 0, .06); }
 .btn-menu {
   display: inline-flex; align-items: center; flex: none; gap: 6px; height: 44px; padding: 0 14px 0 10px;
   border: 0; border-radius: 999px; background: transparent; color: var(--nuit); font-weight: 600; font-size: 1rem;
@@ -313,31 +285,6 @@ html.contraste .entete-site { background: #fff; }
 .menu__bas { margin-top: auto; padding-block: 20px 32px; display: grid; gap: 14px; }
 .menu__bas .btn { justify-content: flex-start; }
 .menu__contact { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-.confort { position: fixed; z-index: 90; inset: auto 0 0 0; background: var(--blanc); color: var(--nuit); border-radius: 20px 20px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, .14); padding: 22px var(--gout) calc(26px + env(safe-area-inset-bottom)); }
-.confort[hidden] { display: none; }
-@media (min-width: 720px) { .confort { inset: calc(var(--entete-h) + 8px) var(--gout) auto auto; width: 360px; border-radius: 18px; box-shadow: var(--ombre-l); } }
-.confort h2 { font-size: 1.375rem; }
-.confort fieldset { border: 0; padding: 0; margin: 16px 0 0; }
-.confort legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
-.tailles { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--creme); }
-.tailles label { flex: 1; }
-.tailles input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.tailles span { display: grid; place-items: center; height: 46px; border-radius: 9px; font-weight: 600; cursor: pointer; color: var(--nuit); }
-.tailles input:checked + span { background: var(--blanc); box-shadow: var(--segment); }
-.tailles input:focus-visible + span { outline: 3px solid var(--vert); outline-offset: 2px; }
-.interrupteur { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; margin-top: 6px; font-weight: 600; cursor: pointer; }
-.interrupteur + .interrupteur { border-top: 1px solid var(--trait-doux); }
-.interrupteur input {
-  appearance: none; flex: none; position: relative; margin: 0; cursor: pointer;
-  width: 51px; height: 31px; border: 0; border-radius: 999px;
-  background: #E9E9EB; box-shadow: inset 0 0 0 1.5px var(--bord-champ);
-  transition: background-color .2s var(--courbe), box-shadow .2s var(--courbe);
-}
-.interrupteur input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, .15), 0 1px 1px rgba(0, 0, 0, .16); transition: transform .2s var(--courbe); }
-.interrupteur input:checked { background: var(--vert); box-shadow: none; }
-.interrupteur input:checked::after { transform: translateX(20px); }
-.confort .aide { margin-top: 10px; }
-.confort__fermer { margin-top: 18px; }
 .accroche { padding-block: 44px 26px; text-align: center; }
 @media (min-width: 1024px) { .accroche { padding-block: 84px 44px; } }
 .accroche__titre { font-size: clamp(2.75rem, 11.5vw, 5.75rem); font-weight: 700; line-height: 1.02; letter-spacing: -.035em; }
@@ -345,8 +292,8 @@ html.contraste .entete-site { background: #fff; }
 .accroche__titre .decale { color: var(--vert); }
 .vedette { display: grid; gap: 20px; padding: clamp(22px, 4vw, 44px); position: relative; overflow: hidden; }
 .vedette__haut, .affiche__haut, .orga__haut { display: flex; align-items: flex-start; gap: 16px; }
-.vedette__sur { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .9375rem; font-weight: 600; color: var(--terre); }
-.vedette__sur .statut { background: var(--terre-pale); color: var(--terre); }
+.vedette__sur { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .9375rem; font-weight: 600; color: var(--rouge); }
+.vedette__sur .statut { background: var(--rouge-pale); color: var(--rouge); }
 .vedette__titre { margin-top: 2px; font-size: clamp(1.875rem, 6.5vw, 2.75rem); line-height: 1.06; letter-spacing: -.028em; }
 .vedette__titre a { color: inherit; text-decoration: none; }
 .vedette__titre a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .12em; }
@@ -370,16 +317,25 @@ html.contraste .entete-site { background: #fff; }
 .rdv-liste { display: grid; gap: 12px; }
 @media (min-width: 900px) { .rdv-liste { grid-template-columns: 1fr 1fr; gap: 16px; } }
 .rdv-carte {
-  display: grid; grid-template-columns: 52px minmax(0, 1fr) auto 18px; align-items: center; gap: 14px;
-  min-height: 84px; padding: 14px 16px 14px 14px;
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) auto 18px; align-items: center; gap: 16px;
+  min-height: 92px; padding: 14px 18px 14px 14px;
   background: var(--carte); border: 1px solid var(--bord-carte); border-radius: var(--r); box-shadow: var(--carte-ombre);
   color: var(--nuit); text-decoration: none;
   transition: transform .35s var(--courbe), box-shadow .35s var(--courbe);
 }
 .rdv-carte:hover { text-decoration: none; transform: translateY(-2px); box-shadow: var(--ombre-l); }
+.rdv-carte .tuile { align-self: center; width: 64px; height: 64px; border-radius: 16px; }
+.rdv-carte .tuile__mois { font-size: .75rem; }
+.rdv-carte .tuile__jour { margin-top: 4px; font-size: 2rem; }
 .rdv-carte__titre { display: block; font-weight: 600; font-size: 1.0625rem; line-height: 1.25; letter-spacing: -.014em; }
 .rdv-carte__date { display: block; margin-top: 2px; font-size: .9375rem; color: var(--gris); }
-@media (max-width: 400px) { .rdv-carte { grid-template-columns: 46px minmax(0, 1fr) auto; } .rdv-carte .icone-tuile { width: 46px; height: 46px; } .rdv-carte .chevron { display: none; } }
+@media (max-width: 400px) {
+  .rdv-carte { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; }
+  .rdv-carte .tuile { width: 56px; height: 58px; border-radius: 14px; }
+  .rdv-carte .tuile__mois { font-size: .6875rem; }
+  .rdv-carte .tuile__jour { margin-top: 3px; font-size: 1.75rem; }
+  .rdv-carte .chevron { display: none; }
+}
 .coupdemain { display: grid; gap: 24px; align-items: center; }
 .coupdemain__illu { display: none; }
 @media (min-width: 720px) { .coupdemain { grid-template-columns: 1.4fr 1fr; gap: 48px; } .coupdemain__illu { display: block; justify-self: end; width: 100%; max-width: 250px; } }
@@ -466,7 +422,7 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 .agenda-ligne { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px 16px; align-items: start; padding: 16px 18px; }
 .agenda-ligne + .agenda-ligne { border-top: 1px solid var(--trait-doux); }
 .agenda-ligne__titre { font-size: 1.25rem; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
-.agenda-ligne__titre a { color: var(--nuit); text-decoration: none; }
+.agenda-ligne__titre a { display: inline-block; padding-block: 10px; margin-block: -10px; color: var(--nuit); text-decoration: none; }
 .agenda-ligne__titre a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
 .agenda-ligne__titre + .meta { margin-top: 2px; }
 .agenda-ligne__action { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 16px; }
@@ -512,7 +468,6 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
   padding: 10px var(--gout) calc(10px + env(safe-area-inset-bottom));
   transform: translateY(110%); transition: transform .3s var(--courbe);
 }
-html.contraste .barre-resa { background: #fff; }
 .barre-resa.visible { transform: none; }
 @media (min-width: 1024px) { .barre-resa { display: none; } }
 .tickets { display: grid; gap: 14px; max-width: 920px; }
@@ -693,7 +648,6 @@ html.contraste .barre-resa { background: #fff; }
     backdrop-filter: saturate(180%) blur(20px);
     border-top: 1px solid rgba(0, 0, 0, .12);
   }
-  html.contraste .onglets-espace { background: #fff; }
   .onglets-espace ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   .onglets-espace a { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; font-size: .8125rem; line-height: 1.2; text-align: center; }
   .onglets-espace .ico { width: 26px; height: 26px; }
@@ -744,7 +698,7 @@ html.contraste .barre-resa { background: #fff; }
 .prochaine__titre { font-size: clamp(1.5rem, 5.5vw, 1.875rem); line-height: 1.1; letter-spacing: -.026em; }
 .prochaine__texte .meta { margin-top: 2px; }
 .prochaine__infos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 1rem; }
-.prochaine__infos .statut { background: var(--terre-pale); color: var(--terre); }
+.prochaine__infos .statut { background: var(--rouge-pale); color: var(--rouge); }
 .prochaine__infos > span:not(.statut) { display: inline-flex; align-items: center; gap: 6px; }
 .prochaine__infos .ico { width: 18px; height: 18px; color: var(--gris); }
 .prochaine__toutes { justify-self: start; }
@@ -879,7 +833,7 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
 .ligne-etape .champ label { font-size: .875rem; }
 .ligne-etape input, .ligne-etape select { min-height: 46px; font-size: 1rem; padding: 8px 12px; }
 .ligne-etape select { padding-right: 40px; }
-.ligne-etape__rel { font-weight: 600; color: var(--terre); }
+.ligne-etape__rel { font-weight: 600; color: var(--rouge); }
 @media (min-width: 1024px) { .ligne-etape { grid-template-columns: minmax(0, 2.2fr) 190px minmax(0, 1.7fr) 96px 48px; grid-template-areas: "nom date qui places suppr"; } }
 .toast {
   position: fixed; left: 50%; bottom: 24px; z-index: 200;
@@ -909,7 +863,6 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
   box-shadow: 0 -10px 40px rgba(0, 0, 0, .2);
 }
 .feuille--groupee { background: #F2F2F7; }
-html.contraste .feuille--groupee { background: var(--doux); }
 .feuille::backdrop { background: rgba(0, 0, 0, .35); }
 @media (min-width: 720px) { .feuille { margin: auto; border-radius: 18px; padding: 0 28px 28px; } }
 .feuille__poignee { display: block; width: 36px; height: 5px; margin: 6px auto 0; border-radius: 3px; background: #C7C7CC; }
@@ -935,8 +888,6 @@ html.contraste .feuille--groupee { background: var(--doux); }
   .menu:not([hidden]) .menu__liste li { animation: entree-menu .45s var(--courbe) both; animation-delay: calc(var(--i, 0) * 35ms); }
 }
 @keyframes entree-menu { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-html.calme *, html.calme *::before, html.calme *::after { animation: none !important; transition: none !important; }
-html.calme .apparition { opacity: 1 !important; transform: none !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
@@ -944,7 +895,7 @@ html.calme .apparition { opacity: 1 !important; transform: none !important; }
 @media print {
   @page { size: A4; margin: 14mm; }
   body { background: #fff; font-size: 11pt; }
-  .entete-site, .pied, .menu, .confort, .toast, .barre-resa, .ne-pas-imprimer, .lien-evitement, .agenda-ligne__action { display: none !important; }
+  .entete-site, .pied, .menu, .toast, .barre-resa, .ne-pas-imprimer, .lien-evitement, .agenda-ligne__action { display: none !important; }
   .onglets-espace, .coulisses-bande button, .btn-icone, .filtres, .orga__liste, .orga__pied, .orga__brouillon, .etape__action .btn, .mission__actions, .prochaine .boutons { display: none !important; }
   .avec-onglets { padding-bottom: 0; }
   .apparition { opacity: 1 !important; transform: none !important; }
@@ -970,13 +921,29 @@ html.calme .apparition { opacity: 1 !important; transform: none !important; }
 .liste-etapes[data-filtre="moi"] .etape:not([data-moi="true"]),
 .liste-etapes[data-filtre="manque"] .phase:not(:has(.etape[data-manque="true"])),
 .liste-etapes[data-filtre="moi"] .phase:not(:has(.etape[data-moi="true"])) { display: none; }
+@media (prefers-contrast: more) {
+  :root {
+    --creme: #D8D8DE;
+    --trait: #C7C7CC;
+    --trait-doux: #D2D2D7;
+    --bord-champ: #3A3A3C;
+    --nuit: #000000;
+    --lien-gris: #1D1D1F;
+    --gris: #3A3A3C;
+    --vert: #0B5A3C;
+    --vert-fonce: #08472F;
+    --rouge: #A8000F;
+    --beige-texte: #6B3A00;
+  }
+  .entete-site, .barre-resa, .onglets-espace { background: #fff; }
+  .feuille--groupee { background: var(--doux); }
+}
 </style>
 </head>
 <body>
 <a class="lien-evitement" href="#contenu">Aller au contenu</a>
 <header class="entete-site" id="entete"></header>
 <div class="menu" id="menu" hidden role="dialog" aria-modal="true" aria-label="Menu principal"></div>
-<div class="confort" id="confort" hidden role="dialog" aria-labelledby="confort-titre"></div>
 <main id="contenu" tabindex="-1"></main>
 <footer class="pied" id="pied"></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1432,12 +1399,11 @@ const ICO = {
 };
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const MOIS_COURT = ['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-const MOIS_TUILE = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
+const MOIS_TUILE = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const d = iso => { const [y, m, j] = iso.split('-').map(Number); return new Date(y, m - 1, j); };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const jourTxt = x => (x.getDate() === 1 ? '1er' : String(x.getDate()));
-const jourHtml = x => (x.getDate() === 1 ? '1<sup>er</sup>' : String(x.getDate()));
 const dateLongue = iso => { const x = d(iso); return `${JOURS[x.getDay()]} ${jourTxt(x)} ${MOIS[x.getMonth()]} ${x.getFullYear()}`; };
 const dateCourte = iso => { const x = d(iso); return `${jourTxt(x)} ${MOIS[x.getMonth()]}`; };
 const dateAbregee = iso => { const x = d(iso); return `${jourTxt(x)} ${MOIS_COURT[x.getMonth()]} ${x.getFullYear()}`; };
@@ -1459,7 +1425,7 @@ const SOUTIENS = {
 };
 function tuile(iso, grande = false) {
   const x = d(iso);
-  return `<span class="tuile${grande ? ' tuile--grande' : ''}" aria-hidden="true"><span class="tuile__mois">${MOIS_TUILE[x.getMonth()]}</span><span class="tuile__jour">${jourHtml(x)}</span></span>`;
+  return `<span class="tuile${grande ? ' tuile--grande' : ''}" aria-hidden="true"><span class="tuile__mois">${MOIS_TUILE[x.getMonth()]}</span><span class="tuile__jour">${x.getDate()}</span></span>`;
 }
 function icone(nom, sombre = false) {
   return `<span class="icone-tuile${sombre ? ' icone-tuile--sombre' : ''}" aria-hidden="true">${illu(nom)}</span>`;
@@ -1495,8 +1461,8 @@ function entete({ titre, chapo, retour, actions, illuNom, extra = '' }) {
 }
 function carteRdv(e) {
   return `<li><a class="rdv-carte" href="#/evenement/${e.id}">
-    ${icone(e.illu)}
-    <span class="rdv-carte__texte"><span class="rdv-carte__titre">${e.titre}</span><span class="rdv-carte__date">${cap(dateCourte(e.date))}<span class="sr-only"> ${d(e.date).getFullYear()}</span></span></span>
+    ${tuile(e.date)}
+    <span class="rdv-carte__texte"><span class="rdv-carte__titre">${e.titre}</span><span class="rdv-carte__date">${cap(JOURS[d(e.date).getDay()])} à ${e.heure}<span class="sr-only">, ${dateCourte(e.date)} ${d(e.date).getFullYear()}</span></span></span>
     ${prixPastille(e)}
     <span class="chevron" aria-hidden="true">${ICO.suivant}</span>
   </a></li>`;
@@ -2359,6 +2325,7 @@ const ROUTES = [
 function lire(cle) { try { return JSON.parse(localStorage.getItem(cle)); } catch (e) { return null; } }
 function ecrire(cle, v) { try { if (v === null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch (e) {  } }
 let SESSION = lire('cdf-session');
+const ORGA_ORIGINE = JSON.stringify(ORGA);
 const CLE_ESPACE = 'cdf-espace';
 (function restaurer() {
   const sauve = lire(CLE_ESPACE);
@@ -2373,6 +2340,16 @@ const CLE_ESPACE = 'cdf-espace';
   if (ancien) Object.values(ORGA).forEach(l => l.forEach(s => { if (ancien[s.id]) s.inscrits = ancien[s.id]; }));
 })();
 function sauver() { ecrire(CLE_ESPACE, { orga: ORGA, perso: PERSO, brouillons: BROUILLONS }); }
+function reinitialiser() {
+  ['cdf-espace', 'cdf-orga', 'cdf-session'].forEach(k => ecrire(k, null));
+  Object.keys(ORGA).forEach(k => { delete ORGA[k]; });
+  Object.assign(ORGA, JSON.parse(ORGA_ORIGINE));
+  PERSO.length = 0;
+  Object.keys(BROUILLONS).forEach(k => { delete BROUILLONS[k]; });
+  SESSION = null;
+  FILTRE_ORGA = 'tout';
+  aller('#/benevoles', true);
+}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 function typo(html) {
@@ -2382,7 +2359,6 @@ function typo(html) {
     .replace(/(\d) (h|€|km|Ko|ans|min)(?=[\s<.,)]|$)/g, '$1 $2');
 }
 function coquille() {
-  const aa = `<button class="btn-outil" type="button" data-action="confort" aria-expanded="false" aria-controls="confort"><span aria-hidden="true">Aa</span><span class="sr-only">Confort de lecture : taille du texte, contraste et animations</span></button>`;
   if (ESPACE) {
     $('#entete').innerHTML = typo(`
     <div class="wrap entete-site__barre">
@@ -2391,7 +2367,6 @@ function coquille() {
         <span><span class="marque__nom">Espace bénévoles</span><span class="marque__lieu">Comité des Fêtes de Soulaines</span></span>
         <span class="sr-only">, accueil</span>
       </a>
-      ${aa}
     </div>`);
     $('#pied').innerHTML = typo(`
     <div class="wrap pied__espace">
@@ -2413,7 +2388,6 @@ function coquille() {
         </a>
         <nav class="nav-site" aria-label="Principale"><ul>${NAV.map(([k, h, l]) => `<li><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
         <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace bénévoles</span></a>
-        ${aa}
         <button class="btn-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="menu">${ICO.menu} Menu</button>
       </div>`);
     $('#menu').innerHTML = typo(`
@@ -2447,24 +2421,18 @@ function coquille() {
       </div>
       <div class="wrap"><p class="pied__bas">© 2026 Comité des Fêtes de Soulaines-sur-Aubance</p></div>`);
   }
-  $('#confort').innerHTML = typo(`
-    <h2 id="confort-titre">Confort de lecture</h2>
-    <fieldset><legend>Taille du texte</legend>
-      <div class="tailles">
-        <label><input type="radio" name="taille" value="1" aria-label="Taille normale"><span style="font-size:1.1rem">A</span></label>
-        <label><input type="radio" name="taille" value="2" aria-label="Grande taille"><span style="font-size:1.5rem">A</span></label>
-        <label><input type="radio" name="taille" value="3" aria-label="Très grande taille"><span style="font-size:1.95rem">A</span></label>
-      </div>
-    </fieldset>
-    <label class="interrupteur"><span>Contraste renforcé</span><input type="checkbox" role="switch" name="contraste"></label>
-    <label class="interrupteur"><span>Animations décoratives</span><input type="checkbox" role="switch" name="animations"></label>
-    <p class="aide">Ces réglages restent enregistrés sur cet appareil.</p>
-    <button class="btn btn--contour btn--large confort__fermer" type="button" data-action="fermer-confort">Fermer</button>`);
 }
+let ROUTE = location.hash;
 function lireRoute() {
-  const h = location.hash.replace(/^#\/?/, '');
+  const h = ROUTE.replace(/^#\/?/, '');
   const [chemin, q] = h.split('?');
   return { chemin: (chemin || '').replace(/\/$/, ''), params: new URLSearchParams(q || '') };
+}
+function aller(h, forcer = false) {
+  if (h === ROUTE && !forcer) return;
+  ROUTE = h;
+  try { location.hash = h; } catch (e) {  }
+  rendre();
 }
 function remplacerAdresse(fragment) {
   try { history.replaceState(null, '', `${location.href.split('#')[0]}${fragment}`); } catch (e) {  }
@@ -2489,15 +2457,11 @@ const obsOnglets = 'ResizeObserver' in window
   : null;
 function rendre({ premier = false, garderScroll = false } = {}) {
   let { chemin, params } = lireRoute();
-  if (chemin === 'reinitialiser') {
-    ['cdf-espace', 'cdf-orga', 'cdf-session'].forEach(k => ecrire(k, null));
-    remplacerAdresse('#/benevoles');
-    location.reload();
-    return;
-  }
+  if (chemin === 'reinitialiser') { reinitialiser(); return; }
   let r = ROUTES.find(([re]) => re.test(chemin));
   if (ESPACE && (!r || r[1] !== 'benevoles')) {
     chemin = 'benevoles';
+    ROUTE = '#/benevoles';
     remplacerAdresse('#/benevoles');
     r = ROUTES.find(([re]) => re.test(chemin));
   }
@@ -2599,33 +2563,8 @@ function fermerMenu(rendreFocus = true) {
   $$('[data-action="menu"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
   if (rendreFocus && dernierFocus) dernierFocus.focus();
 }
-let PREFS = Object.assign({ taille: 1, contraste: false, animations: true }, lire('cdf-prefs') || {});
 function animationsPermises() {
-  return PREFS.animations !== false && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-function appliquerPrefs() {
-  const html = document.documentElement;
-  html.classList.remove('taille-2', 'taille-3');
-  if (PREFS.taille > 1) html.classList.add(`taille-${PREFS.taille}`);
-  html.classList.toggle('contraste', !!PREFS.contraste);
-  html.classList.toggle('calme', PREFS.animations === false);
-  const c = $('#confort');
-  if (c) {
-    $$('input[name="taille"]', c).forEach(i => { i.checked = Number(i.value) === Number(PREFS.taille); });
-    const s = $('input[name="contraste"]', c);
-    if (s) s.checked = !!PREFS.contraste;
-    const an = $('input[name="animations"]', c);
-    if (an) an.checked = PREFS.animations !== false;
-  }
-  requestAnimationFrame(ajusterTitres);
-}
-function basculerConfort(ouvrir) {
-  const c = $('#confort');
-  const b = $('[data-action="confort"]');
-  const o = ouvrir === undefined ? c.hidden : ouvrir;
-  c.hidden = !o;
-  b.setAttribute('aria-expanded', String(o));
-  if (o) $('input[name="taille"]:checked', c)?.focus(); else b.focus();
+  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 let minuteur = 0;
 let ANNULER = null;
@@ -2772,7 +2711,7 @@ function soumettre(f) {
     if (marquer(i, $('#code-err'), !role)) { i.focus(); return; }
     SESSION = { role };
     ecrire('cdf-session', SESSION);
-    location.hash = '#/benevoles/qui';
+    aller('#/benevoles/qui');
     return;
   }
   if (type === 'nouvelle') creerManifestation(f, false);
@@ -2804,7 +2743,7 @@ function creerManifestation(f, brouillon) {
   if (brouillon) BROUILLONS[eid] = true; else delete BROUILLONS[eid];
   sauver();
   FILTRE_ORGA = 'tout';
-  location.hash = `#/benevoles/manifestation/${eid}`;
+  aller(`#/benevoles/manifestation/${eid}`);
   toast(brouillon ? `Brouillon enregistré : seul le bureau voit « ${nom} ».` : `« ${nom} » : les inscriptions sont ouvertes.`);
 }
 let EDITION = null;
@@ -2901,7 +2840,7 @@ document.addEventListener('click', ev => {
       if (h.startsWith('#/')) {
         if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
         ev.preventDefault();
-        if (location.hash !== h) location.hash = h;
+        aller(h);
         return;
       }
       ev.preventDefault();
@@ -2916,8 +2855,6 @@ document.addEventListener('click', ev => {
   switch (act) {
     case 'menu': ouvrirMenu(); break;
     case 'fermer-menu': fermerMenu(); break;
-    case 'confort': basculerConfort(); break;
-    case 'fermer-confort': basculerConfort(false); break;
     case 'agenda': proposerAgenda(evt(id)); break;
     case 'ics': fichierIcs([evt(id)], `comite-des-fetes-${id}.ics`); fermerFeuille(); toast('Le fichier agenda est téléchargé : ouvrez-le pour ajouter la date.'); break;
     case 'agenda-tout': fichierIcs(EVENEMENTS, 'agenda-comite-des-fetes-2027.ics'); toast('Toutes les dates de 2027 sont dans le fichier téléchargé.'); break;
@@ -2927,10 +2864,10 @@ document.addEventListener('click', ev => {
     case 'copier': ev.preventDefault(); (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.url) : Promise.reject()).then(() => toast('Lien copié : collez-le dans un message.'), () => toast('Copie impossible sur cet appareil.')); fermerFeuille(); break;
     case 'fermer-feuille': fermerFeuille(); break;
     case 'imprimer-agenda':
-      if (lireRoute().chemin !== 'agenda') { location.hash = '#/agenda'; setTimeout(() => window.print(), 350); } else window.print();
+      if (lireRoute().chemin !== 'agenda') { aller('#/agenda'); setTimeout(() => window.print(), 350); } else window.print();
       break;
     case 'imprimer': window.print(); break;
-    case 'valider-resa': location.hash = `#/merci/${id}`; break;
+    case 'valider-resa': aller(`#/merci/${id}`); break;
     case 'ouvrir-helloasso': ev.preventDefault(); toast('Billetterie en ligne bientôt disponible.'); break;
     case 'doc': ev.preventDefault(); toast('Document bientôt disponible.'); break;
     case 'annee': {
@@ -2948,10 +2885,10 @@ document.addEventListener('click', ev => {
     case 'choisir': {
       SESSION = { role: SESSION.role, membre: id };
       ecrire('cdf-session', $('#souvenir') && !$('#souvenir').checked ? null : SESSION);
-      location.hash = '#/benevoles';
+      aller('#/benevoles');
       break;
     }
-    case 'deconnexion': SESSION = null; ecrire('cdf-session', null); if (location.hash === '#/benevoles') rendre(); else location.hash = '#/benevoles'; break;
+    case 'deconnexion': SESSION = null; ecrire('cdf-session', null); aller('#/benevoles', true); break;
     case 'inscrire': inscrire(id, true); break;
     case 'desinscrire': inscrire(id, false); break;
     case 'filtre': {
@@ -3005,6 +2942,22 @@ document.addEventListener('click', ev => {
     default: break;
   }
 });
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button[type="submit"]');
+  const f = b && b.form;
+  if (!f || !f.dataset.form) return;
+  ev.preventDefault();
+  soumettre(f);
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter' || ev.isComposing || ev.defaultPrevented) return;
+  const t = ev.target;
+  if (!t.matches || !t.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"])')) return;
+  const f = t.form;
+  if (!f || !f.dataset.form) return;
+  ev.preventDefault();
+  soumettre(f);
+});
 document.addEventListener('submit', ev => {
   const f = ev.target.closest('form[data-form]');
   if (!f) return;
@@ -3013,9 +2966,6 @@ document.addEventListener('submit', ev => {
 });
 document.addEventListener('change', ev => {
   const t = ev.target;
-  if (t.name === 'taille') { PREFS.taille = Number(t.value); ecrire('cdf-prefs', PREFS); appliquerPrefs(); }
-  if (t.name === 'contraste') { PREFS.contraste = t.checked; ecrire('cdf-prefs', PREFS); appliquerPrefs(); }
-  if (t.name === 'animations') { PREFS.animations = t.checked; ecrire('cdf-prefs', PREFS); appliquerPrefs(); }
   if (t.type === 'file') {
     const ul = t.closest('.champ').querySelector('.fichiers');
     ul.innerHTML = Array.from(t.files).map(f => `<li>${ICO.photo.replace('class="ico"', 'class="ico" style="width:18px;height:18px;display:inline-block;vertical-align:-3px"')} ${f.name}</li>`).join('');
@@ -3035,7 +2985,6 @@ document.addEventListener('input', ev => {
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') {
     if (!$('#menu').hidden) fermerMenu();
-    if (!$('#confort').hidden) basculerConfort(false);
   }
   const onglet = ev.target.closest && ev.target.closest('.onglet');
   if (onglet && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) {
@@ -3049,9 +2998,8 @@ document.addEventListener('keydown', ev => {
     else if (!ev.shiftKey && document.activeElement === f[f.length - 1]) { ev.preventDefault(); f[0].focus(); }
   }
 });
-window.addEventListener('hashchange', () => rendre());
+window.addEventListener('hashchange', () => { if (location.hash !== ROUTE) { ROUTE = location.hash; rendre(); } });
 coquille();
-appliquerPrefs();
 rendre({ premier: true });
 </script>
 </body>

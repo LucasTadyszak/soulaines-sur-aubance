@@ -27,8 +27,8 @@ feuille de saisie avec « Annuler » et « Enregistrer ».
 Les textes, prix, noms, horaires et photos sont fictifs : ils seront remplacés par les vraies informations.
 
 Animations : calmes et rares. Le contenu apparaît en douceur au défilement, les pages se succèdent en
-fondu, les cartes réagissent au survol. Elles s'arrêtent avec « Animations décoratives » dans le bouton
-« Aa », ou automatiquement si l'appareil demande moins d'animations.
+fondu, les cartes réagissent au survol. Elles s'arrêtent d'elles-mêmes si l'appareil demande de réduire
+les animations, et le contraste renforcé de l'appareil est lui aussi pris en compte.
 
 ## Sources
 

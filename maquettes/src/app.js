@@ -1,5 +1,5 @@
 /* =====================================================================
-   Application : routeur, en-tête, menu, confort de lecture, formulaires,
+   Application : routeur, en-tête, menu, formulaires,
    agenda (.ics), partage, visionneuse, espace bénévoles.
    ===================================================================== */
 
@@ -32,11 +32,12 @@ const ROUTES = [
   [/^benevoles\/nouvelle$/, 'benevoles', 'Nouvelle manifestation', pageNouvelle],
 ];
 
-/* ---------- Stockage local (préférences, session de démonstration) ---------- */
+/* ---------- Stockage local (session et données de démonstration) ---------- */
 function lire(cle) { try { return JSON.parse(localStorage.getItem(cle)); } catch (e) { return null; } }
 function ecrire(cle, v) { try { if (v === null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch (e) { /* navigation privée */ } }
 
 let SESSION = lire('cdf-session');
+const ORGA_ORIGINE = JSON.stringify(ORGA);
 /* Plannings, inscriptions, fêtes créées et brouillons : enregistrés sur l'appareil */
 const CLE_ESPACE = 'cdf-espace';
 (function restaurer() {
@@ -52,6 +53,17 @@ const CLE_ESPACE = 'cdf-espace';
   if (ancien) Object.values(ORGA).forEach(l => l.forEach(s => { if (ancien[s.id]) s.inscrits = ancien[s.id]; }));
 })();
 function sauver() { ecrire(CLE_ESPACE, { orga: ORGA, perso: PERSO, brouillons: BROUILLONS }); }
+// Remet la démonstration dans son état d'origine (adresse #/reinitialiser)
+function reinitialiser() {
+  ['cdf-espace', 'cdf-orga', 'cdf-session'].forEach(k => ecrire(k, null));
+  Object.keys(ORGA).forEach(k => { delete ORGA[k]; });
+  Object.assign(ORGA, JSON.parse(ORGA_ORIGINE));
+  PERSO.length = 0;
+  Object.keys(BROUILLONS).forEach(k => { delete BROUILLONS[k]; });
+  SESSION = null;
+  FILTRE_ORGA = 'tout';
+  aller('#/benevoles', true);
+}
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -64,9 +76,8 @@ function typo(html) {
     .replace(/(\d) (h|€|km|Ko|ans|min)(?=[\s<.,)]|$)/g, '$1 $2');
 }
 
-/* ---------- Coquille : en-tête, menu, confort, pied, dialogues ---------- */
+/* ---------- Coquille : en-tête, menu, pied, dialogues ---------- */
 function coquille() {
-  const aa = `<button class="btn-outil" type="button" data-action="confort" aria-expanded="false" aria-controls="confort"><span aria-hidden="true">Aa</span><span class="sr-only">Confort de lecture : taille du texte, contraste et animations</span></button>`;
   if (ESPACE) {
     $('#entete').innerHTML = typo(`
     <div class="wrap entete-site__barre">
@@ -75,7 +86,6 @@ function coquille() {
         <span><span class="marque__nom">Espace bénévoles</span><span class="marque__lieu">Comité des Fêtes de Soulaines</span></span>
         <span class="sr-only">, accueil</span>
       </a>
-      ${aa}
     </div>`);
     $('#pied').innerHTML = typo(`
     <div class="wrap pied__espace">
@@ -97,7 +107,6 @@ function coquille() {
         </a>
         <nav class="nav-site" aria-label="Principale"><ul>${NAV.map(([k, h, l]) => `<li><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
         <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace bénévoles</span></a>
-        ${aa}
         <button class="btn-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="menu">${ICO.menu} Menu</button>
       </div>`);
 
@@ -132,27 +141,22 @@ function coquille() {
       </div>
       <div class="wrap"><p class="pied__bas">© 2026 Comité des Fêtes de Soulaines-sur-Aubance</p></div>`);
   }
-
-  $('#confort').innerHTML = typo(`
-    <h2 id="confort-titre">Confort de lecture</h2>
-    <fieldset><legend>Taille du texte</legend>
-      <div class="tailles">
-        <label><input type="radio" name="taille" value="1" aria-label="Taille normale"><span style="font-size:1.1rem">A</span></label>
-        <label><input type="radio" name="taille" value="2" aria-label="Grande taille"><span style="font-size:1.5rem">A</span></label>
-        <label><input type="radio" name="taille" value="3" aria-label="Très grande taille"><span style="font-size:1.95rem">A</span></label>
-      </div>
-    </fieldset>
-    <label class="interrupteur"><span>Contraste renforcé</span><input type="checkbox" role="switch" name="contraste"></label>
-    <label class="interrupteur"><span>Animations décoratives</span><input type="checkbox" role="switch" name="animations"></label>
-    <p class="aide">Ces réglages restent enregistrés sur cet appareil.</p>
-    <button class="btn btn--contour btn--large confort__fermer" type="button" data-action="fermer-confort">Fermer</button>`);
 }
 
 /* ---------- Routeur ---------- */
+// La route affichée est gardée en mémoire : l'adresse (#/...) la reflète, mais l'affichage n'en dépend
+// pas, car certains aperçus intégrés refusent de modifier l'adresse de la page.
+let ROUTE = location.hash;
 function lireRoute() {
-  const h = location.hash.replace(/^#\/?/, '');
+  const h = ROUTE.replace(/^#\/?/, '');
   const [chemin, q] = h.split('?');
   return { chemin: (chemin || '').replace(/\/$/, ''), params: new URLSearchParams(q || '') };
+}
+function aller(h, forcer = false) {
+  if (h === ROUTE && !forcer) return;
+  ROUTE = h;
+  try { location.hash = h; } catch (e) { /* aperçu intégré : l'adresse reste telle quelle */ }
+  rendre();
 }
 
 // Remplace le fragment de l'adresse sans recharger. Construite depuis le document lui-même
@@ -183,16 +187,12 @@ const obsOnglets = 'ResizeObserver' in window
   : null;
 function rendre({ premier = false, garderScroll = false } = {}) {
   let { chemin, params } = lireRoute();
-  if (chemin === 'reinitialiser') {
-    ['cdf-espace', 'cdf-orga', 'cdf-session'].forEach(k => ecrire(k, null));
-    remplacerAdresse('#/benevoles');
-    location.reload();
-    return;
-  }
+  if (chemin === 'reinitialiser') { reinitialiser(); return; }
   let r = ROUTES.find(([re]) => re.test(chemin));
   // Prototype de l'espace bénévoles : seules ses pages existent
   if (ESPACE && (!r || r[1] !== 'benevoles')) {
     chemin = 'benevoles';
+    ROUTE = '#/benevoles';
     remplacerAdresse('#/benevoles');
     r = ROUTES.find(([re]) => re.test(chemin));
   }
@@ -306,34 +306,10 @@ function fermerMenu(rendreFocus = true) {
   if (rendreFocus && dernierFocus) dernierFocus.focus();
 }
 
-/* ---------- Confort de lecture ---------- */
-let PREFS = Object.assign({ taille: 1, contraste: false, animations: true }, lire('cdf-prefs') || {});
+/* ---------- Mouvement ---------- */
+// Les animations suivent le réglage « réduire les animations » de l'appareil
 function animationsPermises() {
-  return PREFS.animations !== false && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-function appliquerPrefs() {
-  const html = document.documentElement;
-  html.classList.remove('taille-2', 'taille-3');
-  if (PREFS.taille > 1) html.classList.add(`taille-${PREFS.taille}`);
-  html.classList.toggle('contraste', !!PREFS.contraste);
-  html.classList.toggle('calme', PREFS.animations === false);
-  const c = $('#confort');
-  if (c) {
-    $$('input[name="taille"]', c).forEach(i => { i.checked = Number(i.value) === Number(PREFS.taille); });
-    const s = $('input[name="contraste"]', c);
-    if (s) s.checked = !!PREFS.contraste;
-    const an = $('input[name="animations"]', c);
-    if (an) an.checked = PREFS.animations !== false;
-  }
-  requestAnimationFrame(ajusterTitres);
-}
-function basculerConfort(ouvrir) {
-  const c = $('#confort');
-  const b = $('[data-action="confort"]');
-  const o = ouvrir === undefined ? c.hidden : ouvrir;
-  c.hidden = !o;
-  b.setAttribute('aria-expanded', String(o));
-  if (o) $('input[name="taille"]:checked', c)?.focus(); else b.focus();
+  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /* ---------- Toast ---------- */
@@ -495,7 +471,7 @@ function soumettre(f) {
     if (marquer(i, $('#code-err'), !role)) { i.focus(); return; }
     SESSION = { role };
     ecrire('cdf-session', SESSION);
-    location.hash = '#/benevoles/qui';
+    aller('#/benevoles/qui');
     return;
   }
   if (type === 'nouvelle') creerManifestation(f, false);
@@ -528,7 +504,7 @@ function creerManifestation(f, brouillon) {
   if (brouillon) BROUILLONS[eid] = true; else delete BROUILLONS[eid];
   sauver();
   FILTRE_ORGA = 'tout';
-  location.hash = `#/benevoles/manifestation/${eid}`;
+  aller(`#/benevoles/manifestation/${eid}`);
   toast(brouillon ? `Brouillon enregistré : seul le bureau voit « ${nom} ».` : `« ${nom} » : les inscriptions sont ouvertes.`);
 }
 
@@ -631,7 +607,7 @@ document.addEventListener('click', ev => {
       if (h.startsWith('#/')) {
         if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
         ev.preventDefault();
-        if (location.hash !== h) location.hash = h;
+        aller(h);
         return;
       }
       ev.preventDefault();
@@ -646,8 +622,6 @@ document.addEventListener('click', ev => {
   switch (act) {
     case 'menu': ouvrirMenu(); break;
     case 'fermer-menu': fermerMenu(); break;
-    case 'confort': basculerConfort(); break;
-    case 'fermer-confort': basculerConfort(false); break;
     case 'agenda': proposerAgenda(evt(id)); break;
     case 'ics': fichierIcs([evt(id)], `comite-des-fetes-${id}.ics`); fermerFeuille(); toast('Le fichier agenda est téléchargé : ouvrez-le pour ajouter la date.'); break;
     case 'agenda-tout': fichierIcs(EVENEMENTS, 'agenda-comite-des-fetes-2027.ics'); toast('Toutes les dates de 2027 sont dans le fichier téléchargé.'); break;
@@ -657,10 +631,10 @@ document.addEventListener('click', ev => {
     case 'copier': ev.preventDefault(); (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.url) : Promise.reject()).then(() => toast('Lien copié : collez-le dans un message.'), () => toast('Copie impossible sur cet appareil.')); fermerFeuille(); break;
     case 'fermer-feuille': fermerFeuille(); break;
     case 'imprimer-agenda':
-      if (lireRoute().chemin !== 'agenda') { location.hash = '#/agenda'; setTimeout(() => window.print(), 350); } else window.print();
+      if (lireRoute().chemin !== 'agenda') { aller('#/agenda'); setTimeout(() => window.print(), 350); } else window.print();
       break;
     case 'imprimer': window.print(); break;
-    case 'valider-resa': location.hash = `#/merci/${id}`; break;
+    case 'valider-resa': aller(`#/merci/${id}`); break;
     case 'ouvrir-helloasso': ev.preventDefault(); toast('Billetterie en ligne bientôt disponible.'); break;
     case 'doc': ev.preventDefault(); toast('Document bientôt disponible.'); break;
     case 'annee': {
@@ -678,10 +652,10 @@ document.addEventListener('click', ev => {
     case 'choisir': {
       SESSION = { role: SESSION.role, membre: id };
       ecrire('cdf-session', $('#souvenir') && !$('#souvenir').checked ? null : SESSION);
-      location.hash = '#/benevoles';
+      aller('#/benevoles');
       break;
     }
-    case 'deconnexion': SESSION = null; ecrire('cdf-session', null); if (location.hash === '#/benevoles') rendre(); else location.hash = '#/benevoles'; break;
+    case 'deconnexion': SESSION = null; ecrire('cdf-session', null); aller('#/benevoles', true); break;
     case 'inscrire': inscrire(id, true); break;
     case 'desinscrire': inscrire(id, false); break;
     case 'filtre': {
@@ -736,6 +710,25 @@ document.addEventListener('click', ev => {
   }
 });
 
+/* Les formulaires sont traités par le script : le bouton ou la touche Entrée appelle soumettre(),
+   sans passer par l'envoi du navigateur. Celui-ci est bloqué dans un aperçu intégré qui n'autorise
+   pas les formulaires (réglage « allow-forms »), et rien ne se passerait. */
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button[type="submit"]');
+  const f = b && b.form;
+  if (!f || !f.dataset.form) return;
+  ev.preventDefault();
+  soumettre(f);
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter' || ev.isComposing || ev.defaultPrevented) return;
+  const t = ev.target;
+  if (!t.matches || !t.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"])')) return;
+  const f = t.form;
+  if (!f || !f.dataset.form) return;
+  ev.preventDefault();
+  soumettre(f);
+});
 document.addEventListener('submit', ev => {
   const f = ev.target.closest('form[data-form]');
   if (!f) return;
@@ -745,9 +738,6 @@ document.addEventListener('submit', ev => {
 
 document.addEventListener('change', ev => {
   const t = ev.target;
-  if (t.name === 'taille') { PREFS.taille = Number(t.value); ecrire('cdf-prefs', PREFS); appliquerPrefs(); }
-  if (t.name === 'contraste') { PREFS.contraste = t.checked; ecrire('cdf-prefs', PREFS); appliquerPrefs(); }
-  if (t.name === 'animations') { PREFS.animations = t.checked; ecrire('cdf-prefs', PREFS); appliquerPrefs(); }
   if (t.type === 'file') {
     const ul = t.closest('.champ').querySelector('.fichiers');
     ul.innerHTML = Array.from(t.files).map(f => `<li>${ICO.photo.replace('class="ico"', 'class="ico" style="width:18px;height:18px;display:inline-block;vertical-align:-3px"')} ${f.name}</li>`).join('');
@@ -770,7 +760,6 @@ document.addEventListener('input', ev => {
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') {
     if (!$('#menu').hidden) fermerMenu();
-    if (!$('#confort').hidden) basculerConfort(false);
   }
   const onglet = ev.target.closest && ev.target.closest('.onglet');
   if (onglet && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) {
@@ -785,9 +774,9 @@ document.addEventListener('keydown', ev => {
   }
 });
 
-window.addEventListener('hashchange', () => rendre());
+// Retour arrière du navigateur ou adresse modifiée à la main
+window.addEventListener('hashchange', () => { if (location.hash !== ROUTE) { ROUTE = location.hash; rendre(); } });
 
 /* ---------- Démarrage ---------- */
 coquille();
-appliquerPrefs();
 rendre({ premier: true });

@@ -4,6 +4,4 @@ window.__demo = {
   code(role) { SESSION = { role }; rendre({ premier: true }); },
   deconnecter() { SESSION = null; ecrire('cdf-session', null); rendre({ premier: true }); },
   menu() { ouvrirMenu(); },
-  confort() { basculerConfort(true); },
-  prefs(p) { PREFS = Object.assign(PREFS, p); appliquerPrefs(); },
 };

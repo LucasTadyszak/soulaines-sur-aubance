@@ -146,9 +146,9 @@ const IMG = n => `planches/${n}.jpg`;
 
 const ECRANS = [
   { id: 'accueil', titre: 'Accueil', intro: 'Un titre, la prochaine fête, puis l’année.', notes: [
-    'Un grand titre, rien de plus.', 'La prochaine fête : date, lieu, réservation.', 'Les rendez-vous en cartes, un toucher pour le détail.'] },
-  { id: 'menu', titre: 'Menu et confort de lecture', intro: 'Un menu en toutes lettres, des réglages toujours là.', legendes: ['Menu ouvert', 'Confort de lecture', 'Menu sur tablette', 'Réglages sur ordinateur'], notes: [
-    'Menu plein écran, en grands caractères.', '« Aa » : taille du texte, contraste, animations.', 'Sur ordinateur, les rubriques restent visibles.'] },
+    'Un grand titre, rien de plus.', 'La prochaine fête : date, lieu, réservation.', 'Les rendez-vous : la date façon app Calendrier.'] },
+  { id: 'menu', titre: 'Menu et pied de page', intro: 'Un menu en toutes lettres, les contacts à portée de main.', legendes: ['Menu ouvert', 'Pied de page', 'Menu sur tablette', 'Navigation sur ordinateur'], notes: [
+    'Menu plein écran, en grands caractères.', 'Téléphone, e-mail et réseaux en un toucher.', 'Sur ordinateur, les rubriques restent visibles.'] },
   { id: 'agenda', titre: 'Agenda', intro: 'Toute l’année, saison par saison.', notes: [
     'Une ligne par fête : date, lieu, réservation.', 'Pas encore ouvert : « Être prévenu ».', 'Imprimable en A4, ajout à l’agenda du téléphone.'] },
   { id: 'evenement', titre: 'Fiche d’une fête', intro: 'L’essentiel en haut, les détails dessous.', legendes: ['Haut de la fiche', 'Les infos', 'Tablette', 'Ordinateur'], notes: [
@@ -249,7 +249,7 @@ pages.push(`<section class="pl">${entete('Couleurs, lettres et éléments')}
       <div class="nuancier">
         <div class="nuance"><span style="background:#1D1D1F"></span><p><b>Presque noir</b>Texte</p></div>
         <div class="nuance"><span style="background:#17734F"></span><p><b>Vert du comité</b>Boutons, liens</p></div>
-        <div class="nuance"><span style="background:#B8461B"></span><p><b>Orange</b>Dates</p></div>
+        <div class="nuance"><span style="background:#D70015"></span><p><b>Rouge</b>Dates</p></div>
         <div class="nuance"><span style="background:#6E6E73"></span><p><b>Gris</b>Texte secondaire</p></div>
         <div class="nuance"><span style="background:#F5F5F7"></span><p><b>Gris très clair</b>Fond</p></div>
       </div>
@@ -259,7 +259,7 @@ pages.push(`<section class="pl">${entete('Couleurs, lettres et éléments')}
       </div>
       <div class="composants">
         <a class="billet" href="#"><span class="billet__corps">Je réserve ma place</span><span class="billet__talon">10 €<small>par équipe</small></span></a>
-        <span class="tuile tuile--grande" aria-hidden="true"><span class="tuile__mois">janv</span><span class="tuile__jour">23</span></span>
+        <span class="tuile tuile--grande" aria-hidden="true"><span class="tuile__mois">janv.</span><span class="tuile__jour">23</span></span>
         <span class="statut">J-62</span><span class="badge">Bureau</span><span class="pastille pastille--menthe">Gratuit</span>
         <span class="btn">Je m’inscris</span><span class="btn btn--contour">Tout l’agenda</span>
         <span class="filtres" aria-hidden="true"><span class="filtre" aria-pressed="true" style="display:grid;place-items:center">Toutes</span><span class="filtre" style="display:grid;place-items:center">À pourvoir</span><span class="filtre" style="display:grid;place-items:center">Mes inscriptions</span></span>
@@ -312,7 +312,7 @@ ECRANS.forEach(e => {
 pages.push(`<section class="pl">${entete('Adapté à tous les habitants')}
   <div class="pl-corps"><div class="acc">
     <section><span class="icone-tuile">${ICO.aa}</span><h3>Lire facilement</h3><p>Police d’écran très lisible, grands caractères, contrastes vérifiés.</p></section>
-    <section><span class="icone-tuile">${ICO.info}</span><h3>Régler l’affichage</h3><p>« Aa » : texte plus grand, contraste renforcé, animations coupées.</p></section>
+    <section><span class="icone-tuile">${ICO.info}</span><h3>Suivre votre appareil</h3><p>Zoom du navigateur, contraste renforcé et animations réduites : vos réglages sont respectés.</p></section>
     <section><span class="icone-tuile">${ICO.benevole}</span><h3>Toucher sans se tromper</h3><p>Gros boutons, écrits en toutes lettres.</p></section>
     <section><span class="icone-tuile">${ICO.public}</span><h3>Lecteurs d’écran</h3><p>Titres clairs, dates lues en entier, champs expliqués.</p></section>
     <section><span class="icone-tuile">${ICO.tel}</span><h3>Toujours quelqu’un</h3><p>Un numéro pour réserver ou se faire aider.</p></section>

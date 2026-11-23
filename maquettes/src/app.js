@@ -155,6 +155,12 @@ function lireRoute() {
   return { chemin: (chemin || '').replace(/\/$/, ''), params: new URLSearchParams(q || '') };
 }
 
+// Remplace le fragment de l'adresse sans recharger. Construite depuis le document lui-même
+// (et non une adresse relative), elle fonctionne aussi dans un aperçu intégré (cadre « srcdoc »).
+function remplacerAdresse(fragment) {
+  try { history.replaceState(null, '', `${location.href.split('#')[0]}${fragment}`); } catch (e) { /* aperçu intégré : l'adresse reste telle quelle */ }
+}
+
 let SECTION = 'accueil';
 // Le contenu apparaît en douceur quand il entre à l'écran (sauf si les animations sont coupées)
 const APPARITIONS = '.vedette, .rdv-liste > li, .coupdemain, .albums > li, .lettre, .saison, .ticket-cont, .affiche, .infos > div, .deroule, .cote, .valeur, .portrait, .deux-col > *, .joindre > li, .voie, .partenaire, .suivre, .prochaine, .cartes-tdb > section, .manifs--grille > li, .missions, .faites, .orga__panneau, .entree, .noms > li, .modeles, .editeur';
@@ -179,7 +185,7 @@ function rendre({ premier = false, garderScroll = false } = {}) {
   let { chemin, params } = lireRoute();
   if (chemin === 'reinitialiser') {
     ['cdf-espace', 'cdf-orga', 'cdf-session'].forEach(k => ecrire(k, null));
-    history.replaceState(null, '', '#/benevoles');
+    remplacerAdresse('#/benevoles');
     location.reload();
     return;
   }
@@ -187,7 +193,7 @@ function rendre({ premier = false, garderScroll = false } = {}) {
   // Prototype de l'espace bénévoles : seules ses pages existent
   if (ESPACE && (!r || r[1] !== 'benevoles')) {
     chemin = 'benevoles';
-    history.replaceState(null, '', '#/benevoles');
+    remplacerAdresse('#/benevoles');
     r = ROUTES.find(([re]) => re.test(chemin));
   }
   if (!r) r = ROUTES[0];
@@ -622,12 +628,16 @@ document.addEventListener('click', ev => {
     const a = ev.target.closest('a[href^="#"]');
     if (a) {
       const h = a.getAttribute('href');
-      if (h === '#') { ev.preventDefault(); return; }
-      if (!h.startsWith('#/')) {
+      if (h.startsWith('#/')) {
+        if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
         ev.preventDefault();
-        const cible = document.getElementById(h.slice(1));
-        if (cible) { cible.scrollIntoView({ behavior: 'smooth' }); const i = $('input', cible); if (i) setTimeout(() => i.focus({ preventScroll: true }), 400); }
+        if (location.hash !== h) location.hash = h;
+        return;
       }
+      ev.preventDefault();
+      if (h === '#') return;
+      const cible = document.getElementById(h.slice(1));
+      if (cible) { cible.scrollIntoView({ behavior: 'smooth' }); const i = $('input', cible); if (i) setTimeout(() => i.focus({ preventScroll: true }), 400); }
     }
     return;
   }

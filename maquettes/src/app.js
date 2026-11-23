@@ -246,17 +246,17 @@ function rendre({ premier = false, garderScroll = false } = {}) {
   }
 }
 
-/* ---------- Barre « Je réserve » : visible quand le billet de l'affiche sort de l'écran ---------- */
+/* ---------- Barre « Je réserve » : visible quand le bouton de l'affiche sort de l'écran ---------- */
 let observateur = null;
 function surveillerBarre() {
   if (observateur) { observateur.disconnect(); observateur = null; }
   const barre = $('.barre-resa');
-  const billet = $('.affiche .billet');
-  if (!barre || !billet || !('IntersectionObserver' in window)) return;
+  const ligne = $('.affiche .resa-ligne');
+  if (!barre || !ligne || !('IntersectionObserver' in window)) return;
   observateur = new IntersectionObserver(([e]) => {
     barre.classList.toggle('visible', !e.isIntersecting && e.boundingClientRect.top < 0);
   });
-  observateur.observe(billet);
+  observateur.observe(ligne);
 }
 
 /* ---------- Titres d'affiche ajustés à la largeur (lignes justifiées) ---------- */

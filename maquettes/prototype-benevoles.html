@@ -193,31 +193,14 @@ main { overflow-x: clip; }
 .statut--brouillon { background: var(--beige); color: var(--beige-texte); }
 .badge { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; background: var(--beige); color: var(--beige-texte); font-family: var(--texte); font-size: .75rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; line-height: 1.6; vertical-align: middle; }
 .badge--gris { background: var(--doux); color: var(--gris); }
-.billet {
-  display: inline-flex; align-items: stretch;
-  min-height: 52px;
-  border-radius: 999px;
-  background: var(--vert); color: #fff;
-  font-weight: 600; text-decoration: none;
-  transition: background-color .2s var(--courbe), transform .2s var(--courbe);
-}
-.billet:hover, .billet:focus-visible { background: var(--vert-fonce); text-decoration: none; }
-.billet:active { transform: scale(.985); }
-.billet__corps { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 16px 10px 24px; font-size: 1.0625rem; line-height: 1.2; letter-spacing: -.01em; }
-.billet__talon {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 6px 22px 6px 16px;
-  border-left: 1px solid rgba(255, 255, 255, .35);
-  font-size: 1.0625rem; font-weight: 700; line-height: 1.1; white-space: nowrap;
-}
-.billet__talon small { margin-top: 2px; font-weight: 500; font-size: .75rem; }
-.billet__talon--mot { font-size: 1rem; }
-.billet--large { display: flex; width: 100%; }
-.billet--compact { min-height: 46px; }
-.billet--compact .billet__corps { font-size: 1rem; padding-left: 20px; }
-.billet--compact .billet__talon { padding-right: 18px; }
-.attente { display: flex; align-items: center; gap: 8px; font-weight: 500; color: var(--gris); font-size: 1rem; }
-.attente .ico { width: 20px; height: 20px; }
+.resa-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.resa-ligne .btn { flex: 1 1 190px; }
+.prix { display: grid; gap: 2px; align-content: center; line-height: 1.2; }
+.prix-gros { font-size: 1.5rem; font-weight: 700; line-height: 1.05; letter-spacing: -.024em; color: var(--nuit); white-space: nowrap; }
+.prix-gros--gratuit { color: var(--vert); }
+.prix-detail { max-width: 15ch; font-size: .8125rem; line-height: 1.25; color: var(--gris); }
+.prix--attente { display: flex; align-items: center; gap: 8px; font-size: .9375rem; font-weight: 500; color: var(--gris); }
+.prix--attente .ico { width: 20px; height: 20px; flex: none; }
 .succes { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: var(--vert); color: #fff; }
 .succes .ico { width: 38px; height: 38px; stroke-width: 2.6; }
 .entete-site {
@@ -299,18 +282,19 @@ main { overflow-x: clip; }
 .vedette__titre a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .12em; }
 .vedette__titre + .meta { margin-top: 6px; }
 .vedette__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; }
+.vedette__actions .resa-ligne { flex: 1 1 100%; }
 .vedette__illu { order: -1; justify-self: center; width: min(58%, 210px); }
 @media (min-width: 720px) {
   .vedette { grid-template-columns: minmax(0, 1fr) 190px; column-gap: 40px; }
   .vedette__haut, .vedette__actions { grid-column: 1; }
   .vedette__illu { order: 0; grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 100%; }
-  .vedette__actions .billet { width: auto; min-width: 320px; }
+  .vedette__actions .resa-ligne { flex: 0 1 auto; }
+  .vedette__actions .resa-ligne .btn { flex: 0 0 auto; min-width: 212px; }
 }
 @media (min-width: 1240px) {
   .vedette { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 210px; align-items: center; column-gap: 48px; }
   .vedette__actions { grid-column: 2; grid-row: 1; }
   .vedette__illu { grid-column: 3; grid-row: 1; }
-  .vedette__actions .billet { min-width: 0; width: 100%; }
 }
 .titre-bloc { font-size: clamp(1.75rem, 5.5vw, 2.5rem); line-height: 1.08; letter-spacing: -.026em; }
 .entete-bloc { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; margin-bottom: 20px; }
@@ -426,22 +410,27 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 .agenda-ligne__titre a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
 .agenda-ligne__titre + .meta { margin-top: 2px; }
 .agenda-ligne__action { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 16px; }
-.agenda-ligne__action .billet { width: 100%; }
+.agenda-ligne__action .resa-ligne { flex: 1 1 100%; }
 @media (min-width: 720px) {
   .agenda-ligne { grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 16px 22px; padding: 18px 24px; }
   .agenda-ligne__action { grid-column: auto; }
-  .agenda-ligne__action .billet { width: auto; min-width: 260px; }
+  .agenda-ligne__action .resa-ligne { flex: 0 1 auto; flex-wrap: nowrap; }
+  .agenda-ligne__action .prix { min-width: 100px; justify-items: end; text-align: right; }
+  .agenda-ligne__action .prix--attente { justify-content: flex-end; }
+  .agenda-ligne__action .resa-ligne .btn { flex: 0 0 auto; min-width: 212px; }
 }
 .affiche { display: grid; gap: 22px; padding: clamp(22px, 4vw, 44px); }
 .affiche__corps { display: grid; gap: 18px; align-content: start; }
 .affiche__titre { margin-top: 2px; font-size: clamp(2.25rem, 8vw, 3.5rem); line-height: 1.04; letter-spacing: -.032em; }
 .affiche__resume { font-size: 1.1875rem; line-height: 1.42; color: var(--gris); max-width: 44ch; }
 .affiche__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; }
+.affiche__actions .resa-ligne { flex: 1 1 100%; }
 .affiche__illu { order: -1; justify-self: center; width: min(56%, 210px); }
 @media (min-width: 720px) {
   .affiche { grid-template-columns: minmax(0, 1fr) 210px; align-items: center; gap: 40px; }
   .affiche__illu { order: 0; width: 100%; }
-  .affiche__actions .billet { width: auto; min-width: 320px; }
+  .affiche__actions .resa-ligne { flex: 0 1 auto; }
+  .affiche__actions .resa-ligne .btn { flex: 0 0 auto; min-width: 212px; }
 }
 @media (min-width: 1024px) { .affiche { grid-template-columns: minmax(0, 1fr) 270px; padding: 48px 56px; } }
 .fiche { display: grid; gap: 40px; }
@@ -469,6 +458,9 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
   transform: translateY(110%); transition: transform .3s var(--courbe);
 }
 .barre-resa.visible { transform: none; }
+.barre-resa .resa-ligne { flex-wrap: nowrap; max-width: 560px; margin-inline: auto; }
+.barre-resa .prix-gros { font-size: 1.25rem; }
+.barre-resa .prix--attente { flex: 1 1 auto; }
 @media (min-width: 1024px) { .barre-resa { display: none; } }
 .tickets { display: grid; gap: 14px; max-width: 920px; }
 .ticket-cont { container-type: inline-size; width: 100%; }
@@ -482,15 +474,9 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 .ticket__corps { grid-area: corps; padding: 16px 18px 8px 4px; display: grid; gap: 2px; align-content: start; }
 .ticket__titre { font-size: 1.25rem; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; color: var(--nuit); }
 .ticket__talon { grid-area: talon; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 6px 18px 18px; }
-.ticket__prix { display: grid; gap: 2px; align-content: center; line-height: 1.2; }
-.prix-gros { font-size: 1.5rem; font-weight: 700; line-height: 1.05; letter-spacing: -.024em; color: var(--nuit); white-space: nowrap; }
-.prix-gros--gratuit { color: var(--vert); }
-.prix-detail { font-size: .8125rem; line-height: 1.25; color: var(--gris); }
-.ticket__prix--attente { display: flex; align-items: center; gap: 8px; font-size: .9375rem; font-weight: 500; color: var(--gris); }
-.ticket__prix--attente .ico { width: 20px; height: 20px; flex: none; }
 .ticket__action { flex: 1 1 auto; margin-left: auto; display: flex; justify-content: flex-end; }
 .ticket__action .btn { padding-inline: 20px; }
-.ticket__prix--attente { flex: 1 1 130px; }
+.ticket .prix--attente { flex: 1 1 130px; }
 @container (max-width: 339px) {
   .ticket__action { flex-basis: 100%; }
   .ticket__action .btn { width: 100%; }
@@ -501,7 +487,7 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
   .ticket__date { padding: 20px 0 20px 22px; }
   .ticket__corps { padding: 20px 16px 20px 6px; align-content: center; }
   .ticket__prix { grid-area: prix; min-width: 112px; padding: 0 20px; justify-items: end; text-align: right; }
-  .ticket__prix--attente { justify-content: flex-end; }
+  .ticket .prix--attente { justify-content: flex-end; }
   .ticket__action { grid-area: action; padding: 0 22px 0 0; }
   .ticket__action .btn { min-width: 212px; }
 }
@@ -1446,16 +1432,13 @@ function icone(nom, sombre = false) {
 function prixPastille(e) {
   return e.gratuit ? '<span class="pastille pastille--menthe">Gratuit</span>' : `<span class="pastille">${e.prix}</span>`;
 }
-function boutonResa(e, mode = '') {
+function boutonResa(e, petit = false) {
+  const taille = petit ? ' btn--petit' : '';
   if (e.statut === 'bientot') {
-    return `<p class="attente">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p>
-      <a class="btn btn--contour btn--petit" href="#lettre">${ICO.lettre} Être prévenu</a>`;
+    return `<div class="resa-ligne"><p class="prix prix--attente">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p>
+      <a class="btn btn--contour${taille}" href="#lettre">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`;
   }
-  const talon = e.gratuit
-    ? '<span class="billet__talon billet__talon--mot">Gratuit</span>'
-    : `<span class="billet__talon">${e.prix}<small>${e.prixDetail}</small></span>`;
-  const cls = mode === 'large' ? ' billet--large' : mode === 'compact' ? ' billet--compact' : '';
-  return `<a class="billet${cls}" href="#/reserver/${e.id}"><span class="billet__corps">${e.cta}<span class="sr-only"> : ${e.titre}</span></span>${talon}</a>`;
+  return `<div class="resa-ligne">${prixBloc(e)}<a class="btn${taille}" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
 }
 function entete({ titre, chapo, retour, actions, illuNom, extra = '' }) {
   return `
@@ -1538,7 +1521,7 @@ function vedette(e) {
       </div>
     </div>
     <div class="vedette__actions">
-      ${boutonResa(e, 'large')}
+      ${boutonResa(e)}
       <button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>
     </div>
     <div class="vedette__illu">${illu(e.illu, 'illu--vivant')}</div>
@@ -1579,7 +1562,7 @@ function ligneAgenda(e) {
       <h3 class="agenda-ligne__titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h3>
       <p class="meta">${e.lieu} / ${e.heure}</p>
     </div>
-    <div class="agenda-ligne__action">${boutonResa(e, 'compact')}</div>
+    <div class="agenda-ligne__action">${boutonResa(e, true)}</div>
   </li>`;
 }
 function pageAgenda() {
@@ -1616,7 +1599,7 @@ function pageEvenement(id) {
         </div>
         <p class="affiche__resume">${e.resume}</p>
         <div class="affiche__actions">
-          ${boutonResa(e, 'large')}
+          ${boutonResa(e)}
           <button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>
           <button class="lien-ico" type="button" data-action="partager" data-id="${e.id}">${ICO.partage} Partager</button>
         </div>
@@ -1647,17 +1630,17 @@ function pageEvenement(id) {
       </div>
     </aside>
   </div></section>
-  ${e.statut === 'ouvert' ? `<div class="barre-resa">${boutonResa(e, 'large')}</div>` : ''}`;
+  ${e.statut === 'ouvert' ? `<div class="barre-resa">${boutonResa(e)}</div>` : ''}`;
 }
-function prixBloc(e) {
-  return `<p class="ticket__prix"><span class="prix-gros${e.gratuit ? ' prix-gros--gratuit' : ''}">${e.gratuit ? 'Gratuit' : e.prix}</span>${e.prixDetail ? ` <span class="prix-detail">${e.prixDetail}</span>` : ''}</p>`;
+function prixBloc(e, extra = '') {
+  return `<p class="prix${extra ? ' ' + extra : ''}"><span class="prix-gros${e.gratuit ? ' prix-gros--gratuit' : ''}">${e.gratuit ? 'Gratuit' : e.prix}</span>${e.prixDetail ? ` <span class="prix-detail">${e.prixDetail}</span>` : ''}</p>`;
 }
 function ticket(e) {
   const x = d(e.date);
   const talon = e.statut === 'bientot'
-    ? `<p class="ticket__prix ticket__prix--attente">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p>
+    ? `<p class="prix prix--attente ticket__prix">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p>
        <div class="ticket__action"><a class="btn btn--contour btn--petit" href="#lettre">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`
-    : `${prixBloc(e)}
+    : `${prixBloc(e, 'ticket__prix')}
        <div class="ticket__action"><a class="btn btn--petit" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
   return `<li class="ticket-cont"><article class="ticket">
     <div class="ticket__date" aria-hidden="true">${tuile(e.date)}</div>
@@ -1676,7 +1659,7 @@ function ticketSoutien(s) {
       <p class="meta">${s.texte}</p>
     </div>
     <div class="ticket__talon">
-      ${prixBloc(s)}
+      ${prixBloc(s, 'ticket__prix')}
       <div class="ticket__action"><a class="btn btn--petit" href="#/reserver/${s.id}">${s.cta}<span class="sr-only"> : ${s.titre}</span></a></div>
     </div>
   </article></li>`;
@@ -1697,11 +1680,11 @@ function recapBillet(e) {
   if (SOUTIENS[e.id]) {
     return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date" aria-hidden="true">${icone(e.illu)}</div>
       <div class="ticket__corps"><p class="ticket__titre">${e.titre}</p><p class="meta">${e.texte}</p></div>
-      <div class="ticket__talon">${prixBloc(e)}</div></div></div>`;
+      <div class="ticket__talon">${prixBloc(e, 'ticket__prix')}</div></div></div>`;
   }
   return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date" aria-hidden="true">${tuile(e.date)}</div>
     <div class="ticket__corps"><p class="ticket__titre">${e.titre}</p><p class="meta">${cap(dateCourte(e.date))}, ${e.heure}<br>${e.lieu}</p></div>
-    <div class="ticket__talon">${prixBloc(e)}</div></div></div>`;
+    <div class="ticket__talon">${prixBloc(e, 'ticket__prix')}</div></div></div>`;
 }
 function pageReserver(id) {
   const s = SOUTIENS[id];
@@ -2531,12 +2514,12 @@ let observateur = null;
 function surveillerBarre() {
   if (observateur) { observateur.disconnect(); observateur = null; }
   const barre = $('.barre-resa');
-  const billet = $('.affiche .billet');
-  if (!barre || !billet || !('IntersectionObserver' in window)) return;
+  const ligne = $('.affiche .resa-ligne');
+  if (!barre || !ligne || !('IntersectionObserver' in window)) return;
   observateur = new IntersectionObserver(([e]) => {
     barre.classList.toggle('visible', !e.isIntersecting && e.boundingClientRect.top < 0);
   });
-  observateur.observe(billet);
+  observateur.observe(ligne);
 }
 const toile = document.createElement('canvas').getContext('2d');
 function ajusterTitres() {

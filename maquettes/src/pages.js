@@ -51,16 +51,14 @@ function prixPastille(e) {
   return e.gratuit ? '<span class="pastille pastille--menthe">Gratuit</span>' : `<span class="pastille">${e.prix}</span>`;
 }
 
-function boutonResa(e, mode = '') {
+// Réserver : le prix avec son unité, puis le bouton (ou la date d'ouverture et « Être prévenu »)
+function boutonResa(e, petit = false) {
+  const taille = petit ? ' btn--petit' : '';
   if (e.statut === 'bientot') {
-    return `<p class="attente">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p>
-      <a class="btn btn--contour btn--petit" href="#lettre">${ICO.lettre} Être prévenu</a>`;
+    return `<div class="resa-ligne"><p class="prix prix--attente">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p>
+      <a class="btn btn--contour${taille}" href="#lettre">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`;
   }
-  const talon = e.gratuit
-    ? '<span class="billet__talon billet__talon--mot">Gratuit</span>'
-    : `<span class="billet__talon">${e.prix}<small>${e.prixDetail}</small></span>`;
-  const cls = mode === 'large' ? ' billet--large' : mode === 'compact' ? ' billet--compact' : '';
-  return `<a class="billet${cls}" href="#/reserver/${e.id}"><span class="billet__corps">${e.cta}<span class="sr-only"> : ${e.titre}</span></span>${talon}</a>`;
+  return `<div class="resa-ligne">${prixBloc(e)}<a class="btn${taille}" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
 }
 
 function entete({ titre, chapo, retour, actions, illuNom, extra = '' }) {
@@ -150,7 +148,7 @@ function vedette(e) {
       </div>
     </div>
     <div class="vedette__actions">
-      ${boutonResa(e, 'large')}
+      ${boutonResa(e)}
       <button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>
     </div>
     <div class="vedette__illu">${illu(e.illu, 'illu--vivant')}</div>
@@ -198,7 +196,7 @@ function ligneAgenda(e) {
       <h3 class="agenda-ligne__titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h3>
       <p class="meta">${e.lieu} / ${e.heure}</p>
     </div>
-    <div class="agenda-ligne__action">${boutonResa(e, 'compact')}</div>
+    <div class="agenda-ligne__action">${boutonResa(e, true)}</div>
   </li>`;
 }
 
@@ -238,7 +236,7 @@ function pageEvenement(id) {
         </div>
         <p class="affiche__resume">${e.resume}</p>
         <div class="affiche__actions">
-          ${boutonResa(e, 'large')}
+          ${boutonResa(e)}
           <button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>
           <button class="lien-ico" type="button" data-action="partager" data-id="${e.id}">${ICO.partage} Partager</button>
         </div>
@@ -270,21 +268,21 @@ function pageEvenement(id) {
       </div>
     </aside>
   </div></section>
-  ${e.statut === 'ouvert' ? `<div class="barre-resa">${boutonResa(e, 'large')}</div>` : ''}`;
+  ${e.statut === 'ouvert' ? `<div class="barre-resa">${boutonResa(e)}</div>` : ''}`;
 }
 
 /* ---------- Réservations ---------- */
-// Prix et unité, côte à côte : « 10 € par équipe », « Gratuit ravitaillement offert »
-function prixBloc(e) {
-  return `<p class="ticket__prix"><span class="prix-gros${e.gratuit ? ' prix-gros--gratuit' : ''}">${e.gratuit ? 'Gratuit' : e.prix}</span>${e.prixDetail ? ` <span class="prix-detail">${e.prixDetail}</span>` : ''}</p>`;
+// Prix et unité, l'un sous l'autre : « 10 € par équipe », « Gratuit ravitaillement offert »
+function prixBloc(e, extra = '') {
+  return `<p class="prix${extra ? ' ' + extra : ''}"><span class="prix-gros${e.gratuit ? ' prix-gros--gratuit' : ''}">${e.gratuit ? 'Gratuit' : e.prix}</span>${e.prixDetail ? ` <span class="prix-detail">${e.prixDetail}</span>` : ''}</p>`;
 }
 
 function ticket(e) {
   const x = d(e.date);
   const talon = e.statut === 'bientot'
-    ? `<p class="ticket__prix ticket__prix--attente">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p>
+    ? `<p class="prix prix--attente ticket__prix">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p>
        <div class="ticket__action"><a class="btn btn--contour btn--petit" href="#lettre">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`
-    : `${prixBloc(e)}
+    : `${prixBloc(e, 'ticket__prix')}
        <div class="ticket__action"><a class="btn btn--petit" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
   return `<li class="ticket-cont"><article class="ticket">
     <div class="ticket__date" aria-hidden="true">${tuile(e.date)}</div>
@@ -304,7 +302,7 @@ function ticketSoutien(s) {
       <p class="meta">${s.texte}</p>
     </div>
     <div class="ticket__talon">
-      ${prixBloc(s)}
+      ${prixBloc(s, 'ticket__prix')}
       <div class="ticket__action"><a class="btn btn--petit" href="#/reserver/${s.id}">${s.cta}<span class="sr-only"> : ${s.titre}</span></a></div>
     </div>
   </article></li>`;
@@ -327,11 +325,11 @@ function recapBillet(e) {
   if (SOUTIENS[e.id]) {
     return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date" aria-hidden="true">${icone(e.illu)}</div>
       <div class="ticket__corps"><p class="ticket__titre">${e.titre}</p><p class="meta">${e.texte}</p></div>
-      <div class="ticket__talon">${prixBloc(e)}</div></div></div>`;
+      <div class="ticket__talon">${prixBloc(e, 'ticket__prix')}</div></div></div>`;
   }
   return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date" aria-hidden="true">${tuile(e.date)}</div>
     <div class="ticket__corps"><p class="ticket__titre">${e.titre}</p><p class="meta">${cap(dateCourte(e.date))}, ${e.heure}<br>${e.lieu}</p></div>
-    <div class="ticket__talon">${prixBloc(e)}</div></div></div>`;
+    <div class="ticket__talon">${prixBloc(e, 'ticket__prix')}</div></div></div>`;
 }
 
 function pageReserver(id) {

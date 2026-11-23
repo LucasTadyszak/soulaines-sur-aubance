@@ -83,7 +83,7 @@
   .typo-ech .r span { display: block; color: var(--vert); }
   .typo-ech .a { font-size: 19px; line-height: 1.5; color: var(--nuit); max-width: 50ch; }
   .composants { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 24px; }
-  .composants .billet { min-width: 330px; }
+  .composants .resa-ligne { flex-wrap: nowrap; width: 380px; }
   .composants .tuile { background: var(--blanc); }
   .composants .filtres { width: 470px; }
   @media print { .composants .filtres { display: grid !important; } }
@@ -258,7 +258,7 @@ pages.push(`<section class="pl">${entete('Couleurs, lettres et éléments')}
         <div><small>Textes : la même police, en 17 points, comme sur iPhone</small><p class="a">Installer la salle, tenir la buvette, baliser un chemin. Même deux heures, ça compte.</p></div>
       </div>
       <div class="composants">
-        <a class="billet" href="#"><span class="billet__corps">Je réserve ma place</span><span class="billet__talon">10 €<small>par équipe</small></span></a>
+        <span class="resa-ligne"><span class="prix"><span class="prix-gros">10 €</span> <span class="prix-detail">par équipe</span></span><span class="btn">Je réserve ma place</span></span>
         <span class="tuile tuile--grande" aria-hidden="true"><span class="tuile__mois">janv.</span><span class="tuile__jour">23</span></span>
         <span class="statut">J-62</span><span class="badge">Bureau</span><span class="pastille pastille--menthe">Gratuit</span>
         <span class="btn">Je m’inscris</span><span class="btn btn--contour">Tout l’agenda</span>

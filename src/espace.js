@@ -9,6 +9,7 @@ let SESSION = API_ACTIVE ? null : lire('cdf-session');
 let SESSION_LUE = !API_ACTIVE;     // site : la session est lue une fois auprès du back-end
 let ETAT_LE = 0;                   // site : moment du dernier chargement des données
 let BOITE = null;                  // site : messages, abonnés et photos reçus (bureau)
+let RETOUR_CONNEXION = null;       // site : page demandée avant la connexion, où l'on revient ensuite
 
 /* ---------- Données partagées (remplacées sur place pour que les pages les voient) ---------- */
 const ORGA_ORIGINE = JSON.stringify(ORGA);
@@ -138,12 +139,14 @@ async function choisirMembre(id) {
     SESSION = { role: SESSION.role, membre: id };
     ecrire('cdf-session', souvenir ? SESSION : null);
   }
-  aller('#/benevoles');
+  const retour = RETOUR_CONNEXION;
+  RETOUR_CONNEXION = null;
+  aller(retour ? `#/${retour}` : '#/benevoles');
 }
 
 async function deconnecter() {
   if (API_ACTIVE) await appelApi('POST', '/api/espace/deconnexion');
-  SESSION = null; ETAT_LE = 0; BOITE = null;
+  SESSION = null; ETAT_LE = 0; BOITE = null; RETOUR_CONNEXION = null;
   if (!API_ACTIVE) ecrire('cdf-session', null);
   aller('#/benevoles', true);
 }

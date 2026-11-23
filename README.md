@@ -3,7 +3,12 @@
 Le site du comité : l'agenda des fêtes, les réservations, le retour en images, le comité, le contact
 et un **espace réservé aux bénévoles** (planning partagé des fêtes, inscriptions aux missions).
 
-- Pages publiques : lisibles sans JavaScript, bien référencées, adaptées au téléphone.
+- Pages publiques : lisibles sans JavaScript, bien référencées, adaptées au téléphone. Le public voit la
+  prochaine fête sur l'accueil et les fêtes à réserver dans *Réservations*.
+- **Agenda réservé** : la programmation annuelle complète (dates, lieux, affiches) n'est visible que des
+  membres du bureau et des bénévoles, dans l'onglet *Agenda* de l'espace bénévoles. L'ancienne adresse
+  `/agenda` y mène (après saisie du code). Les pages de chaque fête restent ouvertes, mais ne sont plus
+  listées publiquement.
 - Espace bénévoles : on entre avec un code donné par le bureau, puis on choisit son prénom.
   Les inscriptions sont gardées sur le serveur : tout le monde voit les mêmes données.
 - Boîte du bureau : les messages du formulaire de contact, les abonnés à la lettre et les photos

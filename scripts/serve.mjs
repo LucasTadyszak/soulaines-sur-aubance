@@ -79,6 +79,9 @@ http.createServer(async (req, res) => {
     if (/\.html$/.test(p) && p !== '/404.html' && fichier(p)) {
       return envoyer(res, 308, '', 'text/plain', { Location: p.replace(/\/index\.html$/, '/').replace(/\.html$/, '') + url.search });
     }
+    // Redirections de vercel.json
+    const redirection = (config.redirects || []).find(r => r.source === p);
+    if (redirection) return envoyer(res, redirection.permanent ? 308 : 307, '', 'text/plain', { Location: redirection.destination + url.search });
     // Réécritures de vercel.json (hors API)
     for (const r of config.rewrites || []) {
       if (r.source.startsWith('/api/')) continue;

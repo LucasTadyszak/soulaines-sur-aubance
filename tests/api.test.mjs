@@ -30,6 +30,21 @@ function nouveau(extra = {}) {
   return { appel, dossier, horloge };
 }
 
+const CODE_BUREAU = 'WXYZ-6789-KLMN';
+// Demande d'accès au bureau ; la toute première personne devient présidente et entre aussitôt
+async function inscrireBureau(api, { prenom, email, fonction = 'Trésorier', motDePasse = 'un-mot-de-passe-solide', code = CODE_BUREAU, ip = '10.9.9.9' }) {
+  return api.appel('POST', 'bureau/inscription', { corps: { prenom, email, fonction, motDePasse, code }, ip });
+}
+async function presidente(api) {
+  const r = await inscrireBureau(api, { prenom: 'Martine', email: 'martine@exemple.fr', fonction: 'Présidente' });
+  assert.equal(r.statut, 200);
+  assert.equal(r.donnees.president, true, 'la première inscription occupe la présidence');
+  return r.cookie;
+}
+async function connecterBureau(api, email, motDePasse = 'un-mot-de-passe-solide', ip = '10.9.9.9') {
+  return api.appel('POST', 'bureau/connexion', { corps: { email, motDePasse }, ip });
+}
+
 // Ouvre une session complète (code, puis prénom) et renvoie le cookie à utiliser ensuite
 async function entrer(api, code, id, ip) {
   const c = await api.appel('POST', 'espace/connexion', { corps: { code }, ip });
@@ -45,7 +60,7 @@ test('lettre : adresse valide, doublon, invalide, champ piège', async () => {
   assert.equal((await api.appel('POST', 'lettre', { corps: { email: 'ana@exemple.fr' } })).statut, 200);
   assert.equal((await api.appel('POST', 'lettre', { corps: { email: 'pas-une-adresse' } })).statut, 400);
   assert.equal((await api.appel('POST', 'lettre', { corps: { email: 'robot@exemple.fr', site: 'http://spam' } })).statut, 200);
-  const cookie = await entrer(api, 'WXYZ-6789-KLMN', 'martine');
+  const cookie = await presidente(api);
   const boite = (await api.appel('GET', 'espace/boite', { cookie })).donnees;
   assert.deepEqual(boite.abonnes.map(a => a.email), ['ana@exemple.fr'], 'un seul abonné : le doublon et le robot sont écartés');
 });
@@ -61,7 +76,7 @@ test('contact : enregistré, validé, piège, lisible par le bureau seulement', 
   const benevole = await entrer(api, 'ABCD-2345', 'nadia');
   assert.equal((await api.appel('GET', 'espace/boite', { cookie: benevole })).statut, 403, 'un bénévole ne lit pas la boîte');
   assert.equal((await api.appel('GET', 'espace/boite')).statut, 401);
-  const bureau = await entrer(api, 'WXYZ-6789-KLMN', 'martine');
+  const bureau = await presidente(api);
   const { messages } = (await api.appel('GET', 'espace/boite', { cookie: bureau })).donnees;
   assert.equal(messages.length, 1);
   assert.equal(messages[0].nom, 'Léa Martin');
@@ -85,7 +100,7 @@ test('photos : image reçue, rangée par envoi, refus des autres fichiers', asyn
   assert.equal((await envoi(3, { octets: Buffer.from('<?php echo 1; ?>'.repeat(20)) })).statut, 400, 'pas une image');
   assert.equal((await envoi(1, { fete: 'inconnue' })).statut, 400);
   assert.equal((await envoi(1, { nom: '' })).statut, 400);
-  const bureau = await entrer(api, 'WXYZ-6789-KLMN', 'martine');
+  const bureau = await presidente(api);
   const { photos } = (await api.appel('GET', 'espace/boite', { cookie: bureau })).donnees;
   assert.equal(photos.length, 1);
   assert.deepEqual(photos[0].photos, ['lot-abcdef-123-1', 'lot-abcdef-123-2']);
@@ -191,7 +206,7 @@ test('inscriptions simultanées : aucune n’est perdue, jamais plus de places q
 
 test('bureau : créer une fête en brouillon, la publier, modifier, supprimer, rendre', async () => {
   const api = nouveau();
-  const bureau = await entrer(api, 'WXYZ-6789-KLMN', 'martine');
+  const bureau = await presidente(api);
   const nadia = await entrer(api, 'ABCD-2345', 'nadia');
   const interdit = await api.appel('POST', 'espace/manifestation', { corps: { nom: 'Fête X', date: '2027-03-06', modele: 'vide', etapes: [] }, cookie: nadia });
   assert.equal(interdit.statut, 403, 'un bénévole ne crée pas de fête');
@@ -233,7 +248,7 @@ test('bureau : créer une fête en brouillon, la publier, modifier, supprimer, r
 
 test('bureau : préparer le planning d’une fête du calendrier', async () => {
   const api = nouveau();
-  const bureau = await entrer(api, 'WXYZ-6789-KLMN', 'martine');
+  const bureau = await presidente(api);
   const base = { fete: 'vagabond', modele: 'guinguette', etapes: [{ titre: 'Montage', date: '2027-06-26', acces: 'tous', places: 5 }] };
   const ok = await api.appel('POST', 'espace/manifestation', { corps: base, cookie: bureau });
   assert.equal(ok.statut, 200);
@@ -245,13 +260,12 @@ test('bureau : préparer le planning d’une fête du calendrier', async () => {
 
 test('bénévoles et bureau : ajouter, doublons, retirer (jamais soi-même)', async () => {
   const api = nouveau();
-  const bureau = await entrer(api, 'WXYZ-6789-KLMN', 'martine');
+  const bureau = await presidente(api);
   const a = await api.appel('POST', 'espace/membre-ajouter', { corps: { prenom: 'Zoé', role: 'benevole' }, cookie: bureau });
   assert.equal(a.statut, 200);
   assert.equal(a.donnees.id, 'zoe');
   assert.equal((await api.appel('POST', 'espace/membre-ajouter', { corps: { prenom: 'ZOE', role: 'benevole' }, cookie: bureau })).statut, 409, 'même prénom, sans tenir compte des accents ni de la casse');
-  const b = await api.appel('POST', 'espace/membre-ajouter', { corps: { prenom: 'Léon B.', role: 'bureau', fonction: 'Trésorier adjoint' }, cookie: bureau });
-  assert.equal(b.donnees.etat.membres.find(m => m.id === 'leonb').fonction, 'Trésorier adjoint');
+  assert.equal((await api.appel('POST', 'espace/membre-ajouter', { corps: { prenom: 'Léon B.', role: 'bureau', fonction: 'Trésorier adjoint' }, cookie: bureau })).statut, 400, 'le bureau se constitue par comptes, pas par simple ajout');
   assert.equal((await api.appel('POST', 'espace/membre-ajouter', { corps: { prenom: '<script>', role: 'benevole' }, cookie: bureau })).statut, 400);
   assert.equal((await api.appel('POST', 'espace/membre-ajouter', { corps: { prenom: 'X', role: 'admin' }, cookie: bureau })).statut, 400);
 
@@ -319,4 +333,280 @@ test('préfixe : deux environnements partagent un stockage sans se mélanger', a
   const s = stockageDeEnv({ DONNEES_LOCALES: dossier, PREFIXE_DONNEES: '../essais/' });
   await s.ecrire('x.json', { ok: 1 });
   assert.ok(fs.existsSync(path.join(dossier, 'essais', 'x.json')), 'préfixe nettoyé : pas de sortie du dossier');
+});
+
+/* ===================== Comptes du bureau, présidence, fêtes, journal ===================== */
+
+test('bureau : demande d’accès, validation par la présidence, connexion', async () => {
+  const api = nouveau();
+  assert.equal((await inscrireBureau(api, { prenom: 'Martine', email: 'm@exemple.fr', code: 'FAUX' })).statut, 401, 'mauvais code du bureau');
+  assert.equal((await inscrireBureau(api, { prenom: 'Martine', email: 'm@exemple.fr', motDePasse: 'court' })).statut, 400, 'mot de passe trop court');
+  assert.equal((await inscrireBureau(api, { prenom: 'Martine', email: 'pas-un-mail' })).statut, 400);
+
+  const cookiePres = await presidente(api);
+  assert.equal((await api.appel('GET', 'espace/session', { cookie: cookiePres })).donnees.president, true);
+  assert.equal((await inscrireBureau(api, { prenom: 'Martine', email: 'autre@exemple.fr' })).statut, 409, 'prénom déjà pris');
+  assert.equal((await inscrireBureau(api, { prenom: 'Karim', email: 'MARTINE@exemple.fr' })).statut, 409, 'e-mail déjà pris (sans tenir compte de la casse)');
+
+  const d = await inscrireBureau(api, { prenom: 'Karim', email: 'karim@exemple.fr', fonction: 'Trésorier' });
+  assert.equal(d.statut, 200);
+  assert.equal(d.donnees.statut, 'attente');
+  assert.equal(d.cookie, null, 'pas de session tant que la présidence n’a pas accepté');
+  assert.equal((await connecterBureau(api, 'karim@exemple.fr')).statut, 403, 'en attente de validation');
+  assert.equal((await connecterBureau(api, 'karim@exemple.fr', 'mauvais-mot-de-passe')).statut, 401);
+  assert.equal((await connecterBureau(api, 'inconnu@exemple.fr')).statut, 401, 'même réponse si l’adresse est inconnue');
+
+  // la présidence voit la demande (avec l'e-mail), le bureau ne la voit pas en détail
+  const etat = (await api.appel('GET', 'espace/etat', { cookie: cookiePres })).donnees.etat;
+  assert.equal(etat.equipe.demandes.length, 1);
+  assert.equal(etat.equipe.demandes[0].email, 'karim@exemple.fr');
+  assert.ok(!JSON.stringify(etat).includes('"hash"') && !JSON.stringify(etat).includes('"sel"'), 'jamais de mot de passe dans les réponses');
+
+  assert.equal((await api.appel('POST', 'espace/compte-accepter', { corps: { id: 'karim', fonction: 'Trésorier' }, cookie: cookiePres })).statut, 200);
+  const k = await connecterBureau(api, 'karim@exemple.fr');
+  assert.equal(k.statut, 200);
+  assert.equal(k.donnees.president, false);
+  const vueKarim = (await api.appel('GET', 'espace/etat', { cookie: k.cookie })).donnees.etat;
+  assert.deepEqual(vueKarim.equipe.demandes, [], 'seule la présidence voit les demandes');
+  assert.ok(vueKarim.equipe.actifs.every(a => a.email === undefined), 'ni les e-mails');
+  assert.ok(vueKarim.membres.some(m => m.id === 'karim' && m.role === 'bureau' && m.fonction === 'Trésorier'));
+
+  // un membre du bureau n'est pas la présidence
+  const l = await inscrireBureau(api, { prenom: 'Léa', email: 'lea@exemple.fr' });
+  assert.equal(l.donnees.statut, 'attente');
+  for (const op of ['compte-accepter', 'compte-refuser', 'compte-fonction', 'compte-retirer', 'presidence-passer']) {
+    assert.equal((await api.appel('POST', `espace/${op}`, { corps: { id: 'lea', successeur: 'lea', motDePasse: 'un-mot-de-passe-solide' }, cookie: k.cookie })).statut, 403, `${op} : réservé à la présidence`);
+  }
+  assert.equal((await api.appel('POST', 'espace/compte-refuser', { corps: { id: 'lea' }, cookie: cookiePres })).statut, 200);
+  assert.equal((await connecterBureau(api, 'lea@exemple.fr')).statut, 401, 'demande refusée : le compte n’existe plus');
+});
+
+test('bureau : le code du bureau seul n’ouvre plus rien ; les bénévoles n’ont pas la main sur les fêtes', async () => {
+  const api = nouveau();
+  assert.equal((await api.appel('POST', 'espace/connexion', { corps: { code: CODE_BUREAU } })).statut, 401);
+  const pres = await presidente(api);
+  const nadia = await entrer(api, 'ABCD-2345', 'nadia');
+  const fiche = ficheType();
+  for (const action of ['creer', 'modifier', 'supprimer']) {
+    assert.equal((await api.appel('POST', `espace/evenement/${action}`, { corps: { id: 'belote', donnees: fiche }, cookie: nadia })).statut, 403, `un bénévole ne peut pas ${action}`);
+    assert.equal((await api.appel('POST', `espace/evenement/${action}`, { corps: { id: 'belote', donnees: fiche } })).statut, 401, `un visiteur non plus (${action})`);
+  }
+  assert.equal((await api.appel('GET', 'espace/journal', { cookie: nadia })).statut, 403, 'le journal est réservé au bureau');
+  assert.equal((await api.appel('GET', 'espace/journal')).statut, 401);
+  assert.equal((await api.appel('GET', 'espace/journal', { cookie: pres })).statut, 200);
+});
+
+const ficheType = (extra = {}) => ({
+  titre: 'Soirée crêpes', categorie: 'Repas', type: 'Crêpes à volonté', date: '2027-02-20', debut: '19:00', fin: '23:00', lieu: 'Salle des fêtes',
+  gratuit: false, prix: '6 €', prixDetail: 'par personne', tarifs: ['6 € par personne', ''], resume: 'Des crêpes sucrées et salées, du cidre.',
+  pourQui: 'Toute la famille', acces: 'Plain-pied', deroule: [['19 h', 'Accueil'], ['', '']], benevoles: '', helloasso: null, statut: 'ouvert', illu: 'livre', ...extra,
+});
+
+test('fêtes : le bureau crée, modifie et supprime ; le site public suit', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  const publics = async () => (await api.appel('GET', 'evenements')).donnees;
+  const depart = await publics();
+  assert.equal(depart.evenements.length, 6, 'au départ : les fêtes du fichier de contenu');
+  assert.equal(depart.bureau.length, 1);
+  assert.deepEqual(depart.bureau[0], { prenom: 'Martine', fonction: 'Président(e)' }, 'le bureau public vient des comptes');
+
+  const c = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: ficheType() }, cookie: pres });
+  assert.equal(c.statut, 200);
+  assert.equal(c.donnees.id, 'soiree-crepes');
+  const cree = c.donnees.evenements.find(e => e.id === 'soiree-crepes');
+  assert.equal(cree.heure, '19 h');
+  assert.deepEqual(cree.tarifs, ['6 € par personne'], 'lignes vides ignorées');
+  assert.equal(cree.benevoles, 'Un coup de main est le bienvenu.');
+  assert.equal(cree.cta, 'Je réserve ma place');
+  assert.equal((await publics()).evenements.length, 7, 'visible côté public');
+  assert.ok((await publics()).evenements.map(e => e.date).every((d, i, l) => !i || l[i - 1] <= d), 'triées par date');
+
+  // validations
+  const mal = (extra, champ) => api.appel('POST', 'espace/evenement/creer', { corps: { donnees: ficheType(extra) }, cookie: pres }).then(r => { assert.equal(r.statut, 400, champ); assert.equal(r.donnees.champ, champ); });
+  await mal({ titre: '' }, 'titre');
+  await mal({ date: '2027-02-31' }, 'date');
+  await mal({ fin: '18:00' }, 'fin');
+  await mal({ prix: '' }, 'prix');
+  await mal({ helloasso: 'https://autre-site.example/paiement' }, 'helloasso');
+  await mal({ helloasso: 'http://www.helloasso.com/x' }, 'helloasso');
+  await mal({ helloasso: 'https://helloasso.com.pirate.example/x' }, 'helloasso');
+  await mal({ statut: 'bientot', ouverture: '2027-03-01' }, 'ouverture');
+
+  const m = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'soiree-crepes', donnees: ficheType({ prix: '7 €', helloasso: 'https://www.helloasso.com/associations/comite/evenements/crepes', statut: 'bientot', ouverture: '2027-01-15' }) }, cookie: pres });
+  assert.equal(m.statut, 200);
+  const modif = m.donnees.evenements.find(e => e.id === 'soiree-crepes');
+  assert.equal(modif.prix, '7 €');
+  assert.equal(modif.helloasso, 'https://www.helloasso.com/associations/comite/evenements/crepes');
+  assert.equal(modif.id, 'soiree-crepes', 'l’identifiant ne change pas');
+  assert.equal((await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'inconnue', donnees: ficheType() }, cookie: pres })).statut, 404);
+
+  // un planning rattaché à la fête : la suppression demande confirmation
+  await api.appel('POST', 'espace/manifestation', { corps: { fete: 'soiree-crepes', modele: 'vide', etapes: [{ titre: 'Cuisine', date: '2027-02-20', acces: 'tous', places: 4 }] }, cookie: pres });
+  const refus = await api.appel('POST', 'espace/evenement/supprimer', { corps: { id: 'soiree-crepes' }, cookie: pres });
+  assert.equal(refus.statut, 409);
+  assert.equal(refus.donnees.erreur, 'planning');
+  const sup = await api.appel('POST', 'espace/evenement/supprimer', { corps: { id: 'soiree-crepes', avecPlanning: true }, cookie: pres });
+  assert.equal(sup.statut, 200);
+  assert.equal((await publics()).evenements.length, 6);
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: pres })).donnees.etat.orga['soiree-crepes'], undefined, 'le planning part avec la fête');
+
+  // on peut supprimer une fête du fichier de départ
+  assert.equal((await api.appel('POST', 'espace/evenement/supprimer', { corps: { id: 'ranconte' }, cookie: pres })).statut, 200);
+  assert.ok(!(await publics()).evenements.some(e => e.id === 'ranconte'));
+});
+
+test('journal : qui a fait quoi, avec la date, sans données sensibles', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  await inscrireBureau(api, { prenom: 'Karim', email: 'karim@exemple.fr', fonction: 'Trésorier' });
+  await api.appel('POST', 'espace/compte-accepter', { corps: { id: 'karim' }, cookie: pres });
+  const karim = (await connecterBureau(api, 'karim@exemple.fr')).cookie;
+  api.horloge.t += 60 * 1000;
+  await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: ficheType() }, cookie: karim });
+  api.horloge.t += 60 * 1000;
+  await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'soiree-crepes', donnees: ficheType({ lieu: 'Foyer rural' }) }, cookie: pres });
+  const nadia = await entrer(api, 'ABCD-2345', 'nadia');
+  const libre = (await api.appel('GET', 'espace/etat', { cookie: nadia })).donnees.etat.orga.belote.find(s => s.acces === 'tous');
+  await api.appel('POST', 'espace/inscrire', { corps: { etape: libre.id, oui: true }, cookie: nadia });
+  await connecterBureau(api, 'karim@exemple.fr', 'mauvais-mot-de-passe');
+
+  const j = (await api.appel('GET', 'espace/journal', { cookie: pres })).donnees;
+  assert.equal(j.mois, '2026-11');
+  const actions = j.entrees.map(e => `${e.qui.prenom}:${e.action}`);
+  for (const attendu of ['Martine:bureau.premiere-presidence', 'Martine:bureau.accepter', 'Karim:connexion', 'Karim:evenement.creer', 'Martine:evenement.modifier', 'Nadia:inscription.ajout', 'Karim:connexion.echec']) {
+    assert.ok(actions.includes(attendu), `journalisé : ${attendu} (reçu : ${actions.join(', ')})`);
+  }
+  const creation = j.entrees.find(e => e.action === 'evenement.creer');
+  assert.equal(creation.qui.fonction, 'Trésorier');
+  assert.equal(creation.cible.nom, 'Soirée crêpes');
+  assert.match(creation.t, /^2026-11-23T10:01:00/, 'horodatage fourni par le serveur');
+  const modification = j.entrees.find(e => e.action === 'evenement.modifier');
+  assert.match(modification.detail, /lieu/, 'on sait quels champs ont changé');
+  assert.ok(j.entrees[0].t >= j.entrees[j.entrees.length - 1].t, 'du plus récent au plus ancien');
+  const brut = JSON.stringify(j);
+  assert.ok(!/karim@exemple|martine@exemple|"hash"|"sel"|mot-de-passe/.test(brut), 'ni e-mail ni mot de passe dans le journal');
+
+  assert.equal((await api.appel('GET', 'espace/journal?mois=2026-10', { cookie: pres })).donnees.entrees.length, 0);
+  assert.equal((await api.appel('GET', 'espace/journal?mois=n-importe-quoi', { cookie: pres })).statut, 400);
+  // le mois suivant a son propre fichier
+  api.horloge.t += 40 * 24 * 3600 * 1000;
+  const presBis = (await connecterBureau(api, 'martine@exemple.fr')).cookie;   // la session précédente a expiré
+  await api.appel('POST', 'espace/compte-fonction', { corps: { id: 'karim', fonction: 'Trésorier adjoint' }, cookie: presBis });
+  const suivant = (await api.appel('GET', 'espace/journal', { cookie: presBis })).donnees;
+  assert.equal(suivant.mois, '2027-01');
+  assert.ok(suivant.entrees.some(e => e.action === 'bureau.fonction'));
+  assert.equal(suivant.precedent, '2026-12');
+});
+
+test('présidence : passation en un geste, l’ancien perd la main aussitôt', async () => {
+  for (const apres of ['bureau', 'benevole', 'aucun']) {
+    const api = nouveau();
+    const ancien = await presidente(api);
+    await inscrireBureau(api, { prenom: 'Paul', email: 'paul@exemple.fr', fonction: 'Secrétaire' });
+    await inscrireBureau(api, { prenom: 'Zoé', email: 'zoe@exemple.fr', fonction: 'Trésorière' });
+    await api.appel('POST', 'espace/compte-accepter', { corps: { id: 'zoe' }, cookie: ancien });
+
+    const passer = corps => api.appel('POST', 'espace/presidence-passer', { corps, cookie: ancien });
+    assert.equal((await passer({ successeur: 'paul', motDePasse: 'mauvais' })).statut, 403, 'mot de passe de confirmation exigé');
+    assert.equal((await passer({ successeur: 'martine', motDePasse: 'un-mot-de-passe-solide' })).statut, 400, 'pas à soi-même');
+    assert.equal((await passer({ successeur: 'inconnu', motDePasse: 'un-mot-de-passe-solide' })).statut, 400);
+    assert.equal((await api.appel('POST', 'espace/compte-retirer', { corps: { id: 'martine' }, cookie: ancien })).statut, 403, 'la présidence ne se retire pas sans passation');
+
+    // Paul n'a pas encore été accepté : la passation l'accepte au passage
+    const r = await passer({ successeur: 'paul', apres, fonctionAncien: 'Ancienne présidente', motDePasse: 'un-mot-de-passe-solide' });
+    assert.equal(r.statut, 200, apres);
+
+    const paul = await connecterBureau(api, 'paul@exemple.fr');
+    assert.equal(paul.statut, 200);
+    assert.equal(paul.donnees.president, true);
+    const etat = (await api.appel('GET', 'espace/etat', { cookie: paul.cookie })).donnees.etat;
+    assert.equal(etat.membres.find(m => m.id === 'paul').fonction, 'Président(e)');
+    assert.equal(etat.equipe.actifs.filter(a => a.president).length, 1, 'une seule présidence');
+    assert.deepEqual(etat.equipe.actifs[0].prenom, 'Paul', 'la présidence en tête');
+
+    // l'ancienne présidente : plus aucun pouvoir de présidence, et selon le choix, plus d'accès du tout
+    const encore = await api.appel('POST', 'espace/compte-refuser', { corps: { id: 'zoe' }, cookie: ancien });
+    if (apres === 'bureau') {
+      assert.equal(encore.statut, 403, 'reste au bureau mais n’est plus la présidence');
+      assert.equal((await api.appel('GET', 'espace/etat', { cookie: ancien })).donnees.etat.equipe.president, false);
+      assert.equal(etat.membres.find(m => m.id === 'martine').fonction, 'Ancienne présidente');
+    } else {
+      assert.equal(encore.statut, 401, 'son compte n’existe plus : sa session s’arrête tout de suite');
+      assert.equal((await connecterBureau(api, 'martine@exemple.fr')).statut, 401);
+      const m = etat.membres.find(x => x.id === 'martine');
+      if (apres === 'benevole') assert.deepEqual(m, { id: 'martine', prenom: 'Martine', role: 'benevole' }, 'redevient bénévole, historique conservé');
+      else assert.equal(m, undefined, 'a quitté l’espace');
+      assert.ok(!JSON.stringify(etat).includes('martine@exemple.fr'), 'plus d’e-mail conservé');
+    }
+
+    // la nouvelle présidence gère l'équipe
+    assert.equal((await api.appel('POST', 'espace/compte-retirer', { corps: { id: 'zoe', devient: 'benevole' }, cookie: paul.cookie })).statut, 200);
+    const journal = (await api.appel('GET', 'espace/journal', { cookie: paul.cookie })).donnees.entrees;
+    const passation = journal.find(e => e.action === 'presidence.passer');
+    assert.equal(passation.qui.prenom, 'Martine');
+    assert.equal(passation.cible.nom, 'Paul');
+  }
+});
+
+test('présidence : mot de passe, accès de secours, jamais de poste vacant par accident', async () => {
+  const api = nouveau({ CODE_SECOURS: 'SECOURS-1234' });
+  const pres = await presidente(api);
+  await inscrireBureau(api, { prenom: 'Paul', email: 'paul@exemple.fr' });
+  await api.appel('POST', 'espace/compte-accepter', { corps: { id: 'paul' }, cookie: pres });
+  const paul = (await connecterBureau(api, 'paul@exemple.fr')).cookie;
+
+  // changement de mot de passe : les autres appareils sont déconnectés
+  const autreAppareil = (await connecterBureau(api, 'paul@exemple.fr')).cookie;
+  assert.equal((await api.appel('POST', 'bureau/mot-de-passe', { corps: { actuel: 'faux', nouveau: 'nouveau-mot-de-passe-1' }, cookie: paul })).statut, 403);
+  assert.equal((await api.appel('POST', 'bureau/mot-de-passe', { corps: { actuel: 'un-mot-de-passe-solide', nouveau: 'court' }, cookie: paul })).statut, 400);
+  const ch = await api.appel('POST', 'bureau/mot-de-passe', { corps: { actuel: 'un-mot-de-passe-solide', nouveau: 'nouveau-mot-de-passe-1' }, cookie: paul });
+  assert.equal(ch.statut, 200);
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: autreAppareil })).statut, 401, 'l’ancienne session ne marche plus');
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: ch.cookie })).statut, 200, 'celle-ci continue');
+  assert.equal((await connecterBureau(api, 'paul@exemple.fr', 'un-mot-de-passe-solide')).statut, 401);
+  assert.equal((await connecterBureau(api, 'paul@exemple.fr', 'nouveau-mot-de-passe-1')).statut, 200);
+
+  // la présidence réinitialise le mot de passe de quelqu'un
+  assert.equal((await api.appel('POST', 'espace/compte-mdp', { corps: { id: 'paul', motDePasse: 'court' }, cookie: pres })).statut, 400);
+  assert.equal((await api.appel('POST', 'espace/compte-mdp', { corps: { id: 'paul', motDePasse: 'provisoire-12345' }, cookie: pres })).statut, 200);
+  assert.equal((await connecterBureau(api, 'paul@exemple.fr', 'provisoire-12345')).statut, 200);
+  const paulBis = (await connecterBureau(api, 'paul@exemple.fr', 'provisoire-12345')).cookie;
+  assert.equal((await api.appel('POST', 'espace/compte-mdp', { corps: { id: 'martine', motDePasse: 'provisoire-12345' }, cookie: paulBis })).statut, 403, 'seule la présidence');
+  // un navigateur ne peut pas imposer son propre haché
+  assert.equal((await api.appel('POST', 'espace/compte-mdp', { corps: { id: 'paul', mdp: { sel: 'aa', hash: 'bb' } }, cookie: pres })).statut, 400);
+
+  // accès de secours : code détenu par la personne qui gère l'hébergement
+  const secours = corps => api.appel('POST', 'bureau/secours', { corps, ip: '10.5.5.5' });
+  assert.equal((await secours({ code: 'FAUX', email: 'paul@exemple.fr', president: true })).statut, 401);
+  assert.equal((await secours({ code: 'SECOURS-1234', email: 'inconnu@exemple.fr', president: true })).statut, 404);
+  assert.equal((await secours({ code: 'SECOURS-1234', email: 'paul@exemple.fr' })).statut, 400, 'rien à faire');
+  assert.equal((await secours({ code: 'SECOURS-1234', email: 'paul@exemple.fr', president: true, motDePasse: 'apres-secours-123' })).statut, 200);
+  const paul2 = await connecterBureau(api, 'paul@exemple.fr', 'apres-secours-123');
+  assert.equal(paul2.donnees.president, true);
+  const etat = (await api.appel('GET', 'espace/etat', { cookie: paul2.cookie })).donnees.etat;
+  assert.equal(etat.equipe.actifs.filter(a => a.president).length, 1);
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: pres })).donnees.etat.equipe.president, false, 'l’ancienne présidence n’a plus ce rôle');
+  const j = (await api.appel('GET', 'espace/journal', { cookie: paul2.cookie })).donnees.entrees;
+  assert.ok(j.some(e => e.action === 'bureau.secours' && e.qui.role === 'secours'), 'le secours est journalisé');
+  assert.equal((await nouveau().appel('POST', 'bureau/secours', { corps: { code: 'SECOURS-1234', email: 'x@y.fr', president: true } })).statut, 503, 'sans CODE_SECOURS : fermé');
+});
+
+test('bureau : connexion freinée après plusieurs échecs, pas d’inscription sans configuration', async () => {
+  const api = nouveau();
+  await presidente(api);
+  for (let i = 0; i < 8; i++) assert.equal((await connecterBureau(api, 'martine@exemple.fr', `faux-mot-de-passe-${i}`, '9.1.1.1')).statut, 401);
+  assert.equal((await connecterBureau(api, 'martine@exemple.fr', 'un-mot-de-passe-solide', '9.1.1.1')).statut, 429, 'même le bon mot de passe est refusé pendant le blocage');
+  // cibler une adresse e-mail depuis plusieurs adresses IP : freiné aussi
+  const autre = nouveau();
+  await presidente(autre);
+  let dernier;
+  for (let i = 0; i < 11; i++) dernier = await connecterBureau(autre, 'martine@exemple.fr', `faux-${i}-mot-de-passe`, `9.2.2.${i}`);
+  assert.equal(dernier.statut, 429);
+  const sans = nouveau({ CODE_BUREAU: '' });
+  assert.equal((await inscrireBureau(sans, { prenom: 'Martine', email: 'm@exemple.fr' })).statut, 503);
+  assert.equal((await inscrireBureau(api, { prenom: 'Robot', email: 'robot@exemple.fr' }).then(r => r.statut)), 200);
+  const piege = await api.appel('POST', 'bureau/inscription', { corps: { prenom: 'Spam', email: 'spam@exemple.fr', motDePasse: 'un-mot-de-passe-solide', code: CODE_BUREAU, site: 'http://spam' } });
+  assert.equal(piege.statut, 200);
+  assert.equal((await connecterBureau(api, 'spam@exemple.fr')).statut, 401, 'le robot n’a pas de compte');
 });

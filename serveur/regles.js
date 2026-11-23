@@ -8,7 +8,9 @@ import evenements from '../content/evenements.json' with { type: 'json' };
 import albums from '../content/albums.json' with { type: 'json' };
 import espace from '../content/espace.json' with { type: 'json' };
 
-export const EVENEMENTS = evenements;
+import { comptesDe, compteParId, compteParEmail, presidentDe, estActif, equipePour, hacherMdp, LIBELLE_PRESIDENT, FONCTION_DEFAUT, MAX_DEMANDES, EMAIL, sansAccent } from './comptes.js';
+
+export const EVENEMENTS = evenements;   // fêtes de départ ; les fêtes en vigueur sont dans espace/evenements.json
 export const ALBUMS = albums;
 export const MODELES = Object.keys(espace.modeles);
 const ILLU_MODELE = espace.illuModele;
@@ -24,18 +26,19 @@ export function texte(v, min, max) {
   const t = v.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim();
   return t.length >= min && t.length <= max ? t : null;
 }
-const sansAccent = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const NOM = /^[\p{L}\p{M}][\p{L}\p{M}'’ .-]{0,29}$/u;
 
 /* ---------- État de départ (à la première utilisation) ---------- */
 export function etatInitial() {
   const orga = copie(espace.orga);
   for (const l of Object.values(orga)) for (const s of l) if (s.inscrits) s.inscrits = [];   // pas de fausses inscriptions
-  return { v: 1, membres: copie(espace.membres), orga, perso: [], brouillons: {}, historique: [] };
+  // Le bureau n'existe que par des comptes : les membres d'exemple du bureau ne sont pas repris
+  return { v: 2, membres: copie(espace.membres).filter(m => m.role !== 'bureau'), comptes: [], orga, perso: [], brouillons: {}, historique: [] };
 }
 
-// Ce qu'une personne a le droit de voir : les plannings en brouillon sont réservés au bureau
-export function etatPour(etat, role) {
+// Ce qu'une personne a le droit de voir : les plannings en brouillon sont réservés au bureau ;
+// les comptes (e-mails, mots de passe) ne sortent jamais d'ici, sauf la vue « équipe » filtrée
+export function etatPour(etat, role, moiId = null) {
   const visible = eid => role === 'bureau' || !etat.brouillons[eid];
   return {
     membres: etat.membres,
@@ -43,6 +46,7 @@ export function etatPour(etat, role) {
     perso: etat.perso.filter(e => visible(e.id)),
     brouillons: role === 'bureau' ? etat.brouillons : {},
     historique: etat.historique,
+    ...(role === 'bureau' ? { equipe: equipePour(etat, moiId) } : {}),
   };
 }
 
@@ -73,10 +77,50 @@ function nettoyerEtape(d, etat) {
   return e;
 }
 
-/* ---------- Opérations ---------- */
+/* ---------- Opérations ----------
+   (etat, arguments, qui = { role, membre, president }, aujourdhui, ctx = { evenements })
+   → { donnees, journal } ou { erreur }. « journal » décrit l'action pour le journal d'activité. */
+const cibleEtape = (s, eid) => ({ type: 'etape', id: s.id, nom: s.titre, ...(eid ? { fete: eid } : {}) });
+
+// Retire quelqu'un des étapes à venir (celles du passé gardent la trace)
+function sortirDesEtapes(etat, id, aujourdhui) {
+  for (const l of Object.values(etat.orga)) {
+    for (const s of l) if (s.inscrits && (!s.date || s.date >= aujourdhui)) s.inscrits = s.inscrits.filter(x => x !== id);
+  }
+}
+const fonctionValide = (f, defaut) => (f === undefined || f === null || f === '' ? defaut : texte(f, 1, 30));
+const prenomLibre = (etat, p, sauf = null) => !etat.membres.some(m => m.id !== sauf && sansAccent(m.prenom) === sansAccent(p))
+  && !comptesDe(etat).some(c => c.id !== sauf && sansAccent(c.prenom) === sansAccent(p));
+const identifiantLibre = (etat, base) => {
+  let id = base;
+  for (let n = 2; etat.membres.some(m => m.id === id) || comptesDe(etat).some(c => c.id === id); n++) id = `${base}${n}`;
+  return id;
+};
+
+// Active un compte en attente : il devient membre du bureau
+function activer(etat, compte, fonction, par, maintenant) {
+  compte.statut = 'actif';
+  compte.fonction = fonction;
+  compte.valide = { par, le: maintenant };
+  etat.membres.push({ id: compte.id, prenom: compte.prenom, role: 'bureau', fonction });
+}
+const synchroniserMembre = (etat, compte) => {
+  const m = etat.membres.find(x => x.id === compte.id);
+  if (m) { m.role = 'bureau'; m.fonction = compte.fonction; }
+};
+// Quitter le bureau : devenir bénévole (garde l'historique) ou disparaître de l'espace
+function quitterBureau(etat, compte, devient, aujourdhui) {
+  const k = comptesDe(etat).indexOf(compte);
+  if (k >= 0) comptesDe(etat).splice(k, 1);                         // plus d'e-mail ni de mot de passe
+  const m = etat.membres.find(x => x.id === compte.id);
+  if (!m) return;
+  if (devient === 'benevole') { m.role = 'benevole'; delete m.fonction; }
+  else { etat.membres.splice(etat.membres.indexOf(m), 1); sortirDesEtapes(etat, compte.id, aujourdhui); }
+}
+
 export const OPERATIONS = {
   inscrire(etat, { etape, oui }, qui) {
-    const { s } = trouverEtape(etat, String(etape));
+    const { s, eid } = trouverEtape(etat, String(etape));
     if (!s) return { erreur: 'introuvable' };
     if (s.acces === 'info') return { erreur: 'invalide' };
     if (s.acces === 'bureau' && qui.role !== 'bureau') return { erreur: 'interdit' };
@@ -87,7 +131,7 @@ export const OPERATIONS = {
     } else {
       s.inscrits = s.inscrits.filter(x => x !== qui.membre);
     }
-    return { donnees: {} };
+    return { donnees: {}, journal: { action: oui ? 'inscription.ajout' : 'inscription.retrait', cible: cibleEtape(s, eid) } };
   },
 
   etape(etat, { eid, id, donnees, position, restaurer }) {
@@ -100,36 +144,39 @@ export const OPERATIONS = {
       if (!s) return { erreur: 'introuvable' };
       ['heure', 'note', 'places', 'inscrits'].forEach(k => { delete s[k]; });
       Object.assign(s, e);
-      return { donnees: { id } };
+      return { donnees: { id }, journal: { action: 'etape.modifier', cible: cibleEtape(s, eid) } };
     }
     const nouvelId = id && restaurer && /^[\w-]{1,60}$/.test(id) ? id : `${eid}-${aleatoire()}`;
     if (liste.some(x => x.id === nouvelId)) return { erreur: 'invalide' };
     liste.splice(entier(position, 0, liste.length) ? position : liste.length, 0, { ...e, id: nouvelId });
-    return { donnees: { id: nouvelId } };
+    return { donnees: { id: nouvelId }, journal: { action: restaurer ? 'etape.restaurer' : 'etape.creer', cible: cibleEtape({ id: nouvelId, titre: e.titre }, eid) } };
   },
 
   'etape-supprimer'(etat, { eid, id }) {
     const liste = etat.orga[eid] || [];
     const k = liste.findIndex(x => x.id === id);
     if (k < 0) return { erreur: 'introuvable' };
-    liste.splice(k, 1);
-    return { donnees: {} };
+    const [s] = liste.splice(k, 1);
+    return { donnees: {}, journal: { action: 'etape.supprimer', cible: cibleEtape(s, eid) } };
   },
 
-  manifestation(etat, { fete, nom, date, lieu, modele, etapes, brouillon }) {
+  manifestation(etat, { fete, nom, date, lieu, modele, etapes, brouillon }, qui, aujourdhui, ctx = {}) {
     if (!MODELES.includes(modele) || !Array.isArray(etapes) || etapes.length > 60) return { erreur: 'invalide' };
     let eid;
     let nouvelle = null;
+    let titre;
     if (fete) {
-      const e = EVENEMENTS.find(x => x.id === fete);
+      const e = (ctx.evenements || EVENEMENTS).find(x => x.id === fete);
       if (!e || etat.orga[fete]) return { erreur: 'invalide' };
       eid = fete;
+      titre = e.titre;
     } else {
       const n = texte(nom, 1, 80);
       const l = lieu === undefined || lieu === '' ? 'Salle des fêtes' : texte(lieu, 1, 80);
       if (!n || !l || !dateValide(date)) return { erreur: 'invalide' };
       eid = `fete-${Date.now().toString(36)}${aleatoire(3)}`;
       nouvelle = { id: eid, titre: n, date, lieu: l, illu: ILLU_MODELE[modele] || 'village' };
+      titre = n;
     }
     const liste = [];
     for (const [k, x] of etapes.entries()) {
@@ -140,50 +187,164 @@ export const OPERATIONS = {
     if (nouvelle) etat.perso.push(nouvelle);
     etat.orga[eid] = liste;
     if (brouillon) etat.brouillons[eid] = true; else delete etat.brouillons[eid];
-    return { donnees: { eid } };
+    return { donnees: { eid }, journal: { action: 'planning.creer', cible: { type: 'planning', id: eid, nom: titre }, detail: brouillon ? 'en brouillon' : 'inscriptions ouvertes' } };
+  },
+
+  'manifestation-modifier'(etat, { eid, nom, date, lieu }) {
+    const f = etat.perso.find(x => x.id === eid);      // les fêtes du calendrier se modifient dans « Événements »
+    if (!f) return { erreur: 'introuvable' };
+    const n = texte(nom, 1, 80);
+    const l = texte(lieu, 1, 80);
+    if (!n || !l || !dateValide(date)) return { erreur: 'invalide' };
+    Object.assign(f, { titre: n, date, lieu: l });
+    return { donnees: {}, journal: { action: 'planning.modifier', cible: { type: 'planning', id: eid, nom: n } } };
+  },
+
+  'manifestation-supprimer'(etat, { eid }) {
+    if (!etat.orga[eid]) return { erreur: 'introuvable' };
+    const f = etat.perso.find(x => x.id === eid);
+    const titre = f ? f.titre : ((evenements.find(x => x.id === eid) || {}).titre || eid);
+    delete etat.orga[eid];
+    delete etat.brouillons[eid];
+    if (f) etat.perso.splice(etat.perso.indexOf(f), 1);
+    return { donnees: {}, journal: { action: 'planning.supprimer', cible: { type: 'planning', id: eid, nom: titre } } };
   },
 
   publier(etat, { eid }) {
     if (!etat.orga[eid]) return { erreur: 'introuvable' };
     delete etat.brouillons[eid];
-    return { donnees: {} };
+    return { donnees: {}, journal: { action: 'planning.publier', cible: { type: 'planning', id: eid } } };
   },
 
-  'membre-ajouter'(etat, { prenom, role, fonction, id }) {
+  // Bénévoles seulement : le bureau passe par des comptes (inscription, validation par la présidence)
+  'membre-ajouter'(etat, { prenom, role, id }) {
     const p = typeof prenom === 'string' ? prenom.trim().replace(/\s+/g, ' ') : '';
-    if (!NOM.test(p) || !['benevole', 'bureau'].includes(role)) return { erreur: 'invalide' };
-    if (etat.membres.some(m => sansAccent(m.prenom) === sansAccent(p))) return { erreur: 'doublon' };
-    const libre = x => !etat.membres.some(m => m.id === x);
+    if (!NOM.test(p) || role !== 'benevole') return { erreur: 'invalide' };
+    if (!prenomLibre(etat, p)) return { erreur: 'doublon' };
+    const libre = x => !etat.membres.some(m => m.id === x) && !comptesDe(etat).some(c => c.id === x);
     let mid = typeof id === 'string' && /^[a-z0-9-]{1,40}$/.test(id) && libre(id) ? id : null;
-    if (!mid) {
-      const base = sansAccent(p).replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'membre';
-      mid = base;
-      for (let n = 2; !libre(mid); n++) mid = `${base}${n}`;
-    }
-    const m = { id: mid, prenom: p, role };
-    if (role === 'bureau') {
-      const f = fonction === undefined || fonction === '' ? 'Membre du bureau' : texte(fonction, 1, 30);
-      if (!f) return { erreur: 'invalide' };
-      m.fonction = f;
-    }
-    etat.membres.push(m);
-    return { donnees: { id: mid } };
+    if (!mid) mid = identifiantLibre(etat, sansAccent(p).replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'membre');
+    etat.membres.push({ id: mid, prenom: p, role: 'benevole' });
+    return { donnees: { id: mid }, journal: { action: 'benevole.ajouter', cible: { type: 'membre', id: mid, nom: p } } };
   },
 
   'membre-retirer'(etat, { id }, qui, aujourdhui) {
     if (id === qui.membre) return { erreur: 'interdit' };
     const k = etat.membres.findIndex(m => m.id === id);
     if (k < 0) return { erreur: 'introuvable' };
-    etat.membres.splice(k, 1);
-    // Il ne figure plus sur les étapes à venir (celles du passé gardent la trace)
-    for (const l of Object.values(etat.orga)) {
-      for (const s of l) if (s.inscrits && (!s.date || s.date >= aujourdhui)) s.inscrits = s.inscrits.filter(x => x !== id);
-    }
-    return { donnees: {} };
+    if (etat.membres[k].role === 'bureau' && compteParId(etat, id)) return { erreur: 'interdit' };   // un membre du bureau avec compte se retire depuis « Équipe »
+    const [m] = etat.membres.splice(k, 1);
+    sortirDesEtapes(etat, id, aujourdhui);
+    return { donnees: {}, journal: { action: 'benevole.retirer', cible: { type: 'membre', id, nom: m.prenom } } };
+  },
+
+  /* ----- Équipe du bureau (présidence seulement) ----- */
+  'compte-accepter'(etat, { id, fonction }, qui) {
+    const c = compteParId(etat, id);
+    if (!c || c.statut !== 'attente') return { erreur: 'introuvable' };
+    const f = fonctionValide(fonction, c.fonction || FONCTION_DEFAUT);
+    if (!f) return { erreur: 'invalide' };
+    activer(etat, c, f, qui.membre, new Date().toISOString());
+    return { donnees: {}, journal: { action: 'bureau.accepter', cible: { type: 'compte', id, nom: c.prenom }, detail: f } };
+  },
+
+  'compte-refuser'(etat, { id }) {
+    const c = compteParId(etat, id);
+    if (!c || c.statut !== 'attente') return { erreur: 'introuvable' };
+    comptesDe(etat).splice(comptesDe(etat).indexOf(c), 1);
+    return { donnees: {}, journal: { action: 'bureau.refuser', cible: { type: 'compte', id, nom: c.prenom } } };
+  },
+
+  'compte-fonction'(etat, { id, fonction }) {
+    const c = compteParId(etat, id);
+    if (!estActif(c)) return { erreur: 'introuvable' };
+    const f = texte(fonction, 1, 30);
+    if (!f) return { erreur: 'invalide' };
+    c.fonction = f;
+    synchroniserMembre(etat, c);
+    return { donnees: {}, journal: { action: 'bureau.fonction', cible: { type: 'compte', id, nom: c.prenom }, detail: f } };
+  },
+
+  // Quitter le bureau : devient bénévole (« benevole ») ou quitte l'espace (« aucun »). La présidence se transmet avant.
+  'compte-retirer'(etat, { id, devient }, qui, aujourdhui) {
+    const c = compteParId(etat, id);
+    if (!estActif(c)) return { erreur: 'introuvable' };
+    if (c.id === qui.membre || c.president) return { erreur: 'interdit' };
+    const apres = devient === 'aucun' ? 'aucun' : 'benevole';
+    quitterBureau(etat, c, apres, aujourdhui);
+    return { donnees: {}, journal: { action: 'bureau.retirer', cible: { type: 'compte', id, nom: c.prenom }, detail: apres === 'benevole' ? 'reste bénévole' : 'quitte l’espace' } };
+  },
+
+  // Nouveau mot de passe pour quelqu'un qui a perdu le sien : app.js fournit « mdp » (déjà haché)
+  'compte-mdp'(etat, { id, mdp }) {
+    const c = compteParId(etat, id);
+    if (!estActif(c) || !mdp || !mdp.sel || !mdp.hash) return { erreur: 'introuvable' };
+    c.sel = mdp.sel; c.hash = mdp.hash;
+    return { donnees: {}, journal: { action: 'bureau.mdp-reinitialise', cible: { type: 'compte', id, nom: c.prenom } } };
+  },
+
+  // Passation : un seul geste, tout ou rien. La présidence vérifie son mot de passe (app.js) avant d'arriver ici.
+  'presidence-passer'(etat, { successeur, apres, fonction, fonctionAncien }, qui, aujourdhui) {
+    const ancien = compteParId(etat, qui.membre);
+    const nouveau = compteParId(etat, successeur);
+    if (!estActif(ancien) || !ancien.president || !nouveau || nouveau.id === ancien.id) return { erreur: 'invalide' };
+    const fPres = fonctionValide(fonction, LIBELLE_PRESIDENT);
+    const fAncien = fonctionValide(fonctionAncien, FONCTION_DEFAUT);
+    const suite = ['bureau', 'benevole', 'aucun'].includes(apres) ? apres : 'bureau';
+    if (!fPres || !fAncien) return { erreur: 'invalide' };
+    if (nouveau.statut === 'attente') activer(etat, nouveau, fPres, ancien.id, new Date().toISOString());   // demande acceptée au passage
+    nouveau.president = true;
+    nouveau.fonction = fPres;
+    synchroniserMembre(etat, nouveau);
+    ancien.president = false;
+    if (suite === 'bureau') { ancien.fonction = fAncien; synchroniserMembre(etat, ancien); }
+    else quitterBureau(etat, ancien, suite, aujourdhui);
+    return { donnees: { quitte: suite !== 'bureau' }, journal: { action: 'presidence.passer', cible: { type: 'compte', id: nouveau.id, nom: nouveau.prenom }, detail: `${ancien.prenom} → ${nouveau.prenom} ; ${suite === 'bureau' ? 'reste au bureau' : suite === 'benevole' ? 'devient bénévole' : 'quitte l’espace'}` } };
   },
 };
 
+/* ----- Opérations réservées à la présidence, au bureau, à tous ----- */
+export const OPERATIONS_PRESIDENT = new Set(['compte-accepter', 'compte-refuser', 'compte-fonction', 'compte-retirer', 'compte-mdp', 'presidence-passer']);
 export const OPERATIONS_BUREAU = new Set(Object.keys(OPERATIONS).filter(n => n !== 'inscrire'));
+
+/* ----- Inscription au bureau (sans session) : demande, ou première présidence ----- */
+// mdp : { sel, hash } déjà haché. Renvoie { donnees: { id, statut, president } } ou { erreur }.
+export function demanderBureau(etat, { prenom, email, fonction, mdp }, maintenant) {
+  const p = typeof prenom === 'string' ? prenom.trim().replace(/\s+/g, ' ') : '';
+  const mail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  const f = fonctionValide(fonction, FONCTION_DEFAUT);
+  if (!NOM.test(p) || !EMAIL.test(mail) || mail.length > 254 || !f || !mdp) return { erreur: 'invalide' };
+  if (compteParEmail(etat, mail)) return { erreur: 'doublon', champ: 'email' };
+  if (!prenomLibre(etat, p)) return { erreur: 'doublon', champ: 'prenom' };
+  if (comptesDe(etat).filter(c => c.statut === 'attente').length >= MAX_DEMANDES) return { erreur: 'plein' };
+  const compte = { id: identifiantLibre(etat, sansAccent(p).replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'membre'), prenom: p, email: mail, fonction: f, statut: 'attente', president: false, sel: mdp.sel, hash: mdp.hash, demande: maintenant };
+  comptesDe(etat).push(compte);
+  // Pas encore de présidence (première mise en service, ou poste resté vacant) : la première personne qui s'inscrit avec le code du bureau l'occupe
+  if (!presidentDe(etat)) {
+    activer(etat, compte, LIBELLE_PRESIDENT, compte.id, maintenant);
+    compte.president = true;
+    return { donnees: { id: compte.id, statut: 'actif', president: true }, journal: { action: 'bureau.premiere-presidence', cible: { type: 'compte', id: compte.id, nom: p } } };
+  }
+  return { donnees: { id: compte.id, statut: 'attente', president: false }, journal: { action: 'bureau.demande', cible: { type: 'compte', id: compte.id, nom: p }, detail: f } };
+}
+
+/* ----- Accès de secours (code détenu par la personne qui gère l'hébergement) : mot de passe perdu, présidence vacante ou introuvable ----- */
+export function secoursBureau(etat, { email, mdp, president }, maintenant) {
+  const mail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  const c = compteParEmail(etat, mail);
+  if (!c) return { erreur: 'introuvable' };
+  if (!mdp && !president) return { erreur: 'invalide' };
+  if (mdp) { c.sel = mdp.sel; c.hash = mdp.hash; }
+  if (c.statut === 'attente' && president) activer(etat, c, LIBELLE_PRESIDENT, c.id, maintenant);
+  if (president) {
+    const ancien = presidentDe(etat);
+    if (ancien && ancien.id !== c.id) { ancien.president = false; ancien.fonction = FONCTION_DEFAUT; synchroniserMembre(etat, ancien); }
+    c.president = true;
+    c.fonction = LIBELLE_PRESIDENT;
+    synchroniserMembre(etat, c);
+  }
+  return { donnees: { id: c.id }, journal: { action: 'bureau.secours', cible: { type: 'compte', id: c.id, nom: c.prenom }, detail: [mdp && 'mot de passe', president && 'présidence'].filter(Boolean).join(' + ') } };
+}
 
 /* ---------- Boîte du bureau (messages, lettre, photos) ---------- */
 export const boiteVide = () => ({ v: 1, messages: [], abonnes: [], photos: [] });

@@ -88,9 +88,16 @@ function majMeta(chemin, m) {
 /* ---------- Affichage d'une page ---------- */
 function besoinPreparation(chemin) {
   if (!API_ACTIVE) return false;
-  if (!SESSION_LUE) return true;
+  if (!SESSION_LUE || !EVENEMENTS_LUS) return true;
   if (SESSION && SESSION.membre && !ETAT_LE) return true;
+  if (chemin === 'benevoles/journal' && !!SESSION && SESSION.role === 'bureau' && !JOURNAL) return true;
   return chemin === 'benevoles/gestion' && !!SESSION && SESSION.role === 'bureau' && !BOITE;
+}
+// Pages publiques : une fête créée depuis la dernière publication n'existe pas encore dans le script ; on la cherche avant de dire « introuvable »
+function besoinEvenements(chemin) {
+  if (!API_ACTIVE || EVENEMENTS_LUS) return false;
+  const m = chemin.match(/^(?:evenement|reserver|merci)\/([\w-]+)$/);
+  return !!m && !evt(m[1]) && !SOUTIENS[m[1]];
 }
 
 function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}) {
@@ -106,7 +113,14 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
     r = trouverRoute(chemin);
   }
   if (API_ACTIVE && chemin !== 'benevoles/gestion') BOITE = null;
+  if (API_ACTIVE && chemin !== 'benevoles/journal') JOURNAL = null;
   const mien = ++COMPTEUR_RENDU;
+  if (besoinEvenements(chemin)) {
+    $('#contenu').innerHTML = finaliser(pageChargement());
+    return chargerEvenements().then(() => { if (mien === COMPTEUR_RENDU) rendre({ premier, garderScroll, y: yCible }); });
+  }
+  // Pages publiques : les fêtes en vigueur sont relues en arrière-plan, et la page se met à jour si elles ont changé
+  if (API_ACTIVE && !EVENEMENTS_LUS && !(r && r[1] === 'benevoles')) chargerEvenements().then(change => { if (change && mien === COMPTEUR_RENDU) rendre({ garderScroll: true }); });
   // Site : la session et les données de l'espace bénévoles sont lues avant d'afficher la page
   if (r && r[1] === 'benevoles' && besoinPreparation(chemin)) {
     $('#contenu').innerHTML = finaliser(pageChargement());
@@ -384,6 +398,16 @@ async function soumettre(f) {
     return;
   }
   if (type === 'code') { connecter(f); return; }
+  if (type === 'bureau-connexion') { connecterBureau(f); return; }
+  if (type === 'bureau-inscription') { inscrireBureauForm(f); return; }
+  if (type === 'bureau-secours') { secoursForm(f); return; }
+  if (type === 'mdp') { changerMdpForm(f); return; }
+  if (type === 'passation') { passerPresidence(f); return; }
+  if (type === 'fonction') { enregistrerFonction(f); return; }
+  if (type === 'mdp-membre') { enregistrerMdpMembre(f); return; }
+  if (type === 'retrait') { enregistrerRetrait(f); return; }
+  if (type === 'evenement') { enregistrerEvenement(f); return; }
+  if (type === 'evenement-sup') { supprimerEvenement(f); return; }
   if (type === 'nouvelle') creerManifestation(f, false);
   if (type === 'etape') enregistrerEtape(f);
   if (type === 'benevole') ajouterBenevole(f);
@@ -545,6 +569,13 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'retirer-benevole': retirerBenevole(id); break;
+    case 'compte-accepter': accepterCompte(id); break;
+    case 'compte-refuser': refuserCompte(id); break;
+    case 'compte-fonction': ouvrirFonction(id, el.dataset.fonction); break;
+    case 'compte-mdp': ouvrirMdpMembre(id); break;
+    case 'compte-retirer': ouvrirRetrait(id); break;
+    case 'evenement-supprimer': confirmerSuppressionEvenement(id); break;
+    case 'journal-mois': changerMoisJournal(el.dataset.mois); break;
     case 'traiter': traiterBoite(el.dataset.type, id, el.dataset.traite === 'oui'); break;
     case 'copier-adresses': (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.adresses) : Promise.reject()).then(() => toast('Adresses copiées : collez-les dans votre messagerie.'), () => toast('Copie impossible sur cet appareil.')); break;
     default: break;
@@ -590,7 +621,9 @@ document.addEventListener('change', ev => {
     if (t.name === 'modele' && $('#nm-nom')) $('#nm-nom').value = MODELES[modele].nom === 'Partir de zéro' ? '' : MODELES[modele].nom;
   }
   if (t.name === 'fe-acces' && EDITION) { EDITION.acces = t.value; $('.fe-inscription').hidden = t.value === 'info'; majInscrits(); }
-  if (t.name === 'gb-role') { const b = $('.gb-fonction'); if (b) b.hidden = t.value !== 'bureau'; }
+  if (t.id === 'ev-gratuit') { $('#ev-prix-champ').hidden = t.checked; }
+  if (t.name === 'ev-statut') { $('#ev-ouverture-champ').hidden = t.value !== 'bientot'; }
+  if (t.name === 'ps-apres') { $('#ps-fonction-champ').hidden = t.value !== 'bureau'; }
 });
 
 // Nombre de places : mis à jour pendant la saisie (pas à la sortie du champ, qui déplacerait les boutons sous le pointeur)

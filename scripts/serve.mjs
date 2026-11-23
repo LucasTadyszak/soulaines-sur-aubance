@@ -24,6 +24,7 @@ const env = {
   SESSION_SECRET: process.env.SESSION_SECRET || 'secret-de-developpement-seulement-0123456789abcdef',
   CODE_BENEVOLE: process.env.CODE_BENEVOLE || 'FETE-2027',
   CODE_BUREAU: process.env.CODE_BUREAU || 'BUREAU-2027',
+  CODE_SECOURS: process.env.CODE_SECOURS || 'SECOURS-2027',
   PAUSE_ECHEC_MS: process.env.PAUSE_ECHEC_MS || '0',
 };
 const gerer = creerApp({ stockage: stockageDeEnv(env), env });
@@ -82,7 +83,7 @@ http.createServer(async (req, res) => {
     // Réécritures de vercel.json (hors API)
     for (const r of config.rewrites || []) {
       if (r.source.startsWith('/api/')) continue;
-      const re = new RegExp(`^${r.source.replace(/:path\*/, '.+')}$`);
+      const re = new RegExp(`^${r.source.replace(/:\w+\*/g, '.+').replace(/:\w+/g, '[^/]+')}$`);
       if (re.test(p) && !fichier(p)) { p = r.destination; break; }
     }
     const f = fichier(p === '/' ? '/index.html' : p);
@@ -96,5 +97,5 @@ http.createServer(async (req, res) => {
   }
 }).listen(PORT, () => {
   console.log(`Site : http://localhost:${PORT}`);
-  console.log(`Codes de développement : bénévoles ${env.CODE_BENEVOLE}, bureau ${env.CODE_BUREAU}`);
+  console.log(`Codes de développement : bénévoles ${env.CODE_BENEVOLE}, inscription au bureau ${env.CODE_BUREAU}, secours ${env.CODE_SECOURS}`);
 });

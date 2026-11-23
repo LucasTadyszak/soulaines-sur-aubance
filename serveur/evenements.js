@@ -1,0 +1,120 @@
+/* =====================================================================
+   Fêtes du site public : validation de ce que le bureau saisit, et fabrication
+   de la fiche complète (heure, affiche, bouton…) à partir de quelques champs.
+   Les fêtes sont gardées dans espace/evenements.json ; content/evenements.json
+   ne sert que de point de départ, tant que le bureau n'a rien modifié.
+   ===================================================================== */
+import evenementsDepart from '../content/evenements.json' with { type: 'json' };
+import { texte as texteBrut } from './regles.js';
+
+// Les fiches sont insérées telles quelles dans les pages : plus de guillemets droits (ni de chevrons, déjà retirés)
+const texte = (v, min, max) => { const x = texteBrut(v, min, max); return x === null ? null : x.replace(/"/g, '”').replace(/'/g, '’'); };
+
+export const ILLUSTRATIONS = ['cartes', 'rando', 'boules', 'guitare', 'lampions', 'livre', 'village'];
+export const COULEURS = ['terre', 'vert', 'creme'];
+export const MAX_EVENEMENTS = 80;
+export const FICHIER_EVENEMENTS = 'espace/evenements.json';
+
+const copie = v => JSON.parse(JSON.stringify(v));
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const HEURE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const dateValide = s => typeof s === 'string' && ISO.test(s) && new Date(`${s}T12:00:00Z`).toISOString().startsWith(s);
+const sansAccent = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+export const documentInitial = () => ({ v: 1, modifie: false, liste: copie(evenementsDepart) });
+
+// « 14:30 » → « 14 h 30 », « 09:00 » → « 9 h »
+export const heureLisible = h => { const [a, b] = h.split(':'); return `${Number(a)} h${b === '00' ? '' : ` ${b}`}`; };
+
+// Lien HelloAsso : une page https du site helloasso.com, rien d'autre (jamais un lien vers un autre site)
+export function lienHelloAsso(v) {
+  if (v === null || v === undefined || v === '') return { valeur: null };
+  if (typeof v !== 'string' || v.length > 300) return { erreur: true };
+  try {
+    const u = new URL(v.trim());
+    if (u.protocol !== 'https:' || !/^(www\.)?helloasso\.com$/.test(u.hostname) || u.username || u.password) return { erreur: true };
+    return { valeur: u.href };
+  } catch (e) { return { erreur: true }; }
+}
+
+// Titre coupé en deux ou trois lignes courtes pour l'affiche (décoratif)
+function afficheDe(titre) {
+  const mots = titre.split(' ');
+  if (mots.length < 3) return mots.length === 2 ? mots : [titre];
+  const m = Math.ceil(mots.length / 2);
+  return [mots.slice(0, m).join(' '), mots.slice(m).join(' ')];
+}
+
+export function identifiantLibre(titre, date, liste) {
+  const base = sansAccent(titre).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'fete';
+  let id = base;
+  for (let n = 2; liste.some(e => e.id === id); n++) id = `${base}-${n}`;
+  return id;
+}
+
+/* Valide les champs saisis et renvoie la fiche, ou { erreur, champ }.
+   existante : la fiche en cours de modification (garde son identifiant et les champs non saisis). */
+export function fabriquerFiche(d, existante = null) {
+  const ko = champ => ({ erreur: 'invalide', champ });
+  if (!d || typeof d !== 'object') return ko('donnees');
+  const titre = texte(d.titre, 1, 80);
+  if (!titre) return ko('titre');
+  const categorie = texte(d.categorie, 1, 40);
+  if (!categorie) return ko('categorie');
+  const type = texte(d.type, 1, 100);
+  if (!type) return ko('type');
+  const lieu = texte(d.lieu, 1, 80);
+  if (!lieu) return ko('lieu');
+  const resume = texte(d.resume, 1, 300);
+  if (!resume) return ko('resume');
+  const pourQui = texte(d.pourQui, 1, 100);
+  if (!pourQui) return ko('pourQui');
+  const acces = texte(d.acces, 1, 120);
+  if (!acces) return ko('acces');
+  if (!dateValide(d.date)) return ko('date');
+  if (typeof d.debut !== 'string' || !HEURE.test(d.debut)) return ko('debut');
+  if (typeof d.fin !== 'string' || !HEURE.test(d.fin) || d.fin <= d.debut) return ko('fin');
+  const gratuit = d.gratuit === true;
+  let prix = 'Gratuit';
+  if (!gratuit) { prix = texte(d.prix, 1, 20); if (!prix) return ko('prix'); }
+  let prixDetail = '';
+  if (d.prixDetail !== undefined && d.prixDetail !== null && d.prixDetail !== '') { prixDetail = texte(d.prixDetail, 1, 40); if (!prixDetail) return ko('prixDetail'); }
+  if (!Array.isArray(d.tarifs) || d.tarifs.length > 8) return ko('tarifs');
+  const tarifs = [];
+  for (const t of d.tarifs) { const x = texte(t, 1, 120); if (x) tarifs.push(x); else if (String(t || '').trim()) return ko('tarifs'); }
+  if (!tarifs.length) tarifs.push(gratuit ? 'Gratuit' : prix);
+  if (!Array.isArray(d.deroule) || d.deroule.length > 20) return ko('deroule');
+  const deroule = [];
+  for (const l of d.deroule) {
+    if (!Array.isArray(l)) return ko('deroule');
+    const h = texte(l[0], 1, 20);
+    const t = texte(l[1], 1, 120);
+    if (!h && !t) continue;
+    if (!h || !t) return ko('deroule');
+    deroule.push([h, t]);
+  }
+  let benevoles = 'Un coup de main est le bienvenu.';
+  if (d.benevoles !== undefined && d.benevoles !== null && d.benevoles !== '') { benevoles = texte(d.benevoles, 1, 160); if (!benevoles) return ko('benevoles'); }
+  const ha = lienHelloAsso(d.helloasso);
+  if (ha.erreur) return ko('helloasso');
+  if (!['ouvert', 'bientot'].includes(d.statut)) return ko('statut');
+  let ouverture = null;
+  if (d.statut === 'bientot') { if (!dateValide(d.ouverture) || d.ouverture > d.date) return ko('ouverture'); ouverture = d.ouverture; }
+  const illu = ILLUSTRATIONS.includes(d.illu) ? d.illu : (existante && existante.illu) || 'village';
+  const couleur = COULEURS.includes(d.couleur) ? d.couleur : (existante && existante.couleur) || 'creme';
+  const fiche = {
+    id: existante ? existante.id : null,
+    categorie, titre, affiche: existante && existante.titre === titre && existante.affiche ? existante.affiche : afficheDe(titre), type,
+    date: d.date, debut: d.debut, fin: d.fin, heure: heureLisible(d.debut), lieu,
+    gratuit, prix, prixDetail, tarifs,
+    cta: gratuit ? 'Je participe' : 'Je réserve ma place',
+    statut: d.statut, ...(ouverture ? { ouverture } : {}),
+    couleur, illu, resume, pourQui, acces, deroule, benevoles, helloasso: ha.valeur,
+  };
+  return { fiche };
+}
+
+// Ce qui a changé entre deux fiches (pour le journal) : la liste des champs, jamais les valeurs
+export function champsModifies(avant, apres) {
+  return Object.keys(apres).filter(k => k !== 'id' && JSON.stringify(avant[k]) !== JSON.stringify(apres[k]));
+}

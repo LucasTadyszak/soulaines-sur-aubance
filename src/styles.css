@@ -399,7 +399,7 @@ main { overflow-x: clip; }
 .carte-blanche--form { padding: clamp(22px, 4vw, 40px); }
 .champ { display: grid; gap: 6px; }
 .champ > label, .legende { font-weight: 600; font-size: 1rem; color: var(--nuit); }
-input[type="text"], input[type="email"], input[type="tel"], input[type="date"], input[type="time"], input[type="number"], input[type="search"], select, textarea {
+input[type="text"], input[type="email"], input[type="tel"], input[type="date"], input[type="time"], input[type="number"], input[type="search"], input[type="password"], input[type="url"], select, textarea {
   width: 100%; min-height: 50px; padding: 12px 14px;
   border: 1px solid var(--bord-champ); border-radius: var(--r-s);
   background: var(--champ); color: var(--nuit); font-size: 1.0625rem;
@@ -1091,3 +1091,9 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
   .entete-site, .barre-resa, .onglets-espace { background: #fff; }
   .feuille--groupee { background: var(--doux); }
 }
+
+/* ---------- Espace : bureau, équipe, journal ---------- */
+.entree__bureau { display: grid; gap: 10px; justify-items: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--trait-doux); }
+.pastille-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--rouge); color: #fff; font-size: .75rem; font-weight: 700; line-height: 1; }
+.btn--danger { color: var(--rouge); border-color: var(--rouge); }
+.journal .boite__titre { font-weight: 500; }

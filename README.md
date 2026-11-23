@@ -46,7 +46,8 @@ bureau demandent deux réglages dans le tableau de bord Vercel du projet :
    `SESSION_SECRET`, `CODE_BENEVOLE`, `CODE_BUREAU` (voir ci-dessous).
    Facultatif : `PREFIXE_DONNEES` = `essais`, pour *Preview* seulement, afin que les aperçus d'une
    modification n'écrivent pas dans les vraies données.
-3. *Deployments → Redeploy* : les variables et le stockage ne s'appliquent qu'aux publications suivantes.
+3. Facultatif mais conseillé : `CODE_SECOURS` (voir « Le bureau et la présidence »).
+4. *Deployments → Redeploy* : les variables et le stockage ne s'appliquent qu'aux publications suivantes.
 
 Tant que ces réglages manquent, les formulaires et l'espace bénévoles affichent « pas encore ouvert »,
 jamais une fausse confirmation.
@@ -59,18 +60,54 @@ Ils ne sont écrits nulle part dans le dépôt : ce sont des variables d'environ
 | Variable | Rôle |
 | --- | --- |
 | `CODE_BENEVOLE` | code donné à tous les bénévoles |
-| `CODE_BUREAU` | code du bureau (création de fêtes, gestion, boîte de réception) |
+| `CODE_BUREAU` | code d'inscription au bureau : il ne suffit **pas** pour entrer, il permet de *demander* un compte (voir ci-dessous) |
+| `CODE_SECOURS` | accès de secours, à garder par la personne qui gère l'hébergement (présidence perdue ou injoignable) |
 | `SESSION_SECRET` | clé qui protège les connexions (au moins 32 caractères, ne jamais la communiquer) |
 
 Pour changer un code : modifier la variable, puis relancer une publication (*Deployments → Redeploy*).
 Les personnes connectées avec l'ancien code doivent alors le saisir de nouveau.
 Les prénoms proposés à l'entrée se gèrent dans **Gestion → Bénévoles et bureau**.
 
+## Le bureau et la présidence
+
+Les bénévoles entrent avec le code commun puis choisissent leur prénom. **Le bureau a des comptes
+personnels** (e-mail + mot de passe d'au moins 10 caractères, jamais conservé en clair) : c'est ce qui permet
+de savoir qui fait quoi. Seul le bureau crée, modifie et supprime les fêtes, les plannings, et voit la boîte
+de réception et le journal.
+
+- **Première mise en service** : la première personne qui s'inscrit (*Espace bénévoles → Accès du bureau →
+  Demander l'accès*, avec `CODE_BUREAU`) devient la présidence et entre aussitôt.
+- **Nouveau membre du bureau** : il demande l'accès avec le code du bureau ; la présidence l'accepte ou le
+  refuse dans l'onglet **Équipe**. Sans acceptation, aucun accès.
+- **Changement de présidence** : *Équipe → Passer la présidence*. La présidence choisit la personne qui lui
+  succède (même si elle n'a fait que demander l'accès : elle est acceptée au passage), dit ce qu'elle devient
+  (reste au bureau, simple bénévole, ou quitte l'espace : son compte, son e-mail et son mot de passe sont
+  alors supprimés) et confirme avec son mot de passe. Tout se fait d'un coup : il n'y a jamais deux présidences,
+  ni aucune ; l'ancienne perd ses droits à la seconde.
+- **Retirer un membre** : *Équipe → corbeille* (reste bénévole, ou quitte l'espace). Son accès s'arrête
+  aussitôt. La présidence ne peut pas se retirer sans passation.
+- **Mot de passe perdu** : la présidence en fixe un provisoire (*Équipe → cadenas*). Si c'est la présidence
+  qui est bloquée, *Accès du bureau → Accès perdu* avec `CODE_SECOURS` : nouveau mot de passe et/ou
+  nomination d'une nouvelle présidence.
+- **Journal** (onglet *Journal*) : date, heure, prénom, fonction et action, pour les connexions (réussies ou
+  non), les fêtes, plannings, étapes, inscriptions, comptes et passations de présidence. Un fichier par mois
+  (`journal/AAAA-MM.json`), jamais modifié ni effacé par le site ; ni e-mail ni mot de passe dedans.
+
+### Les fêtes du site
+
+L'onglet **Événements** crée, modifie et supprime les fêtes de l'agenda, des réservations et du lien HelloAsso.
+Elles sont gardées dans `espace/evenements.json` ; `content/evenements.json` ne sert que de point de départ
+(tant que le bureau n'a rien modifié). Le site public relit les fêtes à chaque visite.
+Limite : les pages construites à la publication (ce que voient les moteurs de recherche avant l'exécution du
+script) restent celles du fichier de départ jusqu'à la prochaine publication.
+
 ## Où sont gardées les données
 
 Dans un stockage Vercel Blob **privé**, relié au projet (variable `BLOB_READ_WRITE_TOKEN`) :
 
-- `espace/etat.json` : bénévoles, plannings, inscriptions, fêtes créées ;
+- `espace/etat.json` : bénévoles, comptes du bureau (mots de passe hachés), plannings, inscriptions ;
+- `espace/evenements.json` : les fêtes du site ;
+- `journal/AAAA-MM.json` : le journal d'activité ;
 - `espace/boite.json` : messages, abonnés à la lettre, photos reçues ;
 - `photos/` : les photos envoyées (réduites à 1 800 px).
 
@@ -87,8 +124,8 @@ npm test           # tests du back-end
 npm run maquettes  # régénère les maquettes (maquettes/prototype*.html)
 ```
 
-En local, les données sont gardées dans `.local-data/` et les codes sont `FETE-2027` (bénévoles) et
-`BUREAU-2027` (bureau).
+En local, les données sont gardées dans `.local-data/` et les codes sont `FETE-2027` (bénévoles),
+`BUREAU-2027` (inscription au bureau) et `SECOURS-2027` (secours).
 
 ## Organisation du dépôt
 
@@ -110,6 +147,7 @@ et le QR code du pied de page, généré à partir de l'adresse du site.
 
 ## Sécurité et vie privée
 
+- Bureau : compte personnel, mot de passe haché (scrypt), freinage par adresse IP et par e-mail ; les droits sont relus à chaque requête (retrait ou fin de présidence immédiats).
 - Connexion par code, comparaison sans fuite de temps, freinage après plusieurs échecs ; session dans
   un cookie signé (`HttpOnly`, `Secure`, `SameSite`) qui s'invalide si le code change.
 - Les actions du bureau sont vérifiées côté serveur, pas seulement masquées dans la page.

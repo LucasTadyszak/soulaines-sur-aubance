@@ -13,13 +13,13 @@ const NAV = [
   ['souvenirs', '#/retour-en-images', 'Retour en images'],
   ['comite', '#/le-comite', 'Le comité'],
   ['contact', '#/contact', 'Nous contacter'],
-];
+].filter(([k]) => !(AGENDA_RESERVE && k === 'agenda'));   // en ligne, l'agenda se trouve dans l'espace réservé
 
 /* [expression, section du menu, titre (null : tiré de la page), page] */
 const ROUTES = [
   [/^$/, 'accueil', 'Accueil', pageAccueil],
   [/^agenda$/, 'agenda', 'Agenda', pageAgenda],
-  [/^evenement\/([\w-]+)$/, 'agenda', null, pageEvenement],
+  [/^evenement\/([\w-]+)$/, AGENDA_RESERVE ? 'reservations' : 'agenda', null, pageEvenement],
   [/^reservations$/, 'reservations', 'Réservations', pageReservations],
   [/^reserver\/([\w-]+)$/, 'reservations', 'Réserver', pageReserver],
   [/^merci\/([\w-]+)$/, 'reservations', 'Merci', pageMerci],
@@ -34,6 +34,7 @@ const ROUTES = [
   [/^benevoles\/manifestation\/([\w-]+)$/, 'benevoles', 'Planning', pageManif],
   [/^benevoles\/missions$/, 'benevoles', 'Mes missions', pageMissions],
   [/^benevoles\/nouvelle$/, 'benevoles', 'Nouvelle manifestation', pageNouvelle],
+  [/^benevoles\/agenda$/, 'benevoles', 'Agenda', pageAgendaEspace],
   [/^benevoles\/gestion$/, 'benevoles', 'Gestion', pageGestion],
   [/^mentions-legales$/, 'legal', 'Mentions légales', pageMentions],
   [/^accessibilite$/, 'legal', 'Accessibilité', pageAccessibilite],

@@ -102,7 +102,7 @@ function ecrire(fichier, texte) {
 /* ---------- Les pages ---------- */
 const { site, evenements, albums } = contenu();
 const routes = [
-  '', 'agenda', 'reservations', 'retour-en-images', 'partager-mes-photos', 'le-comite', 'contact', 'mentions-legales', 'accessibilite',
+  '', 'reservations', 'retour-en-images', 'partager-mes-photos', 'le-comite', 'contact', 'mentions-legales', 'accessibilite',
   ...evenements.map(e => `evenement/${e.id}`),
   ...albums.map(a => `album/${a.id}`),
   ...[...evenements.map(e => e.id), ...Object.keys(site.soutiens)].map(id => `reserver/${id}`),

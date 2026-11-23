@@ -1,8 +1,10 @@
-# Maquettes du site (version 3)
+# Maquettes du site (version 4)
 
-Claire et aérée : fond ivoire, cartes blanches, grands titres en Instrument Serif, dates en forme de
-calendrier, peu de texte. Vert pour le texte et les actions, terracotta en petites touches.
-Des billets pour tout ce qui se réserve ; pour les bénévoles, les fêtes à gauche et les étapes à droite.
+Sobre et nette, dans l'esprit des sites et applications Apple : fond gris très clair, cartes blanches,
+grands titres nets, texte presque noir et une seule couleur pour agir, le vert du comité.
+La police est celle des appareils Apple (SF Pro) sur iPhone, iPad et Mac, et Inter, très proche, ailleurs.
+L'espace bénévoles reprend les codes d'une application iOS : barre d'onglets, listes groupées,
+feuille de saisie avec « Annuler » et « Enregistrer ».
 
 ## Fichiers à ouvrir
 
@@ -24,18 +26,19 @@ Des billets pour tout ce qui se réserve ; pour les bénévoles, les fêtes à g
 
 Les textes, prix, noms, horaires et photos sont fictifs : ils seront remplacés par les vraies informations.
 
-Animations : la guirlande d'ampoules du logo s'allume en vague lente sous l'en-tête, les grands dessins
-bougent doucement, le contenu apparaît en fondu au changement de page. Elles s'arrêtent avec
-« Animations décoratives » dans le bouton « Aa », ou automatiquement si l'appareil demande moins d'animations.
+Animations : calmes et rares. Le contenu apparaît en douceur au défilement, les pages se succèdent en
+fondu, les cartes réagissent au survol. Elles s'arrêtent avec « Animations décoratives » dans le bouton
+« Aa », ou automatiquement si l'appareil demande moins d'animations.
 
 ## Sources
 
-- `src/styles.css` : jetons de couleur, typographies, composants (date en calendrier, billet, cartes…).
+- `src/styles.css` : jetons de couleur, typographie, composants (date façon calendrier, bouton de
+  réservation, cartes, listes groupées, contrôles segmentés…).
 - `src/data.js` : contenus de démonstration (fêtes, albums, membres, étapes d'organisation, modèles,
   missions déjà faites).
 - `src/illus.js` : dessins des fêtes et icônes (SVG).
 - `src/pages.js`, `src/app.js` : pages et interactions.
-- `src/fonts` : Instrument Serif et Atkinson Hyperlegible Next (licence SIL OFL, fichiers de licence inclus).
+- `src/fonts` : Inter (licence SIL OFL, fichier de licence inclus).
 
 ## Régénérer
 

@@ -362,7 +362,7 @@ function pageMerci(id) {
   const e = s || evt(id) || EVENEMENTS[0];
   return `
   <section class="bloc"><div class="wrap--etroit merci">
-    <p class="tampon tampon-inscrit" aria-hidden="true">Merci</p>
+    <span class="succes tampon-inscrit" aria-hidden="true">${ICO.ok}</span>
     <h1 class="titre-page" id="titre-page" tabindex="-1">${s ? (id === 'don' ? 'Merci pour votre don !' : 'Bienvenue parmi nous !') : 'C’est réservé !'}</h1>
     <p class="chapo">La confirmation arrive par e-mail.</p>
     ${recapBillet(e)}
@@ -754,19 +754,19 @@ function pageMissions() {
   ].sort((a, b) => b.date.localeCompare(a.date));
   const datees = avenir.filter(s => s.date).length;
   return `${bandeCoulisses('missions')}
-  <section class="bloc bloc--serre"><div class="wrap">
+  <section class="bloc bloc--serre"><div class="wrap colonne">
     <div class="salut"><h1 class="titre-page" id="titre-page" tabindex="-1">Mes missions</h1>${avenir.length ? `<span class="statut">${avenir.length} à venir</span>` : ''}</div>
     ${datees ? `<div class="boutons espace-haut ne-pas-imprimer">
       <button class="btn btn--contour btn--petit" type="button" data-action="agenda-missions">${ICO.agenda} Tout ajouter à mon agenda</button>
       <button class="btn btn--contour btn--petit" type="button" data-action="imprimer">${ICO.imprimer} Imprimer</button>
     </div>` : ''}
   </div></section>
-  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-avenir"><div class="wrap">
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-avenir"><div class="wrap colonne">
     <h2 class="titre-bloc espace-bas-s" id="t-avenir">À venir</h2>
     ${avenir.length ? `<ul class="missions missions--grille">${avenir.map(s => mission(s, moi, true)).join('')}</ul>`
       : `<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('foule')}</span><p>Aucune mission pour l’instant.</p><a class="btn btn--petit" href="#/benevoles?ancre=t-manque">Voir ce qui manque</a></div>`}
   </div></section>
-  ${faites.length ? `<section class="bloc bloc--creme" aria-labelledby="t-faites"><div class="wrap">
+  ${faites.length ? `<section class="bloc bloc--creme" aria-labelledby="t-faites"><div class="wrap colonne">
     <div class="entete-bloc"><h2 class="titre-bloc" id="t-faites">Déjà faites</h2><p class="remerciement">${ICO.coeur} Merci pour ${faites.length > 1 ? `ces ${faites.length} coups de main` : 'ce coup de main'} !</p></div>
     <ul class="faites">${faites.map(f => `<li class="faite">${tuile(f.date)}<div><p class="faite__titre">${f.titre}</p><p class="meta">${f.fete}<span class="sr-only">, ${dateLongue(f.date)}</span></p></div></li>`).join('')}</ul>
   </div></section>` : ''}`;
@@ -845,7 +845,7 @@ function pageManif(id) {
         ${brouillon ? `<div class="orga__brouillon"><p>${ICO.cadenas} Seul le bureau voit ce planning.</p><button class="btn btn--petit" type="button" data-action="publier" data-id="${e.id}">${ICO.ok} Ouvrir les inscriptions</button></div>` : ''}
         <div class="orga__jauge"><span class="jauge" aria-hidden="true"><span style="width:${c.pct}%"></span></span><p class="meta"><b>${c.pris} postes pourvus sur ${c.total}</b></p></div>
         <div class="filtres" role="group" aria-label="Afficher les étapes">
-          ${[['tout', 'Toutes'], ['manque', 'Il manque du monde'], ['moi', 'Mes inscriptions']].map(([v, l]) => `<button class="filtre" type="button" aria-pressed="${FILTRE_ORGA === v}" data-action="filtre" data-filtre="${v}">${l}</button>`).join('')}
+          ${[['tout', 'Toutes'], ['manque', 'À pourvoir'], ['moi', 'Mes inscriptions']].map(([v, l]) => `<button class="filtre" type="button" aria-pressed="${FILTRE_ORGA === v}" data-action="filtre" data-filtre="${v}">${l}</button>`).join('')}
         </div>
       </header>
       <div class="liste-etapes" data-filtre="${FILTRE_ORGA}">
@@ -869,33 +869,34 @@ function heuresDe(s) { const [a, b] = (s.heure || '').split('–'); return [depu
 function formEtape(s, eid) {
   const [deb, fin] = heuresDe(s);
   const acces = s.acces || 'tous';
-  return `<form class="formulaire form-etape" data-form="etape" novalidate>
+  return `<form class="formulaire form-etape" id="form-etape" data-form="etape" novalidate>
     <input type="hidden" id="fe-eid" value="${eid}"><input type="hidden" id="fe-id" value="${s.id || ''}">
-    <div class="champ"><label for="fe-titre">Nom de l’étape</label>
-      <input id="fe-titre" type="text" value="${s.titre || ''}" required aria-describedby="fe-titre-err">
-      <p class="erreur" id="fe-titre-err" hidden>Donnez un nom à l’étape.</p></div>
-    <div class="champ"><label for="fe-date">Date</label>
-      <input id="fe-date" type="date" value="${s.date || ''}" aria-describedby="fe-date-aide">
-      <p class="aide" id="fe-date-aide">Vide si la date n’est pas encore fixée.</p></div>
-    <div class="duo">
-      <div class="champ"><label for="fe-debut">De</label><input id="fe-debut" type="time" value="${deb}"></div>
-      <div class="champ"><label for="fe-fin">À</label><input id="fe-fin" type="time" value="${fin}"></div>
+    <div class="groupe-ios">
+      <div class="champ"><label for="fe-titre">Nom de l’étape</label>
+        <input id="fe-titre" type="text" value="${s.titre || ''}" required aria-describedby="fe-titre-err">
+        <p class="erreur" id="fe-titre-err" hidden>Donnez un nom à l’étape.</p></div>
+      <div class="champ"><label for="fe-note">Précision <span class="facultatif">(facultatif)</span></label>
+        <input id="fe-note" type="text" value="${s.note || ''}"></div>
     </div>
-    <fieldset class="groupe"><legend class="legende">Qui peut s’inscrire ?</legend>
-      <div class="choix">${ACCES.map(([v, l]) => `<label><input type="radio" name="fe-acces" value="${v}"${v === acces ? ' checked' : ''}> ${l}</label>`).join('')}</div>
+    <div class="groupe-ios">
+      <div class="champ"><label for="fe-date">Date</label>
+        <input id="fe-date" type="date" value="${s.date || ''}" aria-describedby="fe-date-aide">
+        <p class="aide" id="fe-date-aide">Vide si la date n’est pas encore fixée.</p></div>
+      <div class="duo">
+        <div class="champ"><label for="fe-debut">De</label><input id="fe-debut" type="time" value="${deb}"></div>
+        <div class="champ"><label for="fe-fin">À</label><input id="fe-fin" type="time" value="${fin}"></div>
+      </div>
+    </div>
+    <fieldset class="groupe"><legend class="groupe-ios__titre">Qui peut s’inscrire ?</legend>
+      <div class="choix choix--liste">${ACCES.map(([v, l]) => `<label><input type="radio" name="fe-acces" value="${v}"${v === acces ? ' checked' : ''}><span>${l}</span><span class="coche" aria-hidden="true">${ICO.ok}</span></label>`).join('')}</div>
     </fieldset>
-    <div class="fe-inscription"${acces === 'info' ? ' hidden' : ''}>
+    <div class="groupe-ios fe-inscription"${acces === 'info' ? ' hidden' : ''}>
       <div class="champ fe-places"><label for="fe-places">Places</label>
         <input id="fe-places" type="number" min="1" max="30" inputmode="numeric" value="${s.places || 2}" aria-describedby="fe-places-err">
         <p class="erreur" id="fe-places-err" hidden></p></div>
       <div class="fe-inscrits" id="fe-inscrits">${blocInscrits()}</div>
     </div>
-    <div class="champ"><label for="fe-note">Précision <span class="facultatif">(facultatif)</span></label>
-      <input id="fe-note" type="text" value="${s.note || ''}"></div>
-    <div class="feuille__pied">
-      <button class="btn" type="submit">${ICO.ok} Enregistrer</button>
-      ${s.id ? `<button class="lien-ico lien-ico--danger" type="button" data-action="suppr-etape">${ICO.corbeille} Supprimer l’étape</button>` : ''}
-    </div>
+    ${s.id ? `<div class="groupe-ios groupe-ios--plat feuille__pied"><button class="lien-ico lien-ico--danger" type="button" data-action="suppr-etape">${ICO.corbeille} Supprimer l’étape</button></div>` : ''}
   </form>`;
 }
 

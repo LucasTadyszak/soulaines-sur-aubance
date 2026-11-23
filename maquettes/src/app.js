@@ -67,7 +67,6 @@ function typo(html) {
 /* ---------- Coquille : en-tête, menu, confort, pied, dialogues ---------- */
 function coquille() {
   const aa = `<button class="btn-outil" type="button" data-action="confort" aria-expanded="false" aria-controls="confort"><span aria-hidden="true">Aa</span><span class="sr-only">Confort de lecture : taille du texte, contraste et animations</span></button>`;
-  const guirlande = `<div class="guirlande" aria-hidden="true">${Array.from({ length: 22 }, (_, k) => `<i style="--k:${k}"></i>`).join('')}</div>`;
   if (ESPACE) {
     $('#entete').innerHTML = typo(`
     <div class="wrap entete-site__barre">
@@ -77,8 +76,7 @@ function coquille() {
         <span class="sr-only">, accueil</span>
       </a>
       ${aa}
-    </div>
-    ${guirlande}`);
+    </div>`);
     $('#pied').innerHTML = typo(`
     <div class="wrap pied__espace">
       <div class="pied__marque">
@@ -87,7 +85,8 @@ function coquille() {
       </div>
       <p class="pied__aide"><span>Besoin d’aide ?</span> <a class="pied__tel" href="${CONTACT.telHref}">${ICO.tel}<span>${CONTACT.tel}</span></a></p>
       <ul class="pied__liens"><li><a href="#" data-action="doc">Accessibilité</a></li><li><a href="#" data-action="doc">Mentions légales</a></li></ul>
-    </div>`);
+    </div>
+    <div class="wrap"><p class="pied__bas">© 2026 Comité des Fêtes de Soulaines-sur-Aubance</p></div>`);
   } else {
     $('#entete').innerHTML = typo(`
       <div class="wrap entete-site__barre">
@@ -100,8 +99,7 @@ function coquille() {
         <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace bénévoles</span></a>
         ${aa}
         <button class="btn-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="menu">${ICO.menu} Menu</button>
-      </div>
-      ${guirlande}`);
+      </div>`);
 
     $('#menu').innerHTML = typo(`
       <div class="wrap menu__haut"><p>Menu</p><button class="btn-fermer" type="button" data-action="fermer-menu">${ICO.fermer} Fermer</button></div>
@@ -131,7 +129,8 @@ function coquille() {
           <li><a href="#/benevoles">${ICO.cadenas} Espace bénévoles</a></li>
           <li><a href="#" data-action="doc">Accessibilité</a></li>
           <li><a href="#" data-action="doc">Mentions légales</a></li></ul></div>
-      </div>`);
+      </div>
+      <div class="wrap"><p class="pied__bas">© 2026 Comité des Fêtes de Soulaines-sur-Aubance</p></div>`);
   }
 
   $('#confort').innerHTML = typo(`
@@ -157,6 +156,21 @@ function lireRoute() {
 }
 
 let SECTION = 'accueil';
+// Le contenu apparaît en douceur quand il entre à l'écran (sauf si les animations sont coupées)
+const APPARITIONS = '.vedette, .rdv-liste > li, .coupdemain, .albums > li, .lettre, .saison, .ticket-cont, .affiche, .infos > div, .deroule, .cote, .valeur, .portrait, .deux-col > *, .joindre > li, .voie, .partenaire, .suivre, .prochaine, .cartes-tdb > section, .manifs--grille > li, .missions, .faites, .orga__panneau, .entree, .noms > li, .modeles, .editeur';
+let obsApparitions = null;
+function animerApparitions(racine) {
+  if (obsApparitions) { obsApparitions.disconnect(); obsApparitions = null; }
+  if (!animationsPermises() || !('IntersectionObserver' in window)) return;
+  obsApparitions = new IntersectionObserver(entrees => entrees.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('vu'); obsApparitions.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+  $$(APPARITIONS, racine).forEach(el => {
+    el.style.setProperty('--rang', String(Math.min(Array.prototype.indexOf.call(el.parentElement.children, el), 6)));
+    el.classList.add('apparition');
+    obsApparitions.observe(el);
+  });
+}
 // Sur téléphone, la barre d'onglets est fixée en bas : la page garde une marge de sa hauteur réelle
 const obsOnglets = 'ResizeObserver' in window
   ? new ResizeObserver(([e]) => document.body.style.setProperty('--onglets-h', `${Math.ceil(e.target.getBoundingClientRect().height)}px`))
@@ -195,6 +209,7 @@ function rendre({ premier = false, garderScroll = false } = {}) {
     });
   }
   if (obsOnglets) { obsOnglets.disconnect(); const og = $('.onglets-espace', main); if (og) obsOnglets.observe(og); }
+  if (!garderScroll) animerApparitions(main);
   const active = $('.orga__liste [aria-current="page"]');
   if (active) { const l = active.closest('ul'); l.scrollLeft = active.parentElement.offsetLeft - l.offsetLeft - 4; }
 
@@ -339,10 +354,16 @@ function toast(msg, annuler = null) {
 ['mouseleave', 'focusout'].forEach(n => $('#toast').addEventListener(n, () => { if ($('#toast').classList.contains('visible')) armerToast(); }));
 
 /* ---------- Feuille (petite boîte de choix) ---------- */
-function feuille(titre, corps) {
+function feuille(titre, corps, { valider = '', formulaire = '', groupee = false } = {}) {
   const f = $('#feuille');
-  f.innerHTML = typo(`<div class="feuille__haut"><h2 id="feuille-titre">${titre}</h2>
-    <button class="btn-fermer btn-fermer--vert" type="button" data-action="fermer-feuille">${ICO.fermer} Fermer</button></div>
+  f.classList.toggle('feuille--groupee', groupee);
+  // Saisie : « Annuler » à gauche, « Enregistrer » à droite ; sinon un simple « Fermer »
+  const gauche = valider ? '<button class="feuille__bouton feuille__bouton--gauche" type="button" data-action="fermer-feuille">Annuler</button>' : '';
+  const droite = valider
+    ? `<button class="feuille__bouton feuille__bouton--droite" type="submit" form="${formulaire}">${valider}</button>`
+    : '<button class="feuille__bouton feuille__bouton--droite" type="button" data-action="fermer-feuille">Fermer</button>';
+  f.innerHTML = typo(`<span class="feuille__poignee" aria-hidden="true"></span>
+    <div class="feuille__haut">${gauche}<h2 id="feuille-titre">${titre}</h2>${droite}</div>
     <div class="feuille__corps">${corps}</div>`);
   if (typeof f.showModal === 'function') f.showModal(); else f.setAttribute('open', '');
 }
@@ -511,7 +532,7 @@ function ouvrirEtape(eid, id) {
   const trouve = id ? trouverEtape(id).s : null;
   const s = trouve || { titre: '', date: fete(eid).date, acces: 'tous', places: 2, inscrits: [] };
   EDITION = { eid, id: id || null, acces: s.acces, places: s.places || 2, inscrits: (s.inscrits || []).slice() };
-  feuille(id ? 'Modifier l’étape' : 'Nouvelle étape', formEtape(s, eid));
+  feuille(id ? 'Modifier l’étape' : 'Nouvelle étape', formEtape(s, eid), { valider: id ? 'Enregistrer' : 'Ajouter', formulaire: 'form-etape', groupee: true });
 }
 function majInscrits() { const b = $('#fe-inscrits'); if (b) b.innerHTML = typo(blocInscrits()); }
 function enregistrerEtape(f) {

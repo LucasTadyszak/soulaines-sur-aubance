@@ -702,14 +702,14 @@ const ONGLETS = [
   ['nouvelle', '#/benevoles/nouvelle', 'Nouvelle fête', 'Créer', 'plus', true],
   ['evenements', '#/benevoles/evenements', 'Événements', 'Fêtes', 'agenda', true, true],
   ['equipe', '#/benevoles/equipe', 'Équipe', 'Équipe', 'groupe', true, true],
-  ['journal', '#/benevoles/journal', 'Journal', 'Journal', 'info', true, true],
+  ['journal', '#/benevoles/journal', 'Journal', 'Journal', 'info', true, true, true],
   ['gestion', '#/benevoles/gestion', 'Gestion', 'Gestion', 'reglages', true, true],
 ];
 function bandeCoulisses(actif = '') {
   const m = moiConnecte();
   const titre = ESPACE ? '' : `<p class="coulisses-bande__titre">${ICO.cadenas} Espace bénévoles</p>`;
   const qui = m ? `<p class="coulisses-bande__moi"><span class="initiale initiale--petite" aria-hidden="true">${m.prenom[0]}</span><span>${m.prenom}, ${estBureau(m) ? m.fonction.toLowerCase() : 'bénévole'}</span> <button class="lien-ico" type="button" data-action="deconnexion">${API_ACTIVE && estBureau(m) ? 'Se déconnecter' : 'Ce n’est pas moi'}</button></p>` : '';
-  const onglets = m ? `<nav class="onglets-espace" aria-label="Espace bénévoles"><ul>${ONGLETS.filter(o => (!o[5] || estBureau(m)) && (!o[6] || API_ACTIVE)).map(([k, h, l, c, ic]) => `<li><a href="${h}"${k === actif ? ' aria-current="page"' : ''}><span class="onglets-espace__pic">${ICO[ic]}</span><span>${API_ACTIVE ? c : l}${k === 'equipe' && EQUIPE && EQUIPE.president && EQUIPE.demandes.length ? ` <b class="pastille-n" aria-label="${pluriel(EQUIPE.demandes.length, 'demande')} en attente">${EQUIPE.demandes.length}</b>` : ''}</span></a></li>`).join('')}</ul></nav>` : '';
+  const onglets = m ? `<nav class="onglets-espace" aria-label="Espace bénévoles"><ul>${ONGLETS.filter(o => (!o[5] || estBureau(m)) && (!o[6] || API_ACTIVE) && (!o[7] || (SESSION && SESSION.president))).map(([k, h, l, c, ic]) => `<li><a href="${h}"${k === actif ? ' aria-current="page"' : ''}><span class="onglets-espace__pic">${ICO[ic]}</span><span>${API_ACTIVE ? c : l}${k === 'equipe' && EQUIPE && EQUIPE.president && EQUIPE.demandes.length ? ` <b class="pastille-n" aria-label="${pluriel(EQUIPE.demandes.length, 'demande')} en attente">${EQUIPE.demandes.length}</b>` : ''}</span></a></li>`).join('')}</ul></nav>` : '';
   if (!titre && !qui) return '';
   return `<div class="coulisses-bande${onglets ? ' coulisses-bande--onglets' : ''}"><div class="wrap">${titre}${qui}${onglets}</div></div>`;
 }
@@ -856,7 +856,7 @@ function pageTableau() {
       ${manque.length ? `<ul class="missions">${manque.map(s => mission(s, moi, false)).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Tous les postes sont pourvus.</p>'}
     </section>
   </div></section>
-  ${API_ACTIVE && bureau ? `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-activite"><div class="wrap">
+  ${API_ACTIVE && bureau && SESSION && SESSION.president ? `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-activite"><div class="wrap">
     <div class="entete-bloc"><h2 class="titre-bloc" id="t-activite">Dernières actions</h2><a class="lien-ico" href="#/benevoles/journal">Tout le journal</a></div>
     ${ACTIVITE && ACTIVITE.length ? `<ul class="boite boite--liste journal">${ACTIVITE.map(ligneJournal).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucune action pour l’instant.</p>'}
   </div></section>` : ''}
@@ -1464,7 +1464,7 @@ function pageJournal() {
   if (!API_ACTIVE) return null;
   const moi = moiConnecte();
   if (!moi) return pageCode();
-  if (!estBureau(moi)) return pageReserveBureau();
+  if (!estBureau(moi) || !(SESSION && SESSION.president)) return pageReserveBureau();
   const j = JOURNAL || { mois: '', precedent: '', entrees: [] };
   return `${bandeCoulisses('journal')}
   <section class="bloc bloc--serre"><div class="wrap colonne">

@@ -121,8 +121,8 @@ async function preparerEspace(chemin) {
   if (SESSION && SESSION.membre) {
     if (!ETAT_LE) await chargerEtat();
     if (chemin === 'benevoles/gestion' && SESSION && SESSION.role === 'bureau') await chargerBoite();
-    if (chemin === 'benevoles/journal' && SESSION && SESSION.role === 'bureau') await chargerJournal();
-    if (/^benevoles(\/bureau)?$/.test(chemin) && SESSION && SESSION.role === 'bureau') await chargerActivite();
+    if (chemin === 'benevoles/journal' && SESSION && SESSION.role === 'bureau' && SESSION.president) await chargerJournal();
+    if (/^benevoles(\/bureau)?$/.test(chemin) && SESSION && SESSION.role === 'bureau' && SESSION.president) await chargerActivite();
   }
 }
 // Les données ont pu changer chez les autres : on les relit en arrière-plan quand elles sont un peu anciennes

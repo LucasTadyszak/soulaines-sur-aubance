@@ -391,7 +391,7 @@ test('bureau : le code du bureau seul n’ouvre plus rien ; les bénévoles n’
     assert.equal((await api.appel('POST', `espace/evenement/${action}`, { corps: { id: 'belote', donnees: fiche }, cookie: nadia })).statut, 403, `un bénévole ne peut pas ${action}`);
     assert.equal((await api.appel('POST', `espace/evenement/${action}`, { corps: { id: 'belote', donnees: fiche } })).statut, 401, `un visiteur non plus (${action})`);
   }
-  assert.equal((await api.appel('GET', 'espace/journal', { cookie: nadia })).statut, 403, 'le journal est réservé au bureau');
+  assert.equal((await api.appel('GET', 'espace/journal', { cookie: nadia })).statut, 403, 'le journal est réservé aux administrateurs');
   assert.equal((await api.appel('GET', 'espace/journal')).statut, 401);
   assert.equal((await api.appel('GET', 'espace/journal', { cookie: pres })).statut, 200);
 });

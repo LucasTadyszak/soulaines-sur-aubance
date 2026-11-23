@@ -457,7 +457,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   async function lireJournal(request, url) {
     const s = await session(request);
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
-    if (s.role !== 'bureau') return erreur('interdit');
+    if (s.role !== 'bureau' || !s.president) return erreur('interdit');   // réservé aux administrateurs : la présidence
     const demande = url.searchParams.get('mois');
     const mois = demande || nomMois(new Date(maintenant()).toISOString());
     if (!MOIS.test(mois)) return erreur('invalide');

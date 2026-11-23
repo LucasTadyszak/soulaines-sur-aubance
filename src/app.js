@@ -90,8 +90,8 @@ function besoinPreparation(chemin) {
   if (!API_ACTIVE) return false;
   if (!SESSION_LUE || !EVENEMENTS_LUS) return true;
   if (SESSION && SESSION.membre && !ETAT_LE) return true;
-  if (chemin === 'benevoles/journal' && !!SESSION && SESSION.role === 'bureau' && !JOURNAL) return true;
-  if (/^benevoles(\/bureau)?$/.test(chemin) && !!SESSION && SESSION.role === 'bureau' && SESSION.membre && !ACTIVITE) return true;
+  if (chemin === 'benevoles/journal' && !!SESSION && SESSION.role === 'bureau' && SESSION.president && !JOURNAL) return true;
+  if (/^benevoles(\/bureau)?$/.test(chemin) && !!SESSION && SESSION.role === 'bureau' && SESSION.president && SESSION.membre && !ACTIVITE) return true;
   return chemin === 'benevoles/gestion' && !!SESSION && SESSION.role === 'bureau' && !BOITE;
 }
 // Pages publiques : une fête créée depuis la dernière publication n'existe pas encore dans le script ; on la cherche avant de dire « introuvable »

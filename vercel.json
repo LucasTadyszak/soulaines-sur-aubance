@@ -13,7 +13,7 @@
     },
     {
       "source": "/benevoles/:path*",
-      "destination": "/benevoles.html"
+      "destination": "/benevoles"
     }
   ],
   "headers": [

@@ -709,7 +709,7 @@ function bandeCoulisses(actif = '') {
   const m = moiConnecte();
   const titre = ESPACE ? '' : `<p class="coulisses-bande__titre">${ICO.cadenas} Espace bénévoles</p>`;
   const qui = m ? `<p class="coulisses-bande__moi"><span class="initiale initiale--petite" aria-hidden="true">${m.prenom[0]}</span><span>${m.prenom}, ${estBureau(m) ? m.fonction.toLowerCase() : 'bénévole'}</span> <button class="lien-ico" type="button" data-action="deconnexion">${API_ACTIVE && estBureau(m) ? 'Se déconnecter' : 'Ce n’est pas moi'}</button></p>` : '';
-  const onglets = m ? `<nav class="onglets-espace" aria-label="Espace bénévoles"><ul>${ONGLETS.filter(o => (!o[5] || estBureau(m)) && (!o[6] || API_ACTIVE) && (!o[7] || (SESSION && SESSION.president))).map(([k, h, l, c, ic]) => `<li><a href="${h}"${k === actif ? ' aria-current="page"' : ''}><span class="onglets-espace__pic">${ICO[ic]}</span><span>${API_ACTIVE ? c : l}${k === 'equipe' && EQUIPE && EQUIPE.president && EQUIPE.demandes.length ? ` <b class="pastille-n" aria-label="${pluriel(EQUIPE.demandes.length, 'demande')} en attente">${EQUIPE.demandes.length}</b>` : ''}</span></a></li>`).join('')}</ul></nav>` : '';
+  const onglets = m ? `<nav class="onglets-espace" aria-label="Espace bénévoles"><ul>${ONGLETS.filter(o => (!o[5] || estBureau(m)) && (!o[6] || API_ACTIVE) && (!o[7] || (SESSION && SESSION.president))).map(([k, h, l, c, ic]) => `<li><a href="${k === 'nouvelle' && API_ACTIVE ? '#/benevoles/evenements/nouveau' : h}"${k === actif ? ' aria-current="page"' : ''}><span class="onglets-espace__pic">${ICO[ic]}</span><span>${API_ACTIVE ? c : l}${k === 'equipe' && EQUIPE && EQUIPE.president && EQUIPE.demandes.length ? ` <b class="pastille-n" aria-label="${pluriel(EQUIPE.demandes.length, 'demande')} en attente">${EQUIPE.demandes.length}</b>` : ''}</span></a></li>`).join('')}</ul></nav>` : '';
   if (!titre && !qui) return '';
   return `<div class="coulisses-bande${onglets ? ' coulisses-bande--onglets' : ''}"><div class="wrap">${titre}${qui}${onglets}</div></div>`;
 }
@@ -1383,7 +1383,7 @@ function pageEvenementForm(id) {
   if (!e) return null;
   const bientot = e.statut === 'bientot';
   const champ = (cle, libelle, opts = {}) => champTexte(`ev-${cle}`, libelle, e[cle], { erreur: opts.erreur || 'À remplir.', ...opts });
-  return `${bandeCoulisses('evenements')}
+  return `${bandeCoulisses(nouveau ? 'nouvelle' : 'evenements')}
   ${entete({ titre: nouveau ? 'Nouvelle fête' : 'Modifier la fête', chapo: nouveau ? 'Elle apparaît sur le site dès l’enregistrement.' : e.titre, retour: ['#/benevoles/evenements', 'Événements'] })}
   <section class="bloc bloc--serre"><div class="wrap">
     <form class="formulaire" data-form="evenement" data-id="${nouveau ? '' : e.id}" novalidate>

@@ -41,6 +41,17 @@ const statutDe = e => (e.statut === 'bientot' && e.ouverture && joursAvant(e.ouv
 const echapper = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Réservation en ligne : toujours « ouverte » dans les maquettes ; sur le site, seulement si un lien HelloAsso est renseigné
 const enLigne = e => MODE !== 'production' || !!e.helloasso;
+// Adresse du formulaire HelloAsso à intégrer (iframe) : uniquement une page https helloasso.com, sinon rien
+function urlWidgetHelloAsso(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' || !/^(www\.)?helloasso\.com$/.test(u.hostname)) return null;
+    u.search = ''; u.hash = '';
+    u.hostname = 'www.helloasso.com';
+    u.pathname = u.pathname.replace(/\/+$/, '').replace(/\/widget(-bouton)?$/, '') + '/widget';
+    return u.href;
+  } catch { return null; }
+}
 // Champ caché que seuls les robots remplissent (site)
 const piegeHtml = () => (API_ACTIVE ? '<div class="piege" aria-hidden="true"><label>Ne pas remplir<input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>' : '');
 
@@ -300,7 +311,22 @@ function pageEvenement(id) {
       </div>
     </aside>
   </div></section>
+  ${blocHelloAsso(e, passee)}
   ${statutDe(e) === 'ouvert' && !passee ? `<div class="barre-resa">${boutonResa(e)}</div>` : ''}`;
+}
+
+// Réservation HelloAsso directement dans la fiche (site publié, lien renseigné, fête à venir et ouverte)
+function blocHelloAsso(e, passee) {
+  if (MODE !== 'production' || passee || statutDe(e) !== 'ouvert' || !e.helloasso) return '';
+  const widget = urlWidgetHelloAsso(e.helloasso);
+  return `<section class="bloc bloc--serre" id="reserver-ici" aria-labelledby="t-ha-evt"><div class="wrap--etroit">
+    <div class="cadre-helloasso carte-blanche">
+      <h2 id="t-ha-evt">${e.gratuit ? 'M’inscrire' : 'Réserver ma place'}</h2>
+      <p>Paiement sécurisé par HelloAsso, la plateforme des associations. La contribution à HelloAsso est facultative : vous pouvez la mettre à 0 €.</p>
+      ${widget ? `<iframe class="helloasso-cadre" src="${echapper(widget)}" title="Réservation HelloAsso : ${echapper(e.titre)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>` : ''}
+      <a class="lien-ico" href="${echapper(e.helloasso)}" target="_blank" rel="noopener">${ICO.externe} ${widget ? 'Le formulaire ne s’affiche pas ? Ouvrir' : 'Ouvrir'} la page HelloAsso<span class="sr-only"> : ${echapper(e.titre)} (nouvel onglet)</span></a>
+    </div>
+  </div></section>`;
 }
 
 /* ---------- Réservations ---------- */

@@ -963,6 +963,7 @@ function pageManif(id) {
           <div>
             <h1 class="orga__titre" id="titre-page" tabindex="-1">${e.titre}</h1>
             <p class="meta">${e.lieu} / ${pluriel(liste.length, 'étape')}<span class="sr-only">, ${dateLongue(e.date)}</span></p>
+            ${e.helloasso ? `<p><a class="lien-ico" href="${echapper(e.helloasso)}" target="_blank" rel="noopener">${ICO.externe} Billetterie HelloAsso<span class="sr-only"> (nouvel onglet)</span></a></p>` : ''}
           </div>
           <span class="statut orga__statut${brouillon ? ' statut--brouillon' : ''}">${brouillon ? 'Brouillon' : 'Inscriptions ouvertes'}</span>
         </div>
@@ -1043,14 +1044,22 @@ function isoPlus(iso, n) {
   const x = d(iso); x.setDate(x.getDate() + n);
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 }
+// Étapes du modèle, toujours dans l'ordre du calendrier
 function lignesEtapes(modele, dateIso) {
-  return MODELES[modele].etapes.map(([nom, j, acces, places], k) => ligneEtape(k, nom, dateIso ? isoPlus(dateIso, j) : '', j, acces, places)).join('');
+  return MODELES[modele].etapes.slice().sort((a, b) => a[1] - b[1])
+    .map(([nom, j, acces, places], k) => ligneEtape(k, nom, dateIso ? isoPlus(dateIso, j) : '', acces, places, dateIso)).join('');
 }
-function ligneEtape(k, nom = '', date = '', j = null, acces = 'tous', places = 2) {
-  const rel = j === null ? '' : j === 0 ? 'Jour J' : j < 0 ? `J${j}` : `J+${j}`;
-  return `<div class="ligne-etape" data-j="${j === null ? '' : j}">
-    <div class="champ le-nom"><label for="le-nom-${k}">Étape ${rel ? `<span class="ligne-etape__rel">(${rel})</span>` : ''}</label><input id="le-nom-${k}" type="text" value="${nom}"></div>
-    <div class="champ le-date"><label for="le-date-${k}">Date</label><input id="le-date-${k}" type="date" value="${date}"></div>
+// « J-64 », « Jour J », « J+1 » : écart entre la date de l'étape et celle de la fête
+function repereJour(date, fete) {
+  if (!date || !fete) return '';
+  const j = Math.round((d(date) - d(fete)) / 86400000);
+  return j === 0 ? 'Jour J' : j < 0 ? `J${j}` : `J+${j}`;
+}
+function ligneEtape(k, nom = '', date = '', acces = 'tous', places = 2, fete = '') {
+  const rel = repereJour(date, fete);
+  return `<div class="ligne-etape">
+    <div class="champ le-nom"><label for="le-nom-${k}">Étape <span class="ligne-etape__rel">${rel ? `(${rel})` : ''}</span></label><input id="le-nom-${k}" type="text" value="${nom}"></div>
+    <div class="champ le-date"><label for="le-date-${k}-btn">Date</label>${champDate(`le-date-${k}`, date)}</div>
     <div class="champ le-qui"><label for="le-acces-${k}">Qui peut s’inscrire</label><select id="le-acces-${k}">
       <option value="info"${acces === 'info' ? ' selected' : ''}>Personne : c’est une réunion</option>
       <option value="bureau"${acces === 'bureau' ? ' selected' : ''}>Le bureau</option>
@@ -1093,8 +1102,15 @@ function pageNouvelle(params) {
           <div class="fete-choisie">${tuile(date, true)}<div><p class="fete-choisie__titre">${existante.titre}</p><p class="meta">${existante.lieu}<span class="sr-only">, ${dateLongue(date)}</span></p></div></div>`
         : `<div class="grille-champs">
           <div class="champ"><label for="nm-nom">Nom</label><input id="nm-nom" type="text" value="${nom}" required aria-describedby="nm-nom-err"><p class="erreur" id="nm-nom-err" hidden>Donnez un nom à la manifestation.</p></div>
-          <div class="champ"><label for="nm-date">Date de la fête</label><input id="nm-date" type="date" value="${date}" required aria-describedby="nm-date-err"><p class="erreur" id="nm-date-err" hidden>Choisissez la date de la fête.</p></div>
-          <div class="champ"><label for="nm-lieu">Lieu</label><input id="nm-lieu" type="text" value="Salle des fêtes"></div>
+          <div class="champ"><label for="nm-date-btn">Date de la fête</label>${champDate('nm-date', date, { decrit: 'nm-date-err' })}<p class="erreur" id="nm-date-err" hidden>Choisissez la date de la fête.</p></div>
+          <div class="champ champ--lieu"><label for="nm-lieu">Lieu</label>
+            <div class="combo"><input id="nm-lieu" type="text" value="Salle des fêtes" maxlength="160" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="nm-lieu-liste" aria-autocomplete="list" aria-describedby="nm-lieu-aide">
+              <ul class="combo__liste" id="nm-lieu-liste" role="listbox" aria-label="Adresses proposées" hidden></ul></div>
+            <p class="aide" id="nm-lieu-aide">Choisissez l’adresse exacte dans la liste. Pour garder un nom : « Salle des fêtes, rue du Stade ».</p></div>
+          <div class="champ champ--large"><label for="nm-helloasso">Lien de la billetterie HelloAsso <span class="facultatif">(facultatif)</span></label>
+            <input id="nm-helloasso" type="url" maxlength="300" placeholder="https://www.helloasso.com/associations/…" autocomplete="off" aria-describedby="nm-helloasso-aide nm-helloasso-err">
+            <p class="aide" id="nm-helloasso-aide">Copiez l’adresse de la page publique de la campagne HelloAsso.</p>
+            <p class="erreur" id="nm-helloasso-err" hidden>Ce lien doit commencer par https://www.helloasso.com/</p></div>
         </div>`}
       </fieldset>
       <fieldset class="groupe"><legend class="legende h-moyen">3. Les étapes</legend>

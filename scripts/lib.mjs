@@ -48,7 +48,7 @@ export function prelude(cfg) {
   return l.join('\n') + '\n';
 }
 
-export const SOURCES = ['illus.js', 'pages.js', 'shell.js', 'outils.js', 'espace.js', 'app.js'];
+export const SOURCES = ['illus.js', 'pages.js', 'shell.js', 'outils.js', 'saisies.js', 'espace.js', 'app.js'];
 export const lireSource = nom => fs.readFileSync(chemin('src', nom), 'utf8');
 export const assembler = (cfg, sources = SOURCES) => prelude(cfg) + sources.map(lireSource).join('\n');
 

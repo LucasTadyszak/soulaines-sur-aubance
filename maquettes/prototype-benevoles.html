@@ -1279,6 +1279,8 @@ input[type=date],
 input[type=time],
 input[type=number],
 input[type=search],
+input[type=password],
+input[type=url],
 select,
 textarea {
   width: 100%;
@@ -1972,6 +1974,14 @@ fieldset.groupe legend {
 }
 .cadre-helloasso h2 {
   font-size: 1.5rem;
+}
+.helloasso-cadre {
+  width: 100%;
+  height: 780px;
+  max-height: 85vh;
+  border: 0;
+  border-radius: var(--r-s);
+  background: var(--doux);
 }
 .puces {
   display: grid;
@@ -2772,6 +2782,17 @@ fieldset.groupe legend {
   }
   .avec-onglets .toast {
     bottom: calc(var(--onglets-h, calc(70px + env(safe-area-inset-bottom))) + 12px);
+  }
+}
+@media (max-width: 359px) {
+  .onglets-espace a {
+    padding-inline: 0;
+    font-size: .6875rem;
+    letter-spacing: -.01em;
+  }
+  .onglets-espace .ico {
+    width: 24px;
+    height: 24px;
   }
 }
 @media (min-width: 720px) {
@@ -3974,6 +3995,10 @@ a.manif-carte:hover {
     print-color-adjust: exact;
   }
 }
+.lien-suite {
+  margin-top: 18px;
+  text-align: center;
+}
 .piege {
   position: absolute;
   left: -10000px;
@@ -4170,6 +4195,301 @@ a.manif-carte:hover {
   }
   .feuille--groupee {
     background: var(--doux);
+  }
+}
+.entree__bureau {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--trait-doux);
+}
+.pastille-n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-left: 4px;
+  border-radius: 10px;
+  background: var(--rouge);
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.btn--danger {
+  color: var(--rouge);
+  border-color: var(--rouge);
+}
+.journal .boite__titre {
+  font-weight: 500;
+}
+.datepick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 14px;
+  border: 1px solid var(--bord-champ);
+  border-radius: var(--r-s);
+  background: var(--champ);
+  color: var(--nuit);
+  font-size: 1.0625rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.datepick:hover {
+  border-color: var(--nuit);
+}
+.datepick:focus-visible,
+.datepick[aria-expanded=true] {
+  outline: none;
+  border-color: var(--vert);
+  box-shadow: 0 0 0 1px var(--vert), 0 0 0 5px rgba(23, 115, 79, .22);
+}
+.datepick--vide .datepick__txt {
+  color: var(--gris);
+}
+.datepick .ico {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--vert);
+}
+input[type=hidden][aria-invalid=true] + .datepick {
+  border-color: var(--rouge);
+  box-shadow: 0 0 0 1px var(--rouge);
+}
+.ligne-etape .datepick {
+  min-height: 46px;
+  font-size: 1rem;
+  padding: 8px 12px;
+}
+.calendrier {
+  position: absolute;
+  z-index: 60;
+  width: min(328px, calc(100vw - 24px));
+  padding: 14px 14px 10px;
+  border-radius: var(--r);
+  background: var(--blanc);
+  color: var(--nuit);
+  border: 1px solid var(--trait-doux);
+  box-shadow: var(--ombre-l);
+  animation: cal-entree .16s var(--courbe);
+}
+@keyframes cal-entree {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(.98);
+  }
+}
+.cal__tete {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.cal__mois {
+  flex: 1;
+  padding-left: 6px;
+  font-weight: 700;
+  font-size: 1.0625rem;
+  letter-spacing: -.01em;
+  text-transform: capitalize;
+}
+.cal__nav {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--vert);
+}
+.cal__nav:hover {
+  background: var(--menthe);
+}
+.cal__semaine,
+.cal__jours {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.cal__semaine {
+  margin-bottom: 2px;
+}
+.cal__semaine span {
+  text-align: center;
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--gris);
+}
+.cal__jour {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--nuit);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.cal__jour:hover {
+  background: var(--menthe);
+}
+.cal__jour--hors {
+  color: color-mix(in srgb, var(--gris) 60%, transparent);
+}
+.cal__jour--auj {
+  color: var(--rouge);
+  font-weight: 700;
+}
+.cal__jour--jourj::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--rouge);
+}
+.cal__jour--choisi,
+.cal__jour--choisi:hover {
+  background: var(--vert);
+  color: #fff;
+  font-weight: 700;
+}
+.cal__jour--choisi.cal__jour--jourj::after {
+  background: #fff;
+}
+.cal__jour:focus-visible {
+  outline: 3px solid var(--vert);
+  outline-offset: 1px;
+}
+.cal__pied {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--trait-doux);
+}
+.cal__lien {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: transparent;
+  color: var(--vert);
+  font-weight: 600;
+  font-size: 1rem;
+}
+.cal__lien:hover {
+  background: var(--menthe);
+}
+.cal__lien--gris {
+  color: var(--gris);
+}
+.cal__legende {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 4px;
+  font-size: .8125rem;
+  color: var(--gris);
+}
+.cal__point {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rouge);
+}
+.grille-champs {
+  align-items: start;
+}
+.grille-champs .champ--large {
+  grid-column: 1 / -1;
+}
+.combo {
+  position: relative;
+}
+.combo__liste {
+  position: absolute;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px;
+  margin: 0;
+  list-style: none;
+  border-radius: var(--r);
+  background: var(--blanc);
+  border: 1px solid var(--trait-doux);
+  box-shadow: var(--ombre-l);
+}
+.combo__liste li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border-radius: var(--r-s);
+  cursor: pointer;
+}
+.combo__liste li:hover,
+.combo__liste li[aria-selected=true] {
+  background: var(--menthe);
+}
+.combo__ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--doux);
+  color: var(--vert);
+}
+.combo__ico .ico {
+  width: 18px;
+  height: 18px;
+}
+.combo__txt {
+  display: grid;
+  min-width: 0;
+}
+.combo__txt b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.combo__txt span {
+  font-size: .875rem;
+  color: var(--gris);
+}
+.ligne-etape--deplacee {
+  animation: etape-deplacee 1s var(--courbe);
+}
+@keyframes etape-deplacee {
+  0%, 35% {
+    box-shadow: 0 0 0 2px var(--vert), var(--carte-ombre);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendrier,
+  .ligne-etape--deplacee {
+    animation: none;
   }
 }
 </style>
@@ -4445,10 +4765,25 @@ const parDateEvt = (a, b) => a.date.localeCompare(b.date);
 const prochainsEvenements = () => EVENEMENTS.filter((e) => joursAvant(e.date) >= 0).sort(parDateEvt);
 const anneesAlbums = () => [...new Set(ALBUMS.map((a) => a.annee))].sort((a, b) => b - a);
 const anneeDe = (liste) => (liste[0] ? d(liste[0].date) : AUJOURDHUI).getFullYear();
+const AGENDA_RESERVE = MODE === "production";
+const versReservations = () => AGENDA_RESERVE ? ["#/reservations", "Voir les r\xE9servations"] : ["#/agenda", "Voir l\u2019agenda"];
 const jTxt = (j) => j === 0 ? "Aujourd\u2019hui" : `J-${j}`;
 const statutDe = (e) => e.statut === "bientot" && e.ouverture && joursAvant(e.ouverture) <= 0 ? "ouvert" : e.statut;
 const echapper = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const enLigne = (e) => MODE !== "production" || !!e.helloasso;
+function urlWidgetHelloAsso(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" || !/^(www\.)?helloasso\.com$/.test(u.hostname)) return null;
+    u.search = "";
+    u.hash = "";
+    u.hostname = "www.helloasso.com";
+    u.pathname = u.pathname.replace(/\/+$/, "").replace(/\/widget(-bouton)?$/, "") + "/widget";
+    return u.href;
+  } catch {
+    return null;
+  }
+}
 const piegeHtml = () => API_ACTIVE ? '<div class="piege" aria-hidden="true"><label>Ne pas remplir<input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>' : "";
 function tuile(iso, grande = false) {
   const x = d(iso);
@@ -4568,9 +4903,10 @@ function pageAccueil() {
     <h1 class="accroche__titre" id="titre-page" tabindex="-1"><span class="sr-only">Comit\xE9 des F\xEAtes de Soulaines-sur-Aubance : </span><span>Faisons vivre</span> <span class="decale">notre village.</span></h1>
   </div></section>
 
-  <section class="bloc bloc--serre sans-haut"><div class="wrap">${prochains[0] ? vedette(prochains[0]) : aucuneDate()}</div></section>
+  <section class="bloc bloc--serre sans-haut"><div class="wrap">${prochains[0] ? vedette(prochains[0]) : aucuneDate()}
+    ${AGENDA_RESERVE && prochains.length > 1 ? `<p class="lien-suite"><a class="lien-ico" href="#/reservations">Toutes les f\xEAtes \xE0 r\xE9server ${ICO.suivant}</a></p>` : ""}</div></section>
 
-  ${prochains.length > 1 ? `<section class="bloc" aria-labelledby="t-programme"><div class="wrap">
+  ${prochains.length > 1 && !AGENDA_RESERVE ? `<section class="bloc" aria-labelledby="t-programme"><div class="wrap">
     <div class="entete-bloc"><h2 class="titre-bloc" id="t-programme">Les rendez-vous ${annee}</h2><a class="lien-ico" href="#/agenda">Tout l\u2019agenda</a></div>
     <ul class="rdv-liste">${prochains.slice(1).map(carteRdv).join("")}</ul>
   </div></section>` : ""}
@@ -4638,9 +4974,9 @@ function pageEvenement(id) {
   const album = ALBUMS.find((a) => a.id === `${e.id}-${d(e.date).getFullYear()}`);
   const fin = e.fin === "23:59" ? "minuit" : e.fin.replace(":00", " h").replace(":", " h ");
   const action = passee2 ? `<div class="resa-ligne"><p class="prix prix--attente">${ICO.ok}<span>Cette f\xEAte a eu lieu</span></p>
-        ${album ? `<a class="btn btn--contour" href="#/album/${album.id}">${ICO.photo} Revoir les photos</a>` : '<a class="btn btn--contour" href="#/agenda">Voir l\u2019agenda</a>'}</div>` : boutonResa(e);
+        ${album ? `<a class="btn btn--contour" href="#/album/${album.id}">${ICO.photo} Revoir les photos</a>` : `<a class="btn btn--contour" href="${versReservations()[0]}">${versReservations()[1]}</a>`}</div>` : boutonResa(e);
   return `
-  <div class="wrap"><a class="lien-retour" href="#/agenda">${ICO.retour} Agenda</a></div>
+  <div class="wrap"><a class="lien-retour" href="${AGENDA_RESERVE ? "#/reservations" : "#/agenda"}">${ICO.retour} ${AGENDA_RESERVE ? "R\xE9servations" : "Agenda"}</a></div>
   <section class="bloc bloc--serre sans-haut"><div class="wrap">
     <article class="affiche carte-blanche impression" aria-labelledby="titre-page">
       <div class="affiche__corps">
@@ -4685,7 +5021,20 @@ function pageEvenement(id) {
       </div>
     </aside>
   </div></section>
+  ${blocHelloAsso(e, passee2)}
   ${statutDe(e) === "ouvert" && !passee2 ? `<div class="barre-resa">${boutonResa(e)}</div>` : ""}`;
+}
+function blocHelloAsso(e, passee2) {
+  if (MODE !== "production" || passee2 || statutDe(e) !== "ouvert" || !e.helloasso) return "";
+  const widget = urlWidgetHelloAsso(e.helloasso);
+  return `<section class="bloc bloc--serre" id="reserver-ici" aria-labelledby="t-ha-evt"><div class="wrap--etroit">
+    <div class="cadre-helloasso carte-blanche">
+      <h2 id="t-ha-evt">${e.gratuit ? "M\u2019inscrire" : "R\xE9server ma place"}</h2>
+      <p>Paiement s\xE9curis\xE9 par HelloAsso, la plateforme des associations. La contribution \xE0 HelloAsso est facultative : vous pouvez la mettre \xE0 0 \u20AC.</p>
+      ${widget ? `<iframe class="helloasso-cadre" src="${echapper(widget)}" title="R\xE9servation HelloAsso : ${echapper(e.titre)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>` : ""}
+      <a class="lien-ico" href="${echapper(e.helloasso)}" target="_blank" rel="noopener">${ICO.externe} ${widget ? "Le formulaire ne s\u2019affiche pas ? Ouvrir" : "Ouvrir"} la page HelloAsso<span class="sr-only"> : ${echapper(e.titre)} (nouvel onglet)</span></a>
+    </div>
+  </div></section>`;
 }
 function prixBloc(e, extra = "") {
   return `<p class="prix${extra ? " " + extra : ""}"><span class="prix-gros${e.gratuit ? " prix-gros--gratuit" : ""}">${e.gratuit ? "Gratuit" : e.prix}</span>${e.prixDetail ? ` <span class="prix-detail">${e.prixDetail}</span>` : ""}</p>`;
@@ -4750,7 +5099,7 @@ function pageReserver(id) {
     return `
   ${entete({ titre: "R\xE9server", retour })}
   <section class="bloc bloc--serre"><div class="wrap--etroit">
-    <div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu("village")}</span><p>Cette f\xEAte a d\xE9j\xE0 eu lieu.</p><a class="btn btn--petit" href="#/agenda">Voir l\u2019agenda</a></div>
+    <div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu("village")}</span><p>Cette f\xEAte a d\xE9j\xE0 eu lieu.</p><a class="btn btn--petit" href="${versReservations()[0]}">${versReservations()[1]}</a></div>
   </div></section>`;
   }
   const ligne = enLigne(e);
@@ -5024,25 +5373,37 @@ function dansTxt(iso) {
 }
 const ONGLETS = [
   ["accueil", "#/benevoles", "Accueil", "Accueil", "accueil"],
+  ["agenda", "#/benevoles/agenda", "Agenda", "Agenda", "agenda", false, true],
   ["planning", "#/benevoles/planning", "Planning", "Planning", "date"],
   ["missions", "#/benevoles/missions", "Mes missions", "Missions", "missions"],
   ["nouvelle", "#/benevoles/nouvelle", "Nouvelle f\xEAte", "Cr\xE9er", "plus", true],
+  ["evenements", "#/benevoles/evenements", "\xC9v\xE9nements", "F\xEAtes", "agenda", true, true],
+  ["equipe", "#/benevoles/equipe", "\xC9quipe", "\xC9quipe", "groupe", true, true],
+  ["journal", "#/benevoles/journal", "Journal", "Journal", "info", true, true, true],
   ["gestion", "#/benevoles/gestion", "Gestion", "Gestion", "reglages", true, true]
 ];
 function bandeCoulisses(actif = "") {
   const m = moiConnecte();
   const titre = ESPACE ? "" : `<p class="coulisses-bande__titre">${ICO.cadenas} Espace b\xE9n\xE9voles</p>`;
-  const qui = m ? `<p class="coulisses-bande__moi"><span class="initiale initiale--petite" aria-hidden="true">${m.prenom[0]}</span><span>${m.prenom}, ${estBureau(m) ? m.fonction.toLowerCase() : "b\xE9n\xE9vole"}</span> <button class="lien-ico" type="button" data-action="deconnexion">Ce n\u2019est pas moi</button></p>` : "";
-  const onglets = m ? `<nav class="onglets-espace" aria-label="Espace b\xE9n\xE9voles"><ul>${ONGLETS.filter((o) => (!o[5] || estBureau(m)) && (!o[6] || API_ACTIVE)).map(([k, h, l, c, ic]) => `<li><a href="${h}"${k === actif ? ' aria-current="page"' : ""}><span class="onglets-espace__pic">${ICO[ic]}</span><span>${API_ACTIVE ? c : l}</span></a></li>`).join("")}</ul></nav>` : "";
+  const qui = m ? `<p class="coulisses-bande__moi"><span class="initiale initiale--petite" aria-hidden="true">${m.prenom[0]}</span><span>${m.prenom}, ${estBureau(m) ? m.fonction.toLowerCase() : "b\xE9n\xE9vole"}</span> <button class="lien-ico" type="button" data-action="deconnexion">${API_ACTIVE && estBureau(m) ? "Se d\xE9connecter" : "Ce n\u2019est pas moi"}</button></p>` : "";
+  const onglets = m ? `<nav class="onglets-espace" aria-label="Espace b\xE9n\xE9voles"><ul>${ONGLETS.filter((o) => (!o[5] || estBureau(m)) && (!o[6] || API_ACTIVE) && (!o[7] || SESSION && SESSION.president)).map(([k, h, l, c, ic]) => `<li><a href="${h}"${k === actif ? ' aria-current="page"' : ""}><span class="onglets-espace__pic">${ICO[ic]}</span><span>${API_ACTIVE ? c : l}${k === "equipe" && EQUIPE && EQUIPE.president && EQUIPE.demandes.length ? ` <b class="pastille-n" aria-label="${pluriel(EQUIPE.demandes.length, "demande")} en attente">${EQUIPE.demandes.length}</b>` : ""}</span></a></li>`).join("")}</ul></nav>` : "";
   if (!titre && !qui) return "";
   return `<div class="coulisses-bande${onglets ? " coulisses-bande--onglets" : ""}"><div class="wrap">${titre}${qui}${onglets}</div></div>`;
 }
+function pageAgendaEspace() {
+  if (!AGENDA_RESERVE) return null;
+  const moi = moiConnecte();
+  if (!moi) return SESSION && SESSION.role ? pageQui() : pageCode();
+  return `${bandeCoulisses("agenda")}${pageAgenda()}`;
+}
 function pageCode() {
+  const pourAgenda = typeof RETOUR_CONNEXION !== "undefined" && RETOUR_CONNEXION === "benevoles/agenda";
   return `${bandeCoulisses()}
   <section class="bloc"><div class="wrap--etroit">
     <div class="entree carte-blanche">
       <span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu("cadenas")}</span>
       <h1 class="titre-page" id="titre-page" tabindex="-1">Espace b\xE9n\xE9voles</h1>
+      ${pourAgenda ? '<p class="aide">L\u2019agenda est r\xE9serv\xE9 aux membres du bureau et aux b\xE9n\xE9voles.</p>' : ""}
       <form class="formulaire" data-form="code" novalidate>
         <div class="champ code-champ">
           <label for="code">Code donn\xE9 par le bureau</label>
@@ -5052,6 +5413,7 @@ function pageCode() {
         <button class="btn btn--large" type="submit">Entrer</button>
       </form>
       <p class="aide">Code oubli\xE9 ? <a href="${CONTACT.telHref}">${CONTACT.tel}</a></p>
+      ${API_ACTIVE ? `<div class="entree__bureau"><p class="meta">Vous \xEAtes membre du bureau ?</p><a class="btn btn--contour" href="#/benevoles/bureau">${ICO.cadenas} Acc\xE8s du bureau</a></div>` : ""}
     </div>
   </div></section>`;
 }
@@ -5157,6 +5519,10 @@ function pageTableau() {
       ${manque.length ? `<ul class="missions">${manque.map((s) => mission(s, moi, false)).join("")}</ul>` : '<p class="panneau-doux panneau-doux--petit">Tous les postes sont pourvus.</p>'}
     </section>
   </div></section>
+  ${API_ACTIVE && bureau && SESSION && SESSION.president ? `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-activite"><div class="wrap">
+    <div class="entete-bloc"><h2 class="titre-bloc" id="t-activite">Derni\xE8res actions</h2><a class="lien-ico" href="#/benevoles/journal">Tout le journal</a></div>
+    ${ACTIVITE && ACTIVITE.length ? `<ul class="boite boite--liste journal">${ACTIVITE.map(ligneJournal).join("")}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucune action pour l\u2019instant.</p>'}
+  </div></section>` : ""}
   <section class="bloc bloc--creme" aria-labelledby="t-manifs"><div class="wrap">
     <div class="entete-bloc"><h2 class="titre-bloc" id="t-manifs">Les manifestations</h2>
       ${bureau ? `<a class="btn" href="#/benevoles/nouvelle">${ICO.plus} Nouvelle manifestation</a>` : ""}</div>
@@ -5255,6 +5621,7 @@ function pageManif(id) {
           <div>
             <h1 class="orga__titre" id="titre-page" tabindex="-1">${e.titre}</h1>
             <p class="meta">${e.lieu} / ${pluriel(liste.length, "\xE9tape")}<span class="sr-only">, ${dateLongue(e.date)}</span></p>
+            ${e.helloasso ? `<p><a class="lien-ico" href="${echapper(e.helloasso)}" target="_blank" rel="noopener">${ICO.externe} Billetterie HelloAsso<span class="sr-only"> (nouvel onglet)</span></a></p>` : ""}
           </div>
           <span class="statut orga__statut${brouillon ? " statut--brouillon" : ""}">${brouillon ? "Brouillon" : "Inscriptions ouvertes"}</span>
         </div>
@@ -5340,13 +5707,18 @@ function isoPlus(iso, n) {
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
 }
 function lignesEtapes(modele, dateIso) {
-  return MODELES[modele].etapes.map(([nom, j, acces, places], k) => ligneEtape(k, nom, dateIso ? isoPlus(dateIso, j) : "", j, acces, places)).join("");
+  return MODELES[modele].etapes.slice().sort((a, b) => a[1] - b[1]).map(([nom, j, acces, places], k) => ligneEtape(k, nom, dateIso ? isoPlus(dateIso, j) : "", acces, places, dateIso)).join("");
 }
-function ligneEtape(k, nom = "", date = "", j = null, acces = "tous", places = 2) {
-  const rel = j === null ? "" : j === 0 ? "Jour J" : j < 0 ? `J${j}` : `J+${j}`;
-  return `<div class="ligne-etape" data-j="${j === null ? "" : j}">
-    <div class="champ le-nom"><label for="le-nom-${k}">\xC9tape ${rel ? `<span class="ligne-etape__rel">(${rel})</span>` : ""}</label><input id="le-nom-${k}" type="text" value="${nom}"></div>
-    <div class="champ le-date"><label for="le-date-${k}">Date</label><input id="le-date-${k}" type="date" value="${date}"></div>
+function repereJour(date, fete2) {
+  if (!date || !fete2) return "";
+  const j = Math.round((d(date) - d(fete2)) / 864e5);
+  return j === 0 ? "Jour J" : j < 0 ? `J${j}` : `J+${j}`;
+}
+function ligneEtape(k, nom = "", date = "", acces = "tous", places = 2, fete2 = "") {
+  const rel = repereJour(date, fete2);
+  return `<div class="ligne-etape">
+    <div class="champ le-nom"><label for="le-nom-${k}">\xC9tape <span class="ligne-etape__rel">${rel ? `(${rel})` : ""}</span></label><input id="le-nom-${k}" type="text" value="${nom}"></div>
+    <div class="champ le-date"><label for="le-date-${k}-btn">Date</label>${champDate(`le-date-${k}`, date)}</div>
     <div class="champ le-qui"><label for="le-acces-${k}">Qui peut s\u2019inscrire</label><select id="le-acces-${k}">
       <option value="info"${acces === "info" ? " selected" : ""}>Personne : c\u2019est une r\xE9union</option>
       <option value="bureau"${acces === "bureau" ? " selected" : ""}>Le bureau</option>
@@ -5384,8 +5756,15 @@ function pageNouvelle(params) {
         ${existante ? `<input type="hidden" id="nm-fete" value="${existante.id}"><input type="hidden" id="nm-date" value="${date}">
           <div class="fete-choisie">${tuile(date, true)}<div><p class="fete-choisie__titre">${existante.titre}</p><p class="meta">${existante.lieu}<span class="sr-only">, ${dateLongue(date)}</span></p></div></div>` : `<div class="grille-champs">
           <div class="champ"><label for="nm-nom">Nom</label><input id="nm-nom" type="text" value="${nom}" required aria-describedby="nm-nom-err"><p class="erreur" id="nm-nom-err" hidden>Donnez un nom \xE0 la manifestation.</p></div>
-          <div class="champ"><label for="nm-date">Date de la f\xEAte</label><input id="nm-date" type="date" value="${date}" required aria-describedby="nm-date-err"><p class="erreur" id="nm-date-err" hidden>Choisissez la date de la f\xEAte.</p></div>
-          <div class="champ"><label for="nm-lieu">Lieu</label><input id="nm-lieu" type="text" value="Salle des f\xEAtes"></div>
+          <div class="champ"><label for="nm-date-btn">Date de la f\xEAte</label>${champDate("nm-date", date, { decrit: "nm-date-err" })}<p class="erreur" id="nm-date-err" hidden>Choisissez la date de la f\xEAte.</p></div>
+          <div class="champ champ--lieu"><label for="nm-lieu">Lieu</label>
+            <div class="combo"><input id="nm-lieu" type="text" value="Salle des f\xEAtes" maxlength="160" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="nm-lieu-liste" aria-autocomplete="list" aria-describedby="nm-lieu-aide">
+              <ul class="combo__liste" id="nm-lieu-liste" role="listbox" aria-label="Adresses propos\xE9es" hidden></ul></div>
+            <p class="aide" id="nm-lieu-aide">Choisissez l\u2019adresse exacte dans la liste. Pour garder un nom : \xAB Salle des f\xEAtes, rue du Stade \xBB.</p></div>
+          <div class="champ champ--large"><label for="nm-helloasso">Lien de la billetterie HelloAsso <span class="facultatif">(facultatif)</span></label>
+            <input id="nm-helloasso" type="url" maxlength="300" placeholder="https://www.helloasso.com/associations/\u2026" autocomplete="off" aria-describedby="nm-helloasso-aide nm-helloasso-err">
+            <p class="aide" id="nm-helloasso-aide">Copiez l\u2019adresse de la page publique de la campagne HelloAsso.</p>
+            <p class="erreur" id="nm-helloasso-err" hidden>Ce lien doit commencer par https://www.helloasso.com/</p></div>
         </div>`}
       </fieldset>
       <fieldset class="groupe"><legend class="legende h-moyen">3. Les \xE9tapes</legend>
@@ -5463,22 +5842,312 @@ function pageGestion() {
         <div class="boite__actions"><button class="btn-icone" type="button" data-action="traiter" data-type="abonnes" data-id="${x.id}" data-traite="oui">${ICO.corbeille}<span class="sr-only">Retirer ${echapper(x.email)}</span></button></div></li>`).join("")}</ul>` : vide("Personne ne s\u2019est encore abonn\xE9.")}
   </div></section>
   <section class="bloc bloc--creme" aria-labelledby="t-membres"><div class="wrap colonne">
-    <h2 class="titre-bloc" id="t-membres">B\xE9n\xE9voles et bureau</h2>
-    <p class="meta espace-bas-s">Ces pr\xE9noms apparaissent quand on entre dans l\u2019espace b\xE9n\xE9voles.</p>
-    <ul class="boite boite--liste">${MEMBRES.map((m) => `<li class="boite__entree boite__entree--ligne"><span class="initiale initiale--petite" aria-hidden="true">${m.prenom[0]}</span>
-      <div class="boite__corps"><p class="boite__titre">${m.prenom}${m.role === "bureau" ? ` <span class="badge">${m.fonction || "Bureau"}</span>` : ""}${m.id === moi.id ? ' <span class="badge badge--gris">Vous</span>' : ""}</p></div>
-      ${m.id === moi.id ? "" : `<div class="boite__actions"><button class="btn-icone" type="button" data-action="retirer-benevole" data-id="${m.id}">${ICO.corbeille}<span class="sr-only">Retirer ${m.prenom}</span></button></div>`}</li>`).join("")}</ul>
+    <h2 class="titre-bloc" id="t-membres">B\xE9n\xE9voles</h2>
+    <p class="meta espace-bas-s">Ces pr\xE9noms apparaissent quand on entre dans l\u2019espace b\xE9n\xE9voles. Le bureau se g\xE8re dans l\u2019onglet <a href="#/benevoles/equipe">\xC9quipe</a>.</p>
+    <ul class="boite boite--liste">${MEMBRES.filter((m) => m.role === "benevole").map((m) => `<li class="boite__entree boite__entree--ligne"><span class="initiale initiale--petite" aria-hidden="true">${m.prenom[0]}</span>
+      <div class="boite__corps"><p class="boite__titre">${m.prenom}</p></div>
+      <div class="boite__actions"><button class="btn-icone" type="button" data-action="retirer-benevole" data-id="${m.id}">${ICO.corbeille}<span class="sr-only">Retirer ${m.prenom}</span></button></div></li>`).join("")}</ul>
     <form class="formulaire form-membre carte-blanche carte-blanche--form" data-form="benevole" novalidate>
-      <h3 class="titre-bloc titre-bloc--petit">Ajouter quelqu\u2019un</h3>
+      <h3 class="titre-bloc titre-bloc--petit">Ajouter un b\xE9n\xE9vole</h3>
       <div class="champ"><label for="gb-prenom">Pr\xE9nom</label>
         <input id="gb-prenom" type="text" autocomplete="off" maxlength="30" required aria-describedby="gb-prenom-err">
         <p class="erreur" id="gb-prenom-err" hidden>Indiquez un pr\xE9nom.</p></div>
-      <fieldset class="groupe"><legend class="legende">R\xF4le</legend>
-        <div class="choix choix--2"><label><input type="radio" name="gb-role" value="benevole" checked> B\xE9n\xE9vole</label><label><input type="radio" name="gb-role" value="bureau"> Bureau</label></div></fieldset>
-      <div class="champ gb-fonction" hidden><label for="gb-fonction">Fonction <span class="facultatif">(facultatif)</span></label>
-        <input id="gb-fonction" type="text" maxlength="30" placeholder="Tr\xE9sorier, secr\xE9taire\u2026"></div>
       <button class="btn" type="submit">${ICO.plus} Ajouter</button>
     </form>
+  </div></section>`;
+}
+const FONCTIONS_BUREAU = ["Tr\xE9sorier", "Tr\xE9sori\xE8re", "Vice-pr\xE9sident", "Vice-pr\xE9sidente", "Secr\xE9taire", "Secr\xE9taire adjoint", "Secr\xE9taire adjointe", "Tr\xE9sorier adjoint", "Tr\xE9sori\xE8re adjointe", "Membre du bureau"];
+const val = (v) => echapper(v == null ? "" : v);
+const estPresident = () => !!(SESSION && SESSION.president);
+const champMdp = (id, libelle, aide = "", auto = "current-password") => `<div class="champ"><label for="${id}">${libelle}</label>
+  <input id="${id}" type="password" autocomplete="${auto}" maxlength="128" required aria-describedby="${id}-err">${aide ? `<p class="aide">${aide}</p>` : ""}
+  <p class="erreur" id="${id}-err" hidden></p></div>`;
+const champTexte = (id, libelle, valeur = "", { type = "text", erreur = "\xC0 remplir.", max = 80, liste = "", facultatif = false, auto = "off" } = {}) => `<div class="champ"><label for="${id}">${libelle}${facultatif ? ' <span class="facultatif">(facultatif)</span>' : ""}</label>
+  <input id="${id}" type="${type}" value="${val(valeur)}" maxlength="${max}" autocomplete="${auto}"${liste ? ` list="${liste}"` : ""}${facultatif ? "" : " required"} aria-describedby="${id}-err">
+  <p class="erreur" id="${id}-err" hidden>${erreur}</p></div>`;
+function pageBureau() {
+  if (!API_ACTIVE) return null;
+  if (SESSION && SESSION.membre) return pageTableau();
+  return `${bandeCoulisses()}
+  <section class="bloc"><div class="wrap--etroit">
+    <div class="entree carte-blanche">
+      <span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu("cadenas")}</span>
+      <h1 class="titre-page" id="titre-page" tabindex="-1">Acc\xE8s du bureau</h1>
+      <form class="formulaire" data-form="bureau-connexion" novalidate>
+        ${champTexte("bc-email", "Adresse e-mail", "", { type: "email", erreur: "Indiquez votre adresse e-mail.", max: 254, auto: "username" })}
+        ${champMdp("bc-mdp", "Mot de passe")}
+        <label class="case"><input type="checkbox" id="bc-souvenir"> <span>Rester connect\xE9 sur cet appareil (30 jours)</span></label>
+        <p class="erreur erreur-envoi" id="bc-err" role="alert" hidden></p>
+        <button class="btn btn--large" type="submit">Me connecter</button>
+      </form>
+      <p class="aide"><a href="#/benevoles/bureau/inscription">Demander l\u2019acc\xE8s au bureau</a> \xB7 <a href="#/benevoles/bureau/secours">Acc\xE8s perdu ?</a></p>
+      <p class="aide">B\xE9n\xE9vole ? <a href="#/benevoles">Entrer avec le code</a>.</p>
+    </div>
+  </div></section>`;
+}
+function pageInscriptionBureau() {
+  if (!API_ACTIVE) return null;
+  return `${bandeCoulisses()}
+  ${entete({ titre: "Rejoindre le bureau", chapo: "Votre demande est examin\xE9e par la pr\xE9sidence. Le code d\u2019inscription vous est donn\xE9 par le bureau.", retour: ["#/benevoles/bureau", "Acc\xE8s du bureau"] })}
+  <section class="bloc bloc--serre"><div class="wrap--etroit">
+    <form class="formulaire carte-blanche carte-blanche--form" data-form="bureau-inscription" novalidate>
+      ${champTexte("bi-prenom", "Pr\xE9nom", "", { erreur: "Indiquez votre pr\xE9nom.", max: 30, auto: "given-name" })}
+      ${champTexte("bi-fonction", "Fonction au bureau", "Membre du bureau", { max: 30, liste: "fonctions-bureau", erreur: "Indiquez votre fonction." })}
+      <datalist id="fonctions-bureau">${FONCTIONS_BUREAU.map((f) => `<option value="${f}">`).join("")}</datalist>
+      ${champTexte("bi-email", "Adresse e-mail", "", { type: "email", erreur: "Indiquez une adresse e-mail valide.", max: 254, auto: "username" })}
+      ${champMdp("bi-mdp", "Mot de passe", "Au moins 10 caract\xE8res. Une phrase facile \xE0 retenir convient tr\xE8s bien.", "new-password")}
+      ${champMdp("bi-mdp2", "Mot de passe, une seconde fois", "", "new-password")}
+      ${champTexte("bi-code", "Code d\u2019inscription du bureau", "", { erreur: "Ce code ne fonctionne pas.", max: 64 })}
+      <div class="piege" aria-hidden="true"><label>Ne pas remplir<input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>
+      <p class="aide">Votre pr\xE9nom et votre fonction appara\xEEtront sur la page \xAB Le comit\xE9 \xBB d\xE8s que la pr\xE9sidence vous aura accept\xE9.</p>
+      <p class="erreur erreur-envoi" id="bi-err" role="alert" hidden></p>
+      <button class="btn btn--large" type="submit">Envoyer ma demande</button>
+      <p class="message-ok" role="status" hidden>${ICO.ok}<span>Demande envoy\xE9e. La pr\xE9sidence va l\u2019examiner : vous pourrez vous connecter d\xE8s qu\u2019elle l\u2019aura accept\xE9e.</span></p>
+    </form>
+  </div></section>`;
+}
+function pageSecours() {
+  if (!API_ACTIVE) return null;
+  return `${bandeCoulisses()}
+  ${entete({ titre: "Acc\xE8s perdu", chapo: "Mot de passe perdu, ou pr\xE9sidence injoignable ? Le code de secours est d\xE9tenu par la personne qui g\xE8re l\u2019h\xE9bergement du site.", retour: ["#/benevoles/bureau", "Acc\xE8s du bureau"] })}
+  <section class="bloc bloc--serre"><div class="wrap--etroit">
+    <p class="panneau-doux panneau-doux--petit espace-bas-s">Mot de passe perdu d\u2019un membre du bureau ? La pr\xE9sidence peut le remplacer depuis <b>\xC9quipe</b>. Ce formulaire sert si la pr\xE9sidence elle-m\xEAme a perdu son acc\xE8s.</p>
+    <form class="formulaire carte-blanche carte-blanche--form" data-form="bureau-secours" novalidate>
+      ${champTexte("bs-code", "Code de secours", "", { erreur: "Ce code ne fonctionne pas.", max: 64 })}
+      ${champTexte("bs-email", "Adresse e-mail du compte concern\xE9", "", { type: "email", erreur: "Indiquez l\u2019adresse e-mail du compte.", max: 254 })}
+      <div class="champ"><label for="bs-mdp">Nouveau mot de passe <span class="facultatif">(facultatif)</span></label>
+        <input id="bs-mdp" type="password" autocomplete="new-password" maxlength="128" aria-describedby="bs-mdp-err"><p class="erreur" id="bs-mdp-err" hidden>Au moins 10 caract\xE8res.</p></div>
+      <label class="case"><input type="checkbox" id="bs-pres"> <span>Nommer ce compte pr\xE9sident(e) (l\u2019\xE9ventuelle pr\xE9sidence actuelle devient simple membre)</span></label>
+      <p class="erreur erreur-envoi" id="bs-err" role="alert" hidden></p>
+      <button class="btn btn--large" type="submit">Appliquer</button>
+      <p class="message-ok" role="status" hidden>${ICO.ok}<span>C\u2019est fait. Vous pouvez vous connecter.</span></p>
+    </form>
+  </div></section>`;
+}
+function pageEquipe() {
+  if (!API_ACTIVE) return null;
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  if (!estBureau(moi)) return pageReserveBureau();
+  const eq = EQUIPE || { president: false, actifs: [], demandes: [], sansCompte: [] };
+  const pres = eq.president;
+  const successeurs = [...eq.actifs.filter((a) => !a.president), ...eq.demandes];
+  const demandes = eq.demandes.length ? `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-demandes"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-demandes">Demandes d\u2019acc\xE8s <span class="statut">${eq.demandes.length}</span></h2>
+    <ul class="boite">${eq.demandes.map((c) => `<li class="boite__entree"><div class="boite__corps">
+        <p class="boite__titre">${c.prenom} <span class="badge">${c.fonction}</span></p>
+        <p class="meta">${quand(c.demande)} / <a href="mailto:${c.email}">${c.email}</a></p></div>
+      <div class="boite__actions">
+        <button class="btn btn--petit" type="button" data-action="compte-accepter" data-id="${c.id}">${ICO.ok} Accepter<span class="sr-only"> ${c.prenom}</span></button>
+        <button class="btn btn--contour btn--petit" type="button" data-action="compte-refuser" data-id="${c.id}">Refuser<span class="sr-only"> ${c.prenom}</span></button>
+      </div></li>`).join("")}</ul>
+  </div></section>` : "";
+  const actions = (a) => !pres ? "" : `<div class="boite__actions">
+      <button class="btn-icone" type="button" data-action="compte-fonction" data-id="${a.id}" data-fonction="${a.fonction}">${ICO.crayon}<span class="sr-only">Changer la fonction de ${a.prenom}</span></button>
+      <button class="btn-icone" type="button" data-action="compte-mdp" data-id="${a.id}">${ICO.cadenas}<span class="sr-only">Nouveau mot de passe pour ${a.prenom}</span></button>
+      ${a.president ? "" : `<button class="btn-icone" type="button" data-action="compte-retirer" data-id="${a.id}">${ICO.corbeille}<span class="sr-only">Retirer ${a.prenom} du bureau</span></button>`}</div>`;
+  return `${bandeCoulisses("equipe")}
+  <section class="bloc bloc--serre"><div class="wrap colonne">
+    <div class="salut"><h1 class="titre-page" id="titre-page" tabindex="-1">\xC9quipe</h1>${pres ? '<span class="statut">Pr\xE9sidence</span>' : ""}</div>
+    ${pres ? "" : '<p class="meta">Seule la pr\xE9sidence accepte les demandes et g\xE8re l\u2019\xE9quipe.</p>'}
+  </div></section>
+  ${demandes}
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-bureau"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-bureau">Le bureau</h2>
+    <ul class="boite boite--liste">${eq.actifs.map((a) => `<li class="boite__entree boite__entree--ligne"><span class="initiale initiale--petite" aria-hidden="true">${a.prenom[0]}</span>
+      <div class="boite__corps"><p class="boite__titre">${a.prenom} <span class="badge${a.president ? "" : " badge--gris"}">${a.fonction}</span>${a.id === moi.id ? ' <span class="badge badge--gris">Vous</span>' : ""}</p>${a.email ? `<p class="meta">${a.email}</p>` : ""}</div>
+      ${actions(a)}</li>`).join("")}</ul>
+    ${eq.sansCompte.length ? `<h3 class="titre-bloc titre-bloc--petit espace-haut">Sans compte</h3>
+      <p class="meta espace-bas-s">Anciens membres du bureau, sans acc\xE8s personnel. Ils ne se connectent pas et ne sont pas affich\xE9s sur le site.</p>
+      <ul class="boite boite--liste">${eq.sansCompte.map((a) => `<li class="boite__entree boite__entree--ligne"><span class="initiale initiale--petite" aria-hidden="true">${a.prenom[0]}</span>
+        <div class="boite__corps"><p class="boite__titre">${a.prenom} <span class="badge badge--gris">${a.fonction}</span></p></div>
+        <div class="boite__actions"><button class="btn-icone" type="button" data-action="retirer-benevole" data-id="${a.id}">${ICO.corbeille}<span class="sr-only">Retirer ${a.prenom}</span></button></div></li>`).join("")}</ul>` : ""}
+  </div></section>
+  ${pres ? `<section class="bloc bloc--creme" aria-labelledby="t-passation"><div class="wrap colonne">
+    <h2 class="titre-bloc" id="t-passation">Passer la pr\xE9sidence</h2>
+    <p class="meta espace-bas-s">Changement de pr\xE9sidence : la nouvelle personne prend la main, vous perdez celle de la pr\xE9sidence au m\xEAme instant. Si elle a d\xE9j\xE0 demand\xE9 l\u2019acc\xE8s, elle est accept\xE9e au passage.</p>
+    ${successeurs.length ? `<form class="formulaire carte-blanche carte-blanche--form" data-form="passation" novalidate>
+      <div class="champ"><label for="ps-qui">Nouvelle pr\xE9sidence</label>
+        <select id="ps-qui" required aria-describedby="ps-qui-err"><option value="">Choisir une personne</option>${successeurs.map((c) => `<option value="${c.id}">${c.prenom} (${c.fonction}${c.demande ? ", demande en attente" : ""})</option>`).join("")}</select>
+        <p class="erreur" id="ps-qui-err" hidden>Choisissez la personne qui reprend la pr\xE9sidence.</p></div>
+      <fieldset class="groupe"><legend class="legende">Et vous, ensuite ?</legend>
+        <div class="choix">
+          <label><input type="radio" name="ps-apres" value="bureau" checked> Je reste au bureau</label>
+          <label><input type="radio" name="ps-apres" value="benevole"> Je deviens simple b\xE9n\xE9vole</label>
+          <label><input type="radio" name="ps-apres" value="aucun"> Je quitte l\u2019espace (mon compte est supprim\xE9)</label>
+        </div></fieldset>
+      <div class="champ" id="ps-fonction-champ"><label for="ps-fonction">Ma fonction ensuite</label><input id="ps-fonction" type="text" value="Membre du bureau" maxlength="30" list="fonctions-bureau"></div>
+      <datalist id="fonctions-bureau">${FONCTIONS_BUREAU.map((f) => `<option value="${f}">`).join("")}</datalist>
+      ${champMdp("ps-mdp", "Votre mot de passe, pour confirmer")}
+      <p class="erreur erreur-envoi" id="ps-err" role="alert" hidden></p>
+      <button class="btn" type="submit">Passer la pr\xE9sidence</button>
+    </form>` : '<p class="panneau-doux panneau-doux--petit">Pour passer la pr\xE9sidence, la personne qui vous succ\xE8de doit d\u2019abord demander l\u2019acc\xE8s (Acc\xE8s du bureau \u2192 Demander l\u2019acc\xE8s). Sa demande appara\xEEtra ici.</p>'}
+  </div></section>` : ""}
+  <section class="bloc bloc--serre" aria-labelledby="t-compte"><div class="wrap colonne">
+    <h2 class="titre-bloc" id="t-compte">Mon compte</h2>
+    <form class="formulaire carte-blanche carte-blanche--form" data-form="mdp" novalidate>
+      ${champMdp("mp-actuel", "Mot de passe actuel")}
+      ${champMdp("mp-nouveau", "Nouveau mot de passe", "Au moins 10 caract\xE8res. Vos autres appareils seront d\xE9connect\xE9s.", "new-password")}
+      <p class="erreur erreur-envoi" id="mp-err" role="alert" hidden></p>
+      <button class="btn btn--contour" type="submit">Changer mon mot de passe</button>
+    </form>
+  </div></section>`;
+}
+const ILLUS_FETES = [["cartes", "Cartes"], ["rando", "Randonn\xE9e"], ["boules", "P\xE9tanque"], ["guitare", "Musique"], ["lampions", "Guinguette"], ["livre", "Conte"], ["village", "Village"]];
+function pageEvenements() {
+  if (!API_ACTIVE) return null;
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  if (!estBureau(moi)) return pageReserveBureau();
+  const liste = EVENEMENTS.slice().sort(parDateEvt);
+  const aVenir = liste.filter((e) => joursAvant(e.date) >= 0);
+  const passees = liste.filter((e) => joursAvant(e.date) < 0).reverse();
+  const ligne = (e) => `<li class="boite__entree${joursAvant(e.date) < 0 ? " boite__entree--traitee" : ""}">
+      <div class="boite__corps">
+        <p class="boite__titre">${e.titre}${statutDe(e) === "bientot" ? ' <span class="badge badge--gris">Bient\xF4t</span>' : ""}${e.helloasso ? ' <span class="badge">HelloAsso</span>' : ""}</p>
+        <p class="meta">${cap(dateCourte(e.date))} ${d(e.date).getFullYear()}, ${e.heure} / ${e.lieu} / ${e.gratuit ? "Gratuit" : e.prix}</p>
+      </div>
+      <div class="boite__actions">
+        <a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon} Modifier<span class="sr-only"> : ${e.titre}</span></a>
+        <a class="lien-ico" href="#/evenement/${e.id}">Voir sur le site<span class="sr-only"> : ${e.titre}</span></a>
+      </div></li>`;
+  return `${bandeCoulisses("evenements")}
+  <section class="bloc bloc--serre"><div class="wrap colonne">
+    <div class="entete-bloc"><h1 class="titre-page" id="titre-page" tabindex="-1">\xC9v\xE9nements</h1>
+      <a class="btn" href="#/benevoles/evenements/nouveau">${ICO.plus} Nouvelle f\xEAte</a></div>
+    <p class="meta">Ces f\xEAtes sont celles du site public (agenda, r\xE9servations). Chaque changement est enregistr\xE9 dans le journal.</p>
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-avenir"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-avenir">\xC0 venir</h2>
+    ${aVenir.length ? `<ul class="boite">${aVenir.map(ligne).join("")}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucune f\xEAte \xE0 venir. Cr\xE9ez la prochaine !</p>'}
+  </div></section>
+  ${passees.length ? `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-passees"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-passees">Pass\xE9es</h2><ul class="boite">${passees.map(ligne).join("")}</ul></div></section>` : ""}`;
+}
+const aLignes = (l) => (l || []).join("\n");
+function pageEvenementForm(id) {
+  if (!API_ACTIVE) return null;
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  if (!estBureau(moi)) return pageReserveBureau();
+  const nouveau = id === "nouveau";
+  const e = nouveau ? { titre: "", categorie: "", type: "", date: dateParDefaut(), debut: "14:00", fin: "18:00", lieu: "Salle des f\xEAtes", gratuit: false, prix: "", prixDetail: "", tarifs: [], resume: "", pourQui: "Tout public", acces: "Plain-pied", deroule: [], benevoles: "", helloasso: null, statut: "ouvert", ouverture: "", illu: "village" } : evt(id);
+  if (!e) return null;
+  const bientot = e.statut === "bientot";
+  const champ = (cle, libelle, opts = {}) => champTexte(`ev-${cle}`, libelle, e[cle], { erreur: opts.erreur || "\xC0 remplir.", ...opts });
+  return `${bandeCoulisses("evenements")}
+  ${entete({ titre: nouveau ? "Nouvelle f\xEAte" : "Modifier la f\xEAte", chapo: nouveau ? "Elle appara\xEEt sur le site d\xE8s l\u2019enregistrement." : e.titre, retour: ["#/benevoles/evenements", "\xC9v\xE9nements"] })}
+  <section class="bloc bloc--serre"><div class="wrap">
+    <form class="formulaire" data-form="evenement" data-id="${nouveau ? "" : e.id}" novalidate>
+      <fieldset class="groupe"><legend class="legende h-moyen">1. La f\xEAte</legend>
+        <div class="grille-champs">
+          ${champ("titre", "Nom de la f\xEAte", { max: 80 })}
+          ${champ("categorie", "Cat\xE9gorie", { max: 40, liste: "ev-categories", erreur: "Indiquez une cat\xE9gorie (Randonn\xE9e, Repas et bal\u2026)." })}
+          <datalist id="ev-categories">${[...new Set(EVENEMENTS.map((x) => x.categorie))].map((c) => `<option value="${val(c)}">`).join("")}</datalist>
+          ${champ("type", "En une ligne", { max: 100, erreur: "D\xE9crivez la f\xEAte en une ligne." })}
+          ${champ("lieu", "Lieu", { max: 80 })}
+          ${champ("date", "Date", { type: "date", erreur: "Choisissez la date." })}
+          ${champ("debut", "D\xE9but", { type: "time", erreur: "Indiquez l\u2019heure de d\xE9but." })}
+          ${champ("fin", "Fin", { type: "time", erreur: "Indiquez l\u2019heure de fin, apr\xE8s le d\xE9but." })}
+        </div>
+        <div class="champ"><label for="ev-resume">R\xE9sum\xE9 (affich\xE9 sur l\u2019affiche)</label><textarea id="ev-resume" maxlength="300" required aria-describedby="ev-resume-err">${val(e.resume)}</textarea><p class="erreur" id="ev-resume-err" hidden>\xC9crivez un court r\xE9sum\xE9.</p></div>
+        <div class="champ"><label for="ev-illu">Illustration</label><select id="ev-illu">${ILLUS_FETES.map(([k, l]) => `<option value="${k}"${e.illu === k ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+      </fieldset>
+      <fieldset class="groupe"><legend class="legende h-moyen">2. Tarif et r\xE9servation</legend>
+        <label class="case"><input type="checkbox" id="ev-gratuit"${e.gratuit ? " checked" : ""}> <span>Gratuit</span></label>
+        <div class="grille-champs">
+          <div id="ev-prix-champ"${e.gratuit ? " hidden" : ""}>${champTexte("ev-prix", "Prix", e.gratuit ? "" : e.prix, { max: 20, erreur: "Indiquez le prix (10 \u20AC).", facultatif: true })}</div>
+          ${champTexte("ev-prixDetail", "Pr\xE9cision du prix", e.prixDetail, { max: 40, facultatif: true })}
+        </div>
+        <div class="champ"><label for="ev-tarifs">D\xE9tail des tarifs <span class="facultatif">(une ligne par tarif)</span></label><textarea id="ev-tarifs" rows="3" aria-describedby="ev-tarifs-err">${val(aLignes(e.tarifs))}</textarea><p class="erreur" id="ev-tarifs-err" hidden>Un tarif est trop long ou invalide.</p></div>
+        <div class="champ"><label for="ev-helloasso">Lien de la billetterie HelloAsso <span class="facultatif">(facultatif)</span></label>
+          <input id="ev-helloasso" type="url" value="${val(e.helloasso || "")}" maxlength="300" placeholder="https://www.helloasso.com/associations/\u2026" aria-describedby="ev-helloasso-err">
+          <p class="aide">Copiez l\u2019adresse de la page publique de la campagne HelloAsso. Le formulaire s\u2019affiche alors dans la fiche de la f\xEAte.</p>
+          <p class="erreur" id="ev-helloasso-err" hidden>Ce lien doit commencer par https://www.helloasso.com/</p></div>
+        <fieldset class="groupe"><legend class="legende">R\xE9servations</legend>
+          <div class="choix choix--2"><label><input type="radio" name="ev-statut" value="ouvert"${bientot ? "" : " checked"}> Ouvertes</label><label><input type="radio" name="ev-statut" value="bientot"${bientot ? " checked" : ""}> Bient\xF4t (s\u2019ouvrent \xE0 une date)</label></div></fieldset>
+        <div id="ev-ouverture-champ"${bientot ? "" : " hidden"}>${champTexte("ev-ouverture", "Date d\u2019ouverture", e.ouverture || "", { type: "date", erreur: "Choisissez une date d\u2019ouverture, avant la f\xEAte.", facultatif: true })}</div>
+      </fieldset>
+      <fieldset class="groupe"><legend class="legende h-moyen">3. Infos pratiques</legend>
+        <div class="grille-champs">
+          ${champ("pourQui", "Pour qui", { max: 100 })}
+          ${champ("acces", "Acc\xE8s", { max: 120 })}
+        </div>
+        <div class="champ"><label for="ev-deroule">D\xE9roul\xE9 <span class="facultatif">(une ligne par moment : \xAB 14 h | D\xE9but des parties \xBB)</span></label>
+          <textarea id="ev-deroule" rows="5" aria-describedby="ev-deroule-err">${val(e.deroule.map(([h, t]) => `${h} | ${t}`).join("\n"))}</textarea><p class="erreur" id="ev-deroule-err" hidden>Chaque ligne : une heure, une barre \xAB | \xBB, puis le texte.</p></div>
+        ${champTexte("ev-benevoles", "Appel aux b\xE9n\xE9voles", e.benevoles === "Un coup de main est le bienvenu." ? "" : e.benevoles, { max: 160, facultatif: true })}
+      </fieldset>
+      <p class="erreur erreur-envoi" id="ev-err" role="alert" hidden></p>
+      <div class="boutons">
+        <button class="btn" type="submit">${ICO.ok} ${nouveau ? "Cr\xE9er la f\xEAte" : "Enregistrer"}</button>
+        <a class="btn btn--contour" href="#/benevoles/evenements">Annuler</a>
+        ${nouveau ? "" : `<button class="btn btn--contour btn--danger" type="button" data-action="evenement-supprimer" data-id="${e.id}">${ICO.corbeille} Supprimer la f\xEAte</button>`}
+      </div>
+    </form>
+  </div></section>`;
+}
+const ACTIONS = {
+  "connexion": "s\u2019est connect\xE9",
+  "connexion.echec": "a \xE9chou\xE9 \xE0 se connecter",
+  "bureau.premiere-presidence": "a ouvert l\u2019espace et pris la pr\xE9sidence",
+  "bureau.demande": "a demand\xE9 l\u2019acc\xE8s au bureau",
+  "bureau.accepter": "a accept\xE9 au bureau",
+  "bureau.refuser": "a refus\xE9 la demande de",
+  "bureau.fonction": "a chang\xE9 la fonction de",
+  "bureau.retirer": "a retir\xE9 du bureau",
+  "bureau.mdp": "a chang\xE9 son mot de passe",
+  "bureau.mdp-reinitialise": "a r\xE9initialis\xE9 le mot de passe de",
+  "bureau.secours": "acc\xE8s de secours utilis\xE9 pour",
+  "presidence.passer": "a pass\xE9 la pr\xE9sidence \xE0",
+  "evenement.creer": "a cr\xE9\xE9 la f\xEAte",
+  "evenement.modifier": "a modifi\xE9 la f\xEAte",
+  "evenement.supprimer": "a supprim\xE9 la f\xEAte",
+  "planning.creer": "a cr\xE9\xE9 le planning de",
+  "planning.modifier": "a modifi\xE9 le planning de",
+  "planning.supprimer": "a supprim\xE9 le planning de",
+  "planning.publier": "a publi\xE9 le planning",
+  "etape.creer": "a ajout\xE9 l\u2019\xE9tape",
+  "etape.modifier": "a modifi\xE9 l\u2019\xE9tape",
+  "etape.supprimer": "a supprim\xE9 l\u2019\xE9tape",
+  "etape.restaurer": "a remis l\u2019\xE9tape",
+  "inscription.ajout": "s\u2019est inscrit \xE0",
+  "inscription.retrait": "s\u2019est d\xE9sinscrit de",
+  "benevole.ajouter": "a ajout\xE9 le b\xE9n\xE9vole",
+  "benevole.retirer": "a retir\xE9 le b\xE9n\xE9vole",
+  "boite.traiter": "a trait\xE9",
+  "lettre.retirer-abonne": "a retir\xE9 un abonn\xE9 de la lettre",
+  "lettre.abonnement": "s\u2019est abonn\xE9 \xE0 la lettre",
+  "contact.recu": "a envoy\xE9 un message",
+  "photos.recues": "a envoy\xE9 des photos"
+};
+const nomMoisJournal = (m) => {
+  const [a, n] = m.split("-").map(Number);
+  return `${cap(MOIS[n - 1])} ${a}`;
+};
+const dateHeure = (iso) => {
+  const x = new Date(iso);
+  return isNaN(x) ? "" : `${jourTxt(x)} ${MOIS_COURT[x.getMonth()]}, ${x.getHours()} h ${String(x.getMinutes()).padStart(2, "0")}`;
+};
+function ligneJournal(x) {
+  const cible = x.cible && x.cible.nom && x.cible.nom !== x.qui.prenom ? ` <b>${echapper(x.cible.nom)}</b>` : "";
+  return `<li class="boite__entree boite__entree--ligne"><div class="boite__corps">
+    <p class="boite__titre"><b>${echapper(x.qui.prenom)}</b>${x.qui.fonction ? ` <span class="badge badge--gris">${echapper(x.qui.fonction)}</span>` : x.qui.role === "benevole" ? ' <span class="badge badge--gris">B\xE9n\xE9vole</span>' : ""} ${ACTIONS[x.action] || echapper(x.action)}${cible}</p>
+    <p class="meta"><time datetime="${echapper(x.t)}">${dateHeure(x.t)}</time>${x.detail ? ` / ${echapper(x.detail)}` : ""}</p></div></li>`;
+}
+function pageJournal() {
+  if (!API_ACTIVE) return null;
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  if (!estBureau(moi) || !(SESSION && SESSION.president)) return pageReserveBureau();
+  const j = JOURNAL || { mois: "", precedent: "", entrees: [] };
+  return `${bandeCoulisses("journal")}
+  <section class="bloc bloc--serre"><div class="wrap colonne">
+    <div class="salut"><h1 class="titre-page" id="titre-page" tabindex="-1">Journal</h1>${j.mois ? `<span class="statut">${nomMoisJournal(j.mois)}</span>` : ""}</div>
+    <p class="meta">Qui a fait quoi, et quand. Le journal ne peut \xEAtre ni modifi\xE9 ni effac\xE9 depuis le site.</p>
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-label="Actions du mois"><div class="wrap colonne">
+    ${j.entrees.length ? `<ul class="boite boite--liste journal">${j.entrees.map(ligneJournal).join("")}</ul>` : '<p class="panneau-doux panneau-doux--petit">Rien ce mois-ci.</p>'}
+    ${j.precedent ? `<p class="espace-haut"><button class="btn btn--contour" type="button" data-action="journal-mois" data-mois="${j.precedent}">${ICO.retour} ${nomMoisJournal(j.precedent)}</button></p>` : ""}
   </div></section>`;
 }
 function pageIntrouvable() {
@@ -5486,7 +6155,7 @@ function pageIntrouvable() {
     <span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu("village")}</span>
     <h1 class="titre-page" id="titre-page" tabindex="-1">Page introuvable</h1>
     <p>Cette page n\u2019existe pas ou n\u2019existe plus.</p>
-    <div class="boutons"><a class="btn" href="#/">Retour \xE0 l\u2019accueil</a><a class="btn btn--contour" href="#/agenda">Voir l\u2019agenda</a></div>
+    <div class="boutons"><a class="btn" href="#/">Retour \xE0 l\u2019accueil</a><a class="btn btn--contour" href="${versReservations()[0]}">${versReservations()[1]}</a></div>
   </div></div></section>`;
 }
 function pageChargement() {
@@ -5542,11 +6211,11 @@ const NAV = [
   ["souvenirs", "#/retour-en-images", "Retour en images"],
   ["comite", "#/le-comite", "Le comit\xE9"],
   ["contact", "#/contact", "Nous contacter"]
-];
+].filter(([k]) => !(AGENDA_RESERVE && k === "agenda"));
 const ROUTES = [
   [/^$/, "accueil", "Accueil", pageAccueil],
   [/^agenda$/, "agenda", "Agenda", pageAgenda],
-  [/^evenement\/([\w-]+)$/, "agenda", null, pageEvenement],
+  [/^evenement\/([\w-]+)$/, AGENDA_RESERVE ? "reservations" : "agenda", null, pageEvenement],
   [/^reservations$/, "reservations", "R\xE9servations", pageReservations],
   [/^reserver\/([\w-]+)$/, "reservations", "R\xE9server", pageReserver],
   [/^merci\/([\w-]+)$/, "reservations", "Merci", pageMerci],
@@ -5561,6 +6230,14 @@ const ROUTES = [
   [/^benevoles\/manifestation\/([\w-]+)$/, "benevoles", "Planning", pageManif],
   [/^benevoles\/missions$/, "benevoles", "Mes missions", pageMissions],
   [/^benevoles\/nouvelle$/, "benevoles", "Nouvelle manifestation", pageNouvelle],
+  [/^benevoles\/bureau$/, "benevoles", "Acc\xE8s du bureau", pageBureau],
+  [/^benevoles\/bureau\/inscription$/, "benevoles", "Rejoindre le bureau", pageInscriptionBureau],
+  [/^benevoles\/bureau\/secours$/, "benevoles", "Acc\xE8s perdu", pageSecours],
+  [/^benevoles\/equipe$/, "benevoles", "\xC9quipe", pageEquipe],
+  [/^benevoles\/evenements$/, "benevoles", "\xC9v\xE9nements", pageEvenements],
+  [/^benevoles\/evenements\/([\w-]+)$/, "benevoles", "F\xEAte", pageEvenementForm],
+  [/^benevoles\/journal$/, "benevoles", "Journal", pageJournal],
+  [/^benevoles\/agenda$/, "benevoles", "Agenda", pageAgendaEspace],
   [/^benevoles\/gestion$/, "benevoles", "Gestion", pageGestion],
   [/^mentions-legales$/, "legal", "Mentions l\xE9gales", pageMentions],
   [/^accessibilite$/, "legal", "Accessibilit\xE9", pageAccessibilite]
@@ -5588,7 +6265,7 @@ function enteteHtml() {
           <span class="sr-only">, accueil</span>
         </a>
         <nav class="nav-site" aria-label="Principale"><ul>${NAV.map(([k, h, l]) => `<li><a href="${h}" data-nav="${k}">${l}</a></li>`).join("")}</ul></nav>
-        <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace b\xE9n\xE9voles</span></a>
+        <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace collaboratif</span></a>
         <button class="btn-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="menu">${ICO.menu} Menu</button>
       </div>`;
 }
@@ -5597,7 +6274,7 @@ function menuHtml() {
   return `<div class="wrap menu__haut"><p>Menu</p><button class="btn-fermer" type="button" data-action="fermer-menu">${ICO.fermer} Fermer</button></div>
       <nav class="wrap" aria-label="Rubriques"><ul class="menu__liste">${NAV.map(([k, h, l], i2) => `<li style="--i:${i2}"><a href="${h}" data-nav="${k}">${l}</a></li>`).join("")}</ul></nav>
       <div class="wrap menu__bas">
-        <a class="btn btn--contour" href="#/benevoles">${ICO.cadenas} Espace b\xE9n\xE9voles</a>
+        <a class="btn btn--contour" href="#/benevoles">${ICO.cadenas} Espace collaboratif</a>
         <div class="menu__contact">
           <a class="lien-ico" href="${CONTACT.telHref}">${ICO.tel} ${CONTACT.tel}</a>
           <a class="lien-ico" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook} Facebook</a>
@@ -5785,10 +6462,281 @@ async function reduirePhoto(fichier, cote = 1800, qualite = 0.82) {
   if (image.close) image.close();
   return new Promise((ok, ko) => toile.toBlob((b) => b ? ok(b) : ko(new Error("format")), "image/jpeg", qualite));
 }
+const isoDe = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+const debutMois = (x) => new Date(x.getFullYear(), x.getMonth(), 1);
+const texteDate = (iso) => {
+  if (!iso) return "Choisir une date";
+  const x = d(iso);
+  return `${JOURS[x.getDay()].slice(0, 3)}. ${jourTxt(x)} ${MOIS[x.getMonth()]} ${x.getFullYear()}`;
+};
+const CHEVRON = (sens) => `<svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${sens < 0 ? "M14.5 6l-6 6 6 6" : "M9.5 6l6 6-6 6"}"/></svg>`;
+function champDate(id, valeur = "", { decrit = "" } = {}) {
+  return `<input type="hidden" id="${id}" value="${valeur}"><button class="datepick${valeur ? "" : " datepick--vide"}" type="button" id="${id}-btn" data-action="cal-ouvrir" data-cible="${id}" aria-haspopup="dialog" aria-expanded="false"${decrit ? ` aria-describedby="${decrit}"` : ""}><span class="datepick__txt">${texteDate(valeur)}</span>${ICO.date}</button>`;
+}
+let CAL = null;
+function dessinerCalendrier() {
+  const { champ, mois } = CAL;
+  const choisi = champ.value;
+  const auj = isoDe(jourZero());
+  const jourJ = champ.id === "nm-date" || !$("#nm-date") ? "" : $("#nm-date").value;
+  const an = mois.getFullYear();
+  const m = mois.getMonth();
+  const decal = (new Date(an, m, 1).getDay() + 6) % 7;
+  const nb = Math.ceil((decal + new Date(an, m + 1, 0).getDate()) / 7) * 7;
+  const dansMois = (iso) => iso.slice(0, 7) === isoDe(mois).slice(0, 7);
+  const pivot = [CAL.cible, choisi, auj].find((x) => x && dansMois(x)) || isoDe(mois);
+  const jours = Array.from({ length: nb }, (_, k) => {
+    const iso = isoDe(new Date(an, m, 1 - decal + k));
+    const x = d(iso);
+    const cl = ["cal__jour", x.getMonth() !== m && "cal__jour--hors", iso === auj && "cal__jour--auj", iso === choisi && "cal__jour--choisi", iso === jourJ && "cal__jour--jourj"].filter(Boolean).join(" ");
+    return `<button class="${cl}" type="button" data-action="cal-jour" data-iso="${iso}" tabindex="${iso === pivot ? 0 : -1}" aria-label="${dateLongue(iso)}${iso === jourJ ? " (jour de la f\xEAte)" : ""}"${iso === choisi ? ' aria-pressed="true"' : ""}>${x.getDate()}</button>`;
+  }).join("");
+  $("#calendrier").innerHTML = `
+    <div class="cal__tete">
+      <p class="cal__mois" aria-live="polite">${MOIS[m]} ${an}</p>
+      <button class="cal__nav" type="button" data-action="cal-mois" data-sens="-1" aria-label="Mois pr\xE9c\xE9dent">${CHEVRON(-1)}</button>
+      <button class="cal__nav" type="button" data-action="cal-mois" data-sens="1" aria-label="Mois suivant">${CHEVRON(1)}</button>
+    </div>
+    <div class="cal__semaine" aria-hidden="true">${["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map((j) => `<span>${j}</span>`).join("")}</div>
+    <div class="cal__jours">${jours}</div>
+    <div class="cal__pied">
+      ${champ.id === "nm-date" ? "<span></span>" : '<button class="cal__lien cal__lien--gris" type="button" data-action="cal-effacer">Effacer</button>'}
+      <button class="cal__lien" type="button" data-action="cal-aujourdhui">Aujourd\u2019hui</button>
+    </div>
+    ${jourJ ? '<p class="cal__legende"><span class="cal__point" aria-hidden="true"></span>Jour de la f\xEAte</p>' : ""}`;
+}
+function placerCalendrier() {
+  const el = $("#calendrier");
+  if (!el || !CAL) return;
+  const r = CAL.bouton.getBoundingClientRect();
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const gauche = Math.max(12, Math.min(r.left, window.innerWidth - w - 12));
+  let haut = r.bottom + 8;
+  if (haut + h > window.innerHeight - 12 && r.top - h - 8 > 12) haut = r.top - h - 8;
+  el.style.left = `${gauche + window.scrollX}px`;
+  el.style.top = `${haut + window.scrollY}px`;
+}
+function ouvrirCalendrier(bouton) {
+  fermerCalendrier();
+  const champ = document.getElementById(bouton.dataset.cible);
+  const jourJ = champ.id !== "nm-date" && $("#nm-date") ? $("#nm-date").value : "";
+  const depart = champ.value || jourJ || isoDe(jourZero());
+  CAL = { champ, bouton, mois: debutMois(d(depart)), cible: champ.value || "" };
+  const el = document.createElement("div");
+  el.id = "calendrier";
+  el.className = "calendrier";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", "Choisir une date");
+  document.body.appendChild(el);
+  bouton.setAttribute("aria-expanded", "true");
+  dessinerCalendrier();
+  placerCalendrier();
+  ($('.cal__jour[tabindex="0"]', el) || $(".cal__jour", el)).focus();
+}
+function fermerCalendrier(rendreFocus = false) {
+  const el = $("#calendrier");
+  if (el) el.remove();
+  if (!CAL) return;
+  CAL.bouton.setAttribute("aria-expanded", "false");
+  if (rendreFocus) CAL.bouton.focus();
+  CAL = null;
+}
+function choisirDate(iso) {
+  const { champ, bouton } = CAL;
+  champ.value = iso;
+  $(".datepick__txt", bouton).textContent = texteDate(iso);
+  bouton.classList.toggle("datepick--vide", !iso);
+  if (iso && champ.getAttribute("aria-invalid") === "true") {
+    champ.setAttribute("aria-invalid", "false");
+    const err = document.getElementById(`${champ.id}-err`);
+    if (err) err.hidden = true;
+  }
+  champ.dispatchEvent(new Event("change", { bubbles: true }));
+  fermerCalendrier(true);
+}
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest('[data-action^="cal-"]');
+  if (!b) {
+    if (CAL && !ev.target.closest("#calendrier")) fermerCalendrier();
+    return;
+  }
+  switch (b.dataset.action) {
+    case "cal-ouvrir":
+      if (CAL && CAL.bouton === b) fermerCalendrier(true);
+      else ouvrirCalendrier(b);
+      break;
+    case "cal-mois": {
+      const sens = Number(b.dataset.sens);
+      CAL.mois = new Date(CAL.mois.getFullYear(), CAL.mois.getMonth() + sens, 1);
+      CAL.cible = "";
+      dessinerCalendrier();
+      $(`.cal__nav[data-sens="${sens}"]`).focus();
+      break;
+    }
+    case "cal-jour":
+      choisirDate(b.dataset.iso);
+      break;
+    case "cal-effacer":
+      choisirDate("");
+      break;
+    case "cal-aujourdhui":
+      choisirDate(isoDe(jourZero()));
+      break;
+    default:
+      break;
+  }
+});
+document.addEventListener("keydown", (ev) => {
+  if (!CAL) return;
+  if (ev.key === "Escape") {
+    ev.preventDefault();
+    fermerCalendrier(true);
+    return;
+  }
+  const j = ev.target.closest && ev.target.closest(".cal__jour");
+  if (!j) return;
+  const pas = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[ev.key];
+  let cible;
+  if (pas) cible = isoPlus(j.dataset.iso, pas);
+  else if (ev.key === "PageDown" || ev.key === "PageUp") {
+    const x = d(j.dataset.iso);
+    x.setMonth(x.getMonth() + (ev.key === "PageDown" ? 1 : -1));
+    cible = isoDe(x);
+  } else return;
+  ev.preventDefault();
+  CAL.cible = cible;
+  CAL.mois = debutMois(d(cible));
+  dessinerCalendrier();
+  $(`.cal__jour[data-iso="${cible}"]`).focus();
+});
+window.addEventListener("resize", placerCalendrier);
+window.addEventListener("hashchange", () => fermerCalendrier());
+function majRepereJours() {
+  const fete2 = $("#nm-date") ? $("#nm-date").value : "";
+  $$(".ligne-etape").forEach((l) => {
+    const r = repereJour($(".le-date input", l).value, fete2);
+    $(".ligne-etape__rel", l).textContent = r ? `(${r})` : "";
+  });
+}
+function trierEtapes() {
+  const ed = $("#editeur");
+  if (!ed) return;
+  const lignes = $$(".ligne-etape", ed);
+  const cle = (l) => $(".le-date input", l).value || "9999-12-31";
+  const tri = lignes.map((l, i2) => [l, i2]).sort((a, b) => cle(a[0]).localeCompare(cle(b[0])) || a[1] - b[1]);
+  tri.forEach(([l], i2) => {
+    if (l === lignes[i2]) return;
+    ed.appendChild(l);
+  });
+  tri.forEach(([l], i2) => {
+    if (l === lignes[i2]) return;
+    l.classList.add("ligne-etape--deplacee");
+    l.addEventListener("animationend", () => l.classList.remove("ligne-etape--deplacee"), { once: true });
+  });
+}
+const LIEU = { minuteur: null, ctrl: null, items: [], actif: -1, prefixe: "" };
+function separerLieu(v) {
+  const k = v.lastIndexOf(",");
+  return k < 0 ? ["", v.trim()] : [v.slice(0, k).trim(), v.slice(k + 1).trim()];
+}
+function fermerLieu() {
+  const ul = $("#nm-lieu-liste");
+  if (!ul) return;
+  ul.hidden = true;
+  ul.innerHTML = "";
+  LIEU.items = [];
+  LIEU.actif = -1;
+  const c = $("#nm-lieu");
+  c.setAttribute("aria-expanded", "false");
+  c.removeAttribute("aria-activedescendant");
+}
+function actifLieu(k) {
+  LIEU.actif = k;
+  $$('#nm-lieu-liste [role="option"]').forEach((li, i2) => li.setAttribute("aria-selected", String(i2 === k)));
+  const c = $("#nm-lieu");
+  if (k >= 0) c.setAttribute("aria-activedescendant", `nm-lieu-o-${k}`);
+  else c.removeAttribute("aria-activedescendant");
+}
+function choisirLieu(k) {
+  const a = LIEU.items[k];
+  if (!a) return;
+  const c = $("#nm-lieu");
+  c.value = LIEU.prefixe ? `${LIEU.prefixe}, ${a.adresse}` : a.adresse;
+  fermerLieu();
+  c.focus();
+}
+async function chercherAdresses(prefixe, requete) {
+  if (LIEU.ctrl) LIEU.ctrl.abort();
+  LIEU.ctrl = new AbortController();
+  try {
+    const r = await fetch(`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(requete)}&limit=6&autocomplete=1&lat=47.29&lon=-0.43`, { signal: LIEU.ctrl.signal });
+    if (!r.ok) throw new Error("indisponible");
+    const j = await r.json();
+    const ul = $("#nm-lieu-liste");
+    if (!ul || document.activeElement !== $("#nm-lieu")) return;
+    LIEU.prefixe = prefixe;
+    LIEU.items = (j.features || []).map((f) => f.properties).filter((p) => p && p.label).map((p) => {
+      const ville = [p.postcode, p.city].filter(Boolean).join(" ");
+      const ligne = p.type === "municipality" || !p.name ? ville || p.label : p.name;
+      return { ligne, ville: ligne === ville ? "" : ville, adresse: ligne === ville || !ville ? ligne : `${ligne}, ${ville}` };
+    });
+    if (!LIEU.items.length) {
+      fermerLieu();
+      return;
+    }
+    ul.innerHTML = LIEU.items.map((a, k) => `<li role="option" id="nm-lieu-o-${k}" data-k="${k}" aria-selected="false"><span class="combo__ico" aria-hidden="true">${ICO.lieu}</span><span class="combo__txt"><b>${echapper(a.ligne)}</b>${a.ville ? `<span>${echapper(a.ville)}</span>` : ""}</span></li>`).join("");
+    ul.hidden = false;
+    LIEU.actif = -1;
+    $("#nm-lieu").setAttribute("aria-expanded", "true");
+  } catch (e) {
+    if (e.name !== "AbortError") fermerLieu();
+  }
+}
+document.addEventListener("input", (ev) => {
+  if (ev.target.id !== "nm-lieu") return;
+  clearTimeout(LIEU.minuteur);
+  const [prefixe, requete] = separerLieu(ev.target.value);
+  if (requete.length < 3) {
+    if (LIEU.ctrl) LIEU.ctrl.abort();
+    fermerLieu();
+    return;
+  }
+  LIEU.minuteur = setTimeout(() => chercherAdresses(prefixe, requete), 250);
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.target.id !== "nm-lieu" || !LIEU.items.length) return;
+  const n = LIEU.items.length;
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+    ev.preventDefault();
+    actifLieu(ev.key === "ArrowDown" ? (LIEU.actif + 1) % n : (LIEU.actif - 1 + n) % n);
+  } else if (ev.key === "Enter" && LIEU.actif >= 0) {
+    ev.preventDefault();
+    choisirLieu(LIEU.actif);
+  } else if (ev.key === "Escape") {
+    fermerLieu();
+  }
+});
+document.addEventListener("mousedown", (ev) => {
+  if (ev.target.closest && ev.target.closest("#nm-lieu-liste")) ev.preventDefault();
+});
+document.addEventListener("click", (ev) => {
+  const li = ev.target.closest && ev.target.closest('#nm-lieu-liste [role="option"]');
+  if (li) choisirLieu(Number(li.dataset.k));
+});
+document.addEventListener("focusout", (ev) => {
+  if (ev.target.id === "nm-lieu") setTimeout(fermerLieu, 150);
+});
 let SESSION = API_ACTIVE ? null : lire("cdf-session");
 let SESSION_LUE = !API_ACTIVE;
 let ETAT_LE = 0;
 let BOITE = null;
+let EQUIPE = null;
+let ACTIVITE = null;
+let JOURNAL = null;
+let EVENEMENTS_LUS = !API_ACTIVE;
+let CHARGEMENT_EVENEMENTS = null;
+let RETOUR_CONNEXION = null;
 const ORGA_ORIGINE = JSON.stringify(ORGA);
 function proteger(v) {
   if (typeof v === "string") return echapper(v);
@@ -5808,6 +6756,7 @@ function appliquerEtat(e) {
   });
   Object.assign(BROUILLONS, e.brouillons || {});
   if (e.membres) MEMBRES.splice(0, MEMBRES.length, ...e.membres);
+  EQUIPE = e.equipe || null;
   if (e.historique) HISTORIQUE.splice(0, HISTORIQUE.length, ...e.historique);
   ETAT_LE = Date.now();
 }
@@ -5860,17 +6809,59 @@ async function chargerBoite() {
   if (r.ok) BOITE = r.donnees;
   return r.ok;
 }
+function appliquerEvenements(liste, bureau) {
+  let change = false;
+  if (Array.isArray(liste) && JSON.stringify(liste) !== JSON.stringify(EVENEMENTS)) {
+    EVENEMENTS.splice(0, EVENEMENTS.length, ...liste);
+    change = true;
+  }
+  if (Array.isArray(bureau) && JSON.stringify(bureau) !== JSON.stringify(BUREAU)) {
+    BUREAU.splice(0, BUREAU.length, ...bureau);
+    change = true;
+  }
+  return change;
+}
+function chargerEvenements() {
+  if (!API_ACTIVE) return Promise.resolve(false);
+  if (!CHARGEMENT_EVENEMENTS) {
+    CHARGEMENT_EVENEMENTS = appelApi("GET", "/api/evenements").then((r) => {
+      EVENEMENTS_LUS = true;
+      return r.ok && r.donnees ? appliquerEvenements(r.donnees.evenements, r.donnees.bureau) : false;
+    });
+  }
+  return CHARGEMENT_EVENEMENTS;
+}
+async function chargerActivite() {
+  const r = await appelApi("GET", "/api/espace/journal");
+  if (r.statut === 401) {
+    sessionExpiree();
+    return;
+  }
+  ACTIVITE = r.ok ? r.donnees.entrees.slice(0, 6) : [];
+}
+async function chargerJournal(mois) {
+  const r = await appelApi("GET", `/api/espace/journal${mois ? `?mois=${encodeURIComponent(mois)}` : ""}`);
+  if (r.statut === 401) {
+    sessionExpiree();
+    return false;
+  }
+  if (r.ok) JOURNAL = r.donnees;
+  return r.ok;
+}
 async function preparerEspace(chemin) {
   if (!API_ACTIVE) return;
+  if (!EVENEMENTS_LUS) await chargerEvenements();
   if (!SESSION_LUE) {
     const r = await appelApi("GET", "/api/espace/session");
     SESSION_LUE = true;
-    SESSION = r.ok && r.donnees && r.donnees.role ? { role: r.donnees.role, membre: r.donnees.membre || null } : null;
+    SESSION = r.ok && r.donnees && r.donnees.role ? { role: r.donnees.role, membre: r.donnees.membre || null, president: !!r.donnees.president } : null;
     if (r.ok && r.donnees && r.donnees.membres) MEMBRES.splice(0, MEMBRES.length, ...proteger(r.donnees.membres));
   }
   if (SESSION && SESSION.membre) {
     if (!ETAT_LE) await chargerEtat();
     if (chemin === "benevoles/gestion" && SESSION && SESSION.role === "bureau") await chargerBoite();
+    if (chemin === "benevoles/journal" && SESSION && SESSION.role === "bureau" && SESSION.president) await chargerJournal();
+    if (/^benevoles(\/bureau)?$/.test(chemin) && SESSION && SESSION.role === "bureau" && SESSION.president) await chargerActivite();
   }
 }
 async function rafraichirEspace() {
@@ -5883,7 +6874,10 @@ function sessionExpiree(avecMessage = true) {
   SESSION = null;
   ETAT_LE = 0;
   BOITE = null;
-  if (avecMessage) toast("Votre session a expir\xE9 : entrez de nouveau le code.");
+  EQUIPE = null;
+  JOURNAL = null;
+  ACTIVITE = null;
+  if (avecMessage) toast("Votre session a expir\xE9 : connectez-vous de nouveau.");
   aller("#/benevoles", true);
 }
 async function connecter(f) {
@@ -5900,14 +6894,8 @@ async function connecter(f) {
     bouton.disabled = true;
     const r = await appelApi("POST", "/api/espace/connexion", { code });
     bouton.disabled = false;
-    if (r.statut === 0) {
-      $("#code-err").textContent = "Pas de connexion : r\xE9essayez dans un instant.";
-      marquer(i2, $("#code-err"), true);
-      i2.focus();
-      return;
-    }
     if (!r.ok) {
-      $("#code-err").textContent = `Ce code ne fonctionne pas. Demandez-le \xE0 ${CONTACT.telNom}, au ${CONTACT.tel}.`;
+      $("#code-err").textContent = r.statut === 0 ? "Pas de connexion : r\xE9essayez dans un instant." : r.erreur === "configuration" ? `L\u2019espace b\xE9n\xE9voles n\u2019est pas encore ouvert. Pour tout renseignement : ${CONTACT.tel}.` : r.statut === 429 ? "Trop d\u2019essais : patientez quelques minutes, puis r\xE9essayez." : `Ce code ne fonctionne pas. Demandez-le \xE0 ${CONTACT.telNom}, au ${CONTACT.tel}.`;
       marquer(i2, $("#code-err"), true);
       i2.focus();
       return;
@@ -5940,13 +6928,19 @@ async function choisirMembre(id) {
     SESSION = { role: SESSION.role, membre: id };
     ecrire("cdf-session", souvenir ? SESSION : null);
   }
-  aller("#/benevoles");
+  const retour = RETOUR_CONNEXION;
+  RETOUR_CONNEXION = null;
+  aller(retour ? `#/${retour}` : "#/benevoles");
 }
 async function deconnecter() {
   if (API_ACTIVE) await appelApi("POST", "/api/espace/deconnexion");
   SESSION = null;
   ETAT_LE = 0;
   BOITE = null;
+  EQUIPE = null;
+  JOURNAL = null;
+  ACTIVITE = null;
+  RETOUR_CONNEXION = null;
   if (!API_ACTIVE) ecrire("cdf-session", null);
   aller("#/benevoles", true);
 }
@@ -5994,7 +6988,7 @@ const OPERATIONS_LOCALES = {
     ORGA[eid].splice(k, 1);
     return {};
   },
-  manifestation({ fete: fid, nom, date, lieu, modele, etapes, brouillon }) {
+  manifestation({ fete: fid, nom, date, lieu, helloasso, modele, etapes, brouillon }) {
     const eid = fid || `fete-${Date.now().toString(36)}`;
     const liste = etapes.map((x, k) => {
       const s = { id: `${eid}-${k + 1}`, titre: x.titre, date: x.date || null, acces: x.acces };
@@ -6004,7 +6998,7 @@ const OPERATIONS_LOCALES = {
       }
       return s;
     });
-    if (!fid) PERSO.push({ id: eid, titre: nom, date, lieu, illu: ILLU_MODELE[modele] || "village" });
+    if (!fid) PERSO.push({ id: eid, titre: nom, date, lieu, ...helloasso ? { helloasso } : {}, illu: ILLU_MODELE[modele] || "village" });
     ORGA[eid] = liste;
     if (brouillon) BROUILLONS[eid] = true;
     else delete BROUILLONS[eid];
@@ -6023,7 +7017,11 @@ const MESSAGES_ERREUR = {
   doublon: "Ce pr\xE9nom existe d\xE9j\xE0 : ajoutez l\u2019initiale du nom (par exemple Michel B.).",
   occupe: "Le site est tr\xE8s sollicit\xE9 : r\xE9essayez dans un instant.",
   plein: "La bo\xEEte du site est pleine : pr\xE9venez le bureau.",
-  reseau: "Pas de connexion : r\xE9essayez dans un instant."
+  reseau: "Pas de connexion : r\xE9essayez dans un instant.",
+  configuration: "L\u2019espace b\xE9n\xE9voles n\u2019est pas encore ouvert.",
+  mdp: "Le mot de passe n\u2019est pas le bon.",
+  "mdp-court": "Le mot de passe doit faire au moins 10 caract\xE8res.",
+  planning: "Cette f\xEAte a un planning de b\xE9n\xE9voles : confirmez sa suppression aussi."
 };
 async function operer(nom, args) {
   if (!API_ACTIVE) {
@@ -6140,7 +7138,7 @@ async function supprimerEtape() {
 }
 async function creerManifestation(f, brouillon) {
   const fid = $("#nm-fete") ? $("#nm-fete").value : null;
-  let nom, date, lieu;
+  let nom, date, lieu, helloasso;
   if (fid) {
     const e = evt(fid);
     ({ titre: nom, date, lieu } = e);
@@ -6148,9 +7146,15 @@ async function creerManifestation(f, brouillon) {
     nom = $("#nm-nom").value.trim();
     date = $("#nm-date").value;
     lieu = $("#nm-lieu").value.trim() || "Salle des f\xEAtes";
-    const kos = [marquer($("#nm-nom"), $("#nm-nom-err"), !nom), marquer($("#nm-date"), $("#nm-date-err"), !date)];
+    helloasso = $("#nm-helloasso").value.trim();
+    const kos = [
+      marquer($("#nm-nom"), $("#nm-nom-err"), !nom),
+      marquer($("#nm-date"), $("#nm-date-err"), !date),
+      marquer($("#nm-helloasso"), $("#nm-helloasso-err"), !!helloasso && !/^https:\/\/(www\.)?helloasso\.com\//.test(helloasso))
+    ];
     if (kos.includes(true)) {
-      $$('[aria-invalid="true"]', f)[0].focus();
+      const x = $$('[aria-invalid="true"]', f)[0];
+      (x.type === "hidden" ? x.nextElementSibling : x).focus();
       return;
     }
   }
@@ -6159,7 +7163,8 @@ async function creerManifestation(f, brouillon) {
     const acces = $(".le-qui select", l).value;
     return { titre: $(".le-nom input", l).value.trim(), date: $(".le-date input", l).value || null, acces, places: Math.max(1, Math.min(30, Number($(".le-places input", l).value) || 1)) };
   }).filter((x) => x.titre);
-  const r = await operer("manifestation", { fete: fid, nom, date, lieu, modele, etapes, brouillon });
+  etapes.sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
+  const r = await operer("manifestation", { fete: fid, nom, date, lieu, helloasso, modele, etapes, brouillon });
   if (!r.ok) return;
   FILTRE_ORGA = "tout";
   aller(`#/benevoles/manifestation/${r.donnees.eid}`);
@@ -6177,11 +7182,10 @@ async function ajouterBenevole(f) {
     $("#gb-prenom").focus();
     return;
   }
-  const bureau = $("input[name=gb-role]:checked", f).value === "bureau";
-  const r = await operer("membre-ajouter", { prenom, role: bureau ? "bureau" : "benevole", fonction: bureau ? $("#gb-fonction").value.trim() || "Membre du bureau" : void 0 });
+  const r = await operer("membre-ajouter", { prenom, role: "benevole" });
   if (!r.ok) return;
   rendre({ garderScroll: true });
-  toast(`${prenom} a \xE9t\xE9 ajout\xE9${bureau ? " au bureau" : " aux b\xE9n\xE9voles"}.`);
+  toast(`${prenom} a \xE9t\xE9 ajout\xE9 aux b\xE9n\xE9voles.`);
   const champ = $("#gb-prenom");
   if (champ) champ.focus({ preventScroll: true });
 }
@@ -6212,6 +7216,350 @@ async function traiterBoite(type, id, traite) {
   }
   BOITE = r.donnees;
   rendre({ garderScroll: true });
+}
+const erreurChamp = (champ, id, texte) => {
+  const e = $(id);
+  if (e && texte) e.textContent = texte;
+  return marquer(champ, e, !!texte);
+};
+function messageForm(f, id, texte) {
+  const e = $(id, f) || $(id);
+  if (e) {
+    e.textContent = texte;
+    e.hidden = !texte;
+  }
+}
+function ouvrirSessionBureau(donnees) {
+  SESSION = { role: "bureau", membre: donnees.membre, president: !!donnees.president };
+  ETAT_LE = 0;
+  EQUIPE = null;
+  const retour = RETOUR_CONNEXION;
+  RETOUR_CONNEXION = null;
+  aller(retour ? `#/${retour}` : "#/benevoles", true);
+}
+async function connecterBureau(f) {
+  const email = $("#bc-email");
+  const mdp = $("#bc-mdp");
+  const kos = [erreurChamp(email, "#bc-email-err", emailOk(email.value) ? "" : "Indiquez votre adresse e-mail."), erreurChamp(mdp, "#bc-mdp-err", mdp.value ? "" : "Indiquez votre mot de passe.")];
+  if (kos.includes(true)) {
+    $$('[aria-invalid="true"]', f)[0].focus();
+    return;
+  }
+  const bouton = $("button[type=submit]", f);
+  bouton.disabled = true;
+  const r = await appelApi("POST", "/api/bureau/connexion", { email: email.value.trim(), motDePasse: mdp.value, souvenir: $("#bc-souvenir").checked });
+  bouton.disabled = false;
+  if (!r.ok) {
+    messageForm(f, "#bc-err", r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === "configuration" ? `L\u2019espace n\u2019est pas encore ouvert. Pour tout renseignement : ${CONTACT.tel}.` : r.statut === 429 ? "Trop d\u2019essais : patientez quelques minutes, puis r\xE9essayez." : r.erreur === "attente" ? "Votre demande n\u2019a pas encore \xE9t\xE9 accept\xE9e par la pr\xE9sidence." : "Adresse e-mail ou mot de passe incorrect.");
+    mdp.value = "";
+    mdp.focus();
+    return;
+  }
+  ouvrirSessionBureau(r.donnees);
+}
+async function inscrireBureauForm(f) {
+  const prenom = $("#bi-prenom");
+  const fonction = $("#bi-fonction");
+  const email = $("#bi-email");
+  const mdp = $("#bi-mdp");
+  const mdp2 = $("#bi-mdp2");
+  const code = $("#bi-code");
+  const kos = [
+    erreurChamp(prenom, "#bi-prenom-err", prenom.value.trim() ? "" : "Indiquez votre pr\xE9nom."),
+    erreurChamp(fonction, "#bi-fonction-err", fonction.value.trim() ? "" : "Indiquez votre fonction."),
+    erreurChamp(email, "#bi-email-err", emailOk(email.value) ? "" : "Indiquez une adresse e-mail valide."),
+    erreurChamp(mdp, "#bi-mdp-err", mdp.value.length >= 10 ? "" : "Au moins 10 caract\xE8res."),
+    erreurChamp(mdp2, "#bi-mdp2-err", mdp2.value === mdp.value ? "" : "Les deux mots de passe ne sont pas identiques."),
+    erreurChamp(code, "#bi-code-err", code.value.trim() ? "" : "Indiquez le code d\u2019inscription.")
+  ];
+  if (kos.includes(true)) {
+    $$('[aria-invalid="true"]', f)[0].focus();
+    return;
+  }
+  const bouton = $("button[type=submit]", f);
+  bouton.disabled = true;
+  const r = await appelApi("POST", "/api/bureau/inscription", { prenom: prenom.value.trim(), fonction: fonction.value.trim(), email: email.value.trim(), motDePasse: mdp.value, code: code.value.trim(), site: piege(f) });
+  bouton.disabled = false;
+  if (!r.ok) {
+    if (r.erreur === "doublon") {
+      if (r.donnees && r.donnees.champ === "email") erreurChamp(email, "#bi-email-err", "Cette adresse a d\xE9j\xE0 un compte ou une demande en cours.");
+      else erreurChamp(prenom, "#bi-prenom-err", "Ce pr\xE9nom existe d\xE9j\xE0 : ajoutez l\u2019initiale du nom (par exemple Michel B.).");
+      $$('[aria-invalid="true"]', f)[0].focus();
+      return;
+    }
+    if (r.erreur === "code") {
+      erreurChamp(code, "#bi-code-err", "Ce code ne fonctionne pas. Demandez-le au bureau.");
+      code.focus();
+      return;
+    }
+    messageForm(f, "#bi-err", r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === "configuration" ? `L\u2019espace n\u2019est pas encore ouvert. Pour tout renseignement : ${CONTACT.tel}.` : r.statut === 429 ? "Trop d\u2019essais : patientez quelques minutes, puis r\xE9essayez." : r.erreur === "plein" ? "Trop de demandes en attente : pr\xE9venez la pr\xE9sidence." : "La demande n\u2019a pas abouti : v\xE9rifiez les champs et r\xE9essayez.");
+    return;
+  }
+  if (r.donnees.president) {
+    ouvrirSessionBureau(r.donnees);
+    toast("Bienvenue ! Vous \xEAtes la pr\xE9sidence : acceptez ensuite les demandes du bureau depuis \xAB \xC9quipe \xBB.");
+    return;
+  }
+  $(".message-ok", f).hidden = false;
+  $$(".champ, .piege, .aide, button[type=submit], .erreur-envoi", f).forEach((x) => {
+    x.hidden = true;
+  });
+}
+async function secoursForm(f) {
+  const code = $("#bs-code");
+  const email = $("#bs-email");
+  const mdp = $("#bs-mdp");
+  const pres = $("#bs-pres").checked;
+  const kos = [
+    erreurChamp(code, "#bs-code-err", code.value.trim() ? "" : "Indiquez le code de secours."),
+    erreurChamp(email, "#bs-email-err", emailOk(email.value) ? "" : "Indiquez l\u2019adresse e-mail du compte."),
+    erreurChamp(mdp, "#bs-mdp-err", mdp.value && mdp.value.length < 10 ? "Au moins 10 caract\xE8res." : !mdp.value && !pres ? "Indiquez un nouveau mot de passe, ou nommez ce compte pr\xE9sident(e)." : "")
+  ];
+  if (kos.includes(true)) {
+    $$('[aria-invalid="true"]', f)[0].focus();
+    return;
+  }
+  const r = await appelApi("POST", "/api/bureau/secours", { code: code.value.trim(), email: email.value.trim(), motDePasse: mdp.value || void 0, president: pres });
+  if (!r.ok) {
+    if (r.erreur === "code") {
+      erreurChamp(code, "#bs-code-err", "Ce code ne fonctionne pas.");
+      code.focus();
+      return;
+    }
+    messageForm(f, "#bs-err", r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === "introuvable" ? "Aucun compte avec cette adresse e-mail." : r.erreur === "configuration" ? "L\u2019acc\xE8s de secours n\u2019est pas activ\xE9 : il faut renseigner CODE_SECOURS dans l\u2019h\xE9bergement." : r.statut === 429 ? "Trop d\u2019essais : patientez quelques minutes." : "L\u2019op\xE9ration n\u2019a pas abouti.");
+    return;
+  }
+  $(".message-ok", f).hidden = false;
+  $$(".champ, .case, button[type=submit], .erreur-envoi", f).forEach((x) => {
+    x.hidden = true;
+  });
+}
+async function changerMdpForm(f) {
+  const a = $("#mp-actuel");
+  const n = $("#mp-nouveau");
+  const kos = [erreurChamp(a, "#mp-actuel-err", a.value ? "" : "Indiquez votre mot de passe actuel."), erreurChamp(n, "#mp-nouveau-err", n.value.length >= 10 ? "" : "Au moins 10 caract\xE8res.")];
+  if (kos.includes(true)) {
+    $$('[aria-invalid="true"]', f)[0].focus();
+    return;
+  }
+  const r = await appelApi("POST", "/api/bureau/mot-de-passe", { actuel: a.value, nouveau: n.value });
+  if (r.statut === 401) {
+    sessionExpiree();
+    return;
+  }
+  if (!r.ok) {
+    if (r.erreur === "mdp") {
+      erreurChamp(a, "#mp-actuel-err", "Ce n\u2019est pas votre mot de passe actuel.");
+      a.focus();
+    } else messageForm(f, "#mp-err", MESSAGES_ERREUR[r.statut === 0 ? "reseau" : r.erreur] || "Le changement n\u2019a pas abouti.");
+    return;
+  }
+  a.value = "";
+  n.value = "";
+  toast("Mot de passe chang\xE9. Vos autres appareils devront se reconnecter.");
+}
+const comptePar = (id) => EQUIPE ? [...EQUIPE.actifs, ...EQUIPE.demandes].find((c) => c.id === id) : null;
+async function accepterCompte(id) {
+  const c = comptePar(id);
+  const r = await operer("compte-accepter", { id });
+  if (!r.ok) return;
+  rendre({ garderScroll: true });
+  toast(`${c ? c.prenom : "La personne"} fait maintenant partie du bureau.`);
+}
+async function refuserCompte(id) {
+  const c = comptePar(id);
+  const r = await operer("compte-refuser", { id });
+  if (!r.ok) return;
+  rendre({ garderScroll: true });
+  toast(`La demande de ${c ? c.prenom : "cette personne"} est refus\xE9e.`);
+}
+function ouvrirFonction(id, fonction) {
+  const c = comptePar(id);
+  feuille(`Fonction de ${c ? c.prenom : ""}`, `<form class="formulaire" id="form-fonction" data-form="fonction" data-id="${id}" novalidate>
+    ${champTexte("fo-fonction", "Fonction", fonction, { max: 30, liste: "fonctions-bureau", erreur: "Indiquez une fonction." })}
+    <datalist id="fonctions-bureau">${FONCTIONS_BUREAU.map((f) => `<option value="${f}">`).join("")}</datalist></form>`, { valider: "Enregistrer", formulaire: "form-fonction" });
+}
+async function enregistrerFonction(f) {
+  const i2 = $("#fo-fonction");
+  if (erreurChamp(i2, "#fo-fonction-err", i2.value.trim() ? "" : "Indiquez une fonction.")) {
+    i2.focus();
+    return;
+  }
+  const r = await operer("compte-fonction", { id: f.dataset.id, fonction: i2.value.trim() });
+  if (!r.ok) return;
+  fermerFeuille();
+  rendre({ garderScroll: true });
+  toast("Fonction enregistr\xE9e.");
+}
+function ouvrirMdpMembre(id) {
+  const c = comptePar(id);
+  feuille(`Nouveau mot de passe pour ${c ? c.prenom : ""}`, `<form class="formulaire" id="form-mdp-membre" data-form="mdp-membre" data-id="${id}" novalidate>
+    <p class="meta">Choisissez un mot de passe provisoire et communiquez-le \xE0 la personne, qui pourra le changer depuis \xAB \xC9quipe \u2192 Mon compte \xBB. Ses appareils actuels seront d\xE9connect\xE9s.</p>
+    ${champMdp("mm-mdp", "Mot de passe provisoire", "Au moins 10 caract\xE8res.", "new-password")}</form>`, { valider: "Enregistrer", formulaire: "form-mdp-membre" });
+}
+async function enregistrerMdpMembre(f) {
+  const i2 = $("#mm-mdp");
+  if (erreurChamp(i2, "#mm-mdp-err", i2.value.length >= 10 ? "" : "Au moins 10 caract\xE8res.")) {
+    i2.focus();
+    return;
+  }
+  const r = await operer("compte-mdp", { id: f.dataset.id, motDePasse: i2.value });
+  if (!r.ok) return;
+  fermerFeuille();
+  toast("Nouveau mot de passe enregistr\xE9 : transmettez-le \xE0 la personne.");
+}
+function ouvrirRetrait(id) {
+  const c = comptePar(id);
+  feuille(`Retirer ${c ? c.prenom : ""} du bureau`, `<form class="formulaire" id="form-retrait" data-form="retrait" data-id="${id}" novalidate>
+    <div class="choix">
+      <label><input type="radio" name="rt-devient" value="benevole" checked> Reste b\xE9n\xE9vole (garde son historique)</label>
+      <label><input type="radio" name="rt-devient" value="aucun"> Quitte l\u2019espace</label>
+    </div>
+    <p class="meta">Son acc\xE8s au bureau s\u2019arr\xEAte aussit\xF4t, son e-mail et son mot de passe sont effac\xE9s. Ses actions pass\xE9es restent dans le journal.</p></form>`, { valider: "Retirer", formulaire: "form-retrait" });
+}
+async function enregistrerRetrait(f) {
+  const c = comptePar(f.dataset.id);
+  const r = await operer("compte-retirer", { id: f.dataset.id, devient: $("input[name=rt-devient]:checked", f).value });
+  if (!r.ok) return;
+  fermerFeuille();
+  rendre({ garderScroll: true });
+  toast(`${c ? c.prenom : "La personne"} ne fait plus partie du bureau.`);
+}
+async function passerPresidence(f) {
+  const qui = $("#ps-qui");
+  const mdp = $("#ps-mdp");
+  const kos = [erreurChamp(qui, "#ps-qui-err", qui.value ? "" : "Choisissez la personne qui reprend la pr\xE9sidence."), erreurChamp(mdp, "#ps-mdp-err", mdp.value ? "" : "Indiquez votre mot de passe pour confirmer.")];
+  if (kos.includes(true)) {
+    $$('[aria-invalid="true"]', f)[0].focus();
+    return;
+  }
+  const c = comptePar(qui.value);
+  const apres = $("input[name=ps-apres]:checked", f).value;
+  const bouton = $("button[type=submit]", f);
+  bouton.disabled = true;
+  const r = await operer("presidence-passer", { successeur: qui.value, apres, fonctionAncien: $("#ps-fonction").value.trim() || void 0, motDePasse: mdp.value });
+  bouton.disabled = false;
+  if (!r.ok) {
+    if (r.erreur === "mdp") {
+      erreurChamp(mdp, "#ps-mdp-err", "Ce n\u2019est pas votre mot de passe.");
+      mdp.value = "";
+      mdp.focus();
+    }
+    return;
+  }
+  const nom = c ? c.prenom : "La personne";
+  if (r.donnees.quitte) {
+    SESSION = null;
+    ETAT_LE = 0;
+    EQUIPE = null;
+    aller("#/benevoles", true);
+    toast(`${nom} est la nouvelle pr\xE9sidence. Votre acc\xE8s au bureau est termin\xE9 : merci pour tout !`);
+  } else {
+    SESSION.president = false;
+    rendre({ garderScroll: true });
+    toast(`${nom} est la nouvelle pr\xE9sidence.`);
+  }
+}
+function lireFormEvenement(f) {
+  const v = (id) => $(`#ev-${id}`, f).value.trim();
+  const gratuit = $("#ev-gratuit", f).checked;
+  const lignes = (id) => v(id).split("\n").map((x) => x.trim()).filter(Boolean);
+  return {
+    titre: v("titre"),
+    categorie: v("categorie"),
+    type: v("type"),
+    lieu: v("lieu"),
+    date: v("date"),
+    debut: v("debut"),
+    fin: v("fin"),
+    resume: v("resume"),
+    illu: v("illu"),
+    gratuit,
+    prix: gratuit ? void 0 : v("prix"),
+    prixDetail: v("prixDetail"),
+    tarifs: lignes("tarifs"),
+    helloasso: v("helloasso") || null,
+    statut: $("input[name=ev-statut]:checked", f).value,
+    ouverture: v("ouverture") || null,
+    pourQui: v("pourQui"),
+    acces: v("acces"),
+    benevoles: v("benevoles"),
+    deroule: lignes("deroule").map((l) => {
+      const k = l.indexOf("|");
+      return k < 0 ? [l, ""] : [l.slice(0, k).trim(), l.slice(k + 1).trim()];
+    })
+  };
+}
+async function enregistrerEvenement(f) {
+  const donnees = lireFormEvenement(f);
+  const id = f.dataset.id;
+  const requis = ["titre", "categorie", "type", "lieu", "date", "debut", "fin", "resume", "pourQui", "acces"];
+  const kos = requis.map((k) => marquer($(`#ev-${k}`, f), $(`#ev-${k}-err`, f), !donnees[k]));
+  if (!donnees.gratuit) kos.push(marquer($("#ev-prix", f), $("#ev-prix-err", f), !donnees.prix));
+  kos.push(marquer($("#ev-fin", f), $("#ev-fin-err", f), !!donnees.debut && !!donnees.fin && donnees.fin <= donnees.debut));
+  kos.push(marquer($("#ev-ouverture", f), $("#ev-ouverture-err", f), donnees.statut === "bientot" && (!donnees.ouverture || donnees.ouverture > donnees.date)));
+  kos.push(marquer($("#ev-helloasso", f), $("#ev-helloasso-err", f), !!donnees.helloasso && !/^https:\/\/(www\.)?helloasso\.com\//.test(donnees.helloasso)));
+  kos.push(marquer($("#ev-deroule", f), $("#ev-deroule-err", f), donnees.deroule.some(([h, t]) => !h || !t)));
+  if (kos.includes(true)) {
+    const k = $$('[aria-invalid="true"]', f)[0];
+    if (k) k.focus();
+    return;
+  }
+  const bouton = $("button[type=submit]", f);
+  bouton.disabled = true;
+  const r = await appelApi("POST", `/api/espace/evenement/${id ? "modifier" : "creer"}`, { id: id || void 0, donnees });
+  bouton.disabled = false;
+  if (r.statut === 401) {
+    sessionExpiree();
+    return;
+  }
+  if (!r.ok) {
+    if (r.erreur === "invalide" && r.donnees && r.donnees.champ && $(`#ev-${r.donnees.champ}`, f)) {
+      marquer($(`#ev-${r.donnees.champ}`, f), $(`#ev-${r.donnees.champ}-err`, f), true);
+      $(`#ev-${r.donnees.champ}`, f).focus();
+      return;
+    }
+    messageForm(f, "#ev-err", r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === "plein" ? "Il y a d\xE9j\xE0 trop de f\xEAtes : supprimez les plus anciennes." : "L\u2019enregistrement n\u2019a pas abouti : v\xE9rifiez les champs.");
+    return;
+  }
+  appliquerEvenements(r.donnees.evenements);
+  aller("#/benevoles/evenements");
+  toast(id ? `\xAB ${donnees.titre} \xBB est enregistr\xE9e : le site est \xE0 jour.` : `\xAB ${donnees.titre} \xBB est cr\xE9\xE9e : elle est sur le site.`);
+}
+function confirmerSuppressionEvenement(id) {
+  const e = evt(id);
+  if (!e) return;
+  const planning = !!ORGA[id];
+  feuille("Supprimer cette f\xEAte ?", `<form class="formulaire" id="form-sup-evt" data-form="evenement-sup" data-id="${id}" novalidate>
+    <p><b>${e.titre}</b>, ${dateLongue(e.date)}</p>
+    <p class="meta">Elle dispara\xEEt du site (agenda, r\xE9servations). Le lien HelloAsso, lui, n\u2019est pas touch\xE9 : pensez \xE0 fermer la billetterie si besoin.</p>
+    ${planning ? `<label class="case"><input type="checkbox" id="se-planning"> <span>Supprimer aussi son planning de b\xE9n\xE9voles (\xE9tapes et inscriptions)</span></label><p class="erreur" id="se-planning-err" hidden>Cochez la case pour confirmer, ou gardez la f\xEAte.</p>` : ""}</form>`, { valider: "Supprimer", formulaire: "form-sup-evt" });
+}
+async function supprimerEvenement(f) {
+  const id = f.dataset.id;
+  const e = evt(id);
+  const planning = !!ORGA[id];
+  if (planning && !$("#se-planning").checked) {
+    $("#se-planning-err").hidden = false;
+    return;
+  }
+  const r = await appelApi("POST", "/api/espace/evenement/supprimer", { id, avecPlanning: planning });
+  if (r.statut === 401) {
+    sessionExpiree();
+    return;
+  }
+  if (!r.ok) {
+    toast(MESSAGES_ERREUR[r.statut === 0 ? "reseau" : r.erreur] || "La suppression n\u2019a pas abouti.");
+    return;
+  }
+  fermerFeuille();
+  appliquerEvenements(r.donnees.evenements);
+  await chargerEtat();
+  aller("#/benevoles/evenements");
+  toast(`\xAB ${e ? e.titre : "La f\xEAte"} \xBB est supprim\xE9e du site.`);
+}
+async function changerMoisJournal(mois) {
+  if (await chargerJournal(mois)) rendre();
 }
 function animationsPermises() {
   return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -6291,9 +7639,16 @@ function majMeta(chemin, m) {
 }
 function besoinPreparation(chemin) {
   if (!API_ACTIVE) return false;
-  if (!SESSION_LUE) return true;
+  if (!SESSION_LUE || !EVENEMENTS_LUS) return true;
   if (SESSION && SESSION.membre && !ETAT_LE) return true;
+  if (chemin === "benevoles/journal" && !!SESSION && SESSION.role === "bureau" && SESSION.president && !JOURNAL) return true;
+  if (/^benevoles(\/bureau)?$/.test(chemin) && !!SESSION && SESSION.role === "bureau" && SESSION.president && SESSION.membre && !ACTIVITE) return true;
   return chemin === "benevoles/gestion" && !!SESSION && SESSION.role === "bureau" && !BOITE;
+}
+function besoinEvenements(chemin) {
+  if (!API_ACTIVE || EVENEMENTS_LUS) return false;
+  const m = chemin.match(/^(?:evenement|reserver|merci)\/([\w-]+)$/);
+  return !!m && !evt(m[1]) && !SOUTIENS[m[1]];
 }
 function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}) {
   const { params } = lireRoute();
@@ -6301,6 +7656,11 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
   if (chemin === "reinitialiser" && !API_ACTIVE) {
     reinitialiser();
     return;
+  }
+  if (AGENDA_RESERVE && chemin === "agenda") {
+    chemin = "benevoles/agenda";
+    ROUTE = "#/benevoles/agenda";
+    remplacerAdresse(ROUTE);
   }
   let r = trouverRoute(chemin);
   if (ESPACE && (!r || r[1] !== "benevoles")) {
@@ -6310,7 +7670,19 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
     r = trouverRoute(chemin);
   }
   if (API_ACTIVE && chemin !== "benevoles/gestion") BOITE = null;
+  if (API_ACTIVE && chemin !== "benevoles/journal") JOURNAL = null;
+  if (API_ACTIVE && !/^benevoles(\/bureau)?$/.test(chemin)) ACTIVITE = null;
   const mien = ++COMPTEUR_RENDU;
+  if (besoinEvenements(chemin)) {
+    $("#contenu").innerHTML = finaliser(pageChargement());
+    return chargerEvenements().then(() => {
+      if (mien === COMPTEUR_RENDU) rendre({ premier, garderScroll, y: yCible });
+    });
+  }
+  if (API_ACTIVE && !EVENEMENTS_LUS && !(r && r[1] === "benevoles")) chargerEvenements().then((change) => {
+    if (change && mien === COMPTEUR_RENDU) rendre({ garderScroll: true });
+  });
+  if (API_ACTIVE && r && r[1] === "benevoles" && SESSION_LUE && !(SESSION && SESSION.membre) && chemin !== "benevoles/qui" && !chemin.startsWith("benevoles/bureau")) RETOUR_CONNEXION = chemin === "benevoles" ? null : chemin;
   if (r && r[1] === "benevoles" && besoinPreparation(chemin)) {
     $("#contenu").innerHTML = finaliser(pageChargement());
     document.body.classList.remove("avec-barre", "avec-onglets");
@@ -6544,9 +7916,15 @@ async function envoyer(f, url, corps) {
     msg.setAttribute("role", "alert");
     (bouton || f).insertAdjacentElement("beforebegin", msg);
   }
-  msg.textContent = r.statut === 0 ? "Pas de connexion : v\xE9rifiez votre r\xE9seau et r\xE9essayez." : `L\u2019envoi n\u2019a pas abouti. R\xE9essayez dans un instant ou appelez le ${CONTACT.tel}.`;
+  msg.textContent = messageEnvoi(r);
   msg.hidden = false;
   return false;
+}
+function messageEnvoi(r) {
+  if (r.statut === 0) return "Pas de connexion : v\xE9rifiez votre r\xE9seau et r\xE9essayez.";
+  if (r.erreur === "configuration") return `Ce formulaire n\u2019est pas encore ouvert. Appelez le ${CONTACT.tel} ou \xE9crivez \xE0 ${CONTACT.email}.`;
+  if (r.statut === 429) return "Trop d\u2019envois d\u2019un coup : patientez quelques minutes, puis r\xE9essayez.";
+  return `L\u2019envoi n\u2019a pas abouti. R\xE9essayez dans un instant ou appelez le ${CONTACT.tel}.`;
 }
 const piege = (f) => ($("input[name=site]", f) || { value: "" }).value;
 async function soumettre(f) {
@@ -6610,6 +7988,46 @@ async function soumettre(f) {
     connecter(f);
     return;
   }
+  if (type === "bureau-connexion") {
+    connecterBureau(f);
+    return;
+  }
+  if (type === "bureau-inscription") {
+    inscrireBureauForm(f);
+    return;
+  }
+  if (type === "bureau-secours") {
+    secoursForm(f);
+    return;
+  }
+  if (type === "mdp") {
+    changerMdpForm(f);
+    return;
+  }
+  if (type === "passation") {
+    passerPresidence(f);
+    return;
+  }
+  if (type === "fonction") {
+    enregistrerFonction(f);
+    return;
+  }
+  if (type === "mdp-membre") {
+    enregistrerMdpMembre(f);
+    return;
+  }
+  if (type === "retrait") {
+    enregistrerRetrait(f);
+    return;
+  }
+  if (type === "evenement") {
+    enregistrerEvenement(f);
+    return;
+  }
+  if (type === "evenement-sup") {
+    supprimerEvenement(f);
+    return;
+  }
   if (type === "nouvelle") creerManifestation(f, false);
   if (type === "etape") enregistrerEtape(f);
   if (type === "benevole") ajouterBenevole(f);
@@ -6651,7 +8069,7 @@ async function envoyerPhotos(f, fichiers) {
     const r = await appelApi("POST", "/api/photos", fd);
     if (!r.ok) {
       ok = false;
-      etat.textContent = r.statut === 0 ? "Pas de connexion : v\xE9rifiez votre r\xE9seau et r\xE9essayez." : `L\u2019envoi n\u2019a pas abouti. R\xE9essayez dans un instant ou appelez le ${CONTACT.tel}.`;
+      etat.textContent = messageEnvoi(r);
       break;
     }
   }
@@ -6737,10 +8155,13 @@ document.addEventListener("click", (ev) => {
       fermerFeuille();
       break;
     case "imprimer-agenda":
-      if (lireRoute().chemin !== "agenda") {
-        aller("#/agenda");
-        setTimeout(() => window.print(), 350);
-      } else window.print();
+      {
+        const cible = AGENDA_RESERVE ? "benevoles/agenda" : "agenda";
+        if (lireRoute().chemin !== cible) {
+          aller(`#/${cible}`);
+          setTimeout(() => window.print(), 350);
+        } else window.print();
+      }
       break;
     case "imprimer":
       window.print();
@@ -6802,7 +8223,7 @@ document.addEventListener("click", (ev) => {
     }
     case "ajouter-ligne": {
       const ed = $("#editeur");
-      ed.insertAdjacentHTML("beforeend", typo(ligneEtape(ed.children.length + 100, "", "", null, "tous", 2)));
+      ed.insertAdjacentHTML("beforeend", typo(ligneEtape(ed.children.length + 100, "", "", "tous", 2, $("#nm-date").value)));
       $("input", ed.lastElementChild).focus();
       break;
     }
@@ -6863,6 +8284,27 @@ document.addEventListener("click", (ev) => {
     case "retirer-benevole":
       retirerBenevole(id);
       break;
+    case "compte-accepter":
+      accepterCompte(id);
+      break;
+    case "compte-refuser":
+      refuserCompte(id);
+      break;
+    case "compte-fonction":
+      ouvrirFonction(id, el.dataset.fonction);
+      break;
+    case "compte-mdp":
+      ouvrirMdpMembre(id);
+      break;
+    case "compte-retirer":
+      ouvrirRetrait(id);
+      break;
+    case "evenement-supprimer":
+      confirmerSuppressionEvenement(id);
+      break;
+    case "journal-mois":
+      changerMoisJournal(el.dataset.mois);
+      break;
     case "traiter":
       traiterBoite(el.dataset.type, id, el.dataset.traite === "oui");
       break;
@@ -6906,15 +8348,23 @@ document.addEventListener("change", (ev) => {
     const date = $("#nm-date").value;
     $("#editeur").innerHTML = typo(lignesEtapes(modele, date));
     if (t.name === "modele" && $("#nm-nom")) $("#nm-nom").value = MODELES[modele].nom === "Partir de z\xE9ro" ? "" : MODELES[modele].nom;
+  } else if (t.closest && t.closest(".le-date")) {
+    majRepereJours();
+    trierEtapes();
   }
   if (t.name === "fe-acces" && EDITION) {
     EDITION.acces = t.value;
     $(".fe-inscription").hidden = t.value === "info";
     majInscrits();
   }
-  if (t.name === "gb-role") {
-    const b = $(".gb-fonction");
-    if (b) b.hidden = t.value !== "bureau";
+  if (t.id === "ev-gratuit") {
+    $("#ev-prix-champ").hidden = t.checked;
+  }
+  if (t.name === "ev-statut") {
+    $("#ev-ouverture-champ").hidden = t.value !== "bientot";
+  }
+  if (t.name === "ps-apres") {
+    $("#ps-fonction-champ").hidden = t.value !== "bureau";
   }
 });
 document.addEventListener("input", (ev) => {

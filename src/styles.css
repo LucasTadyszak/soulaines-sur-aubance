@@ -1102,3 +1102,54 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
 .pastille-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--rouge); color: #fff; font-size: .75rem; font-weight: 700; line-height: 1; }
 .btn--danger { color: var(--rouge); border-color: var(--rouge); }
 .journal .boite__titre { font-weight: 500; }
+
+/* ---------- Saisie d'une date : bouton + calendrier ---------- */
+.datepick { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 50px; padding: 12px 14px; border: 1px solid var(--bord-champ); border-radius: var(--r-s); background: var(--champ); color: var(--nuit); font-size: 1.0625rem; text-align: left; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
+.datepick:hover { border-color: var(--nuit); }
+.datepick:focus-visible, .datepick[aria-expanded="true"] { outline: none; border-color: var(--vert); box-shadow: 0 0 0 1px var(--vert), 0 0 0 5px rgba(23, 115, 79, .22); }
+.datepick--vide .datepick__txt { color: var(--gris); }
+.datepick .ico { flex: none; width: 20px; height: 20px; color: var(--vert); }
+input[type="hidden"][aria-invalid="true"] + .datepick { border-color: var(--rouge); box-shadow: 0 0 0 1px var(--rouge); }
+.ligne-etape .datepick { min-height: 46px; font-size: 1rem; padding: 8px 12px; }
+
+.calendrier { position: absolute; z-index: 60; width: min(328px, calc(100vw - 24px)); padding: 14px 14px 10px; border-radius: var(--r); background: var(--blanc); color: var(--nuit); border: 1px solid var(--trait-doux); box-shadow: var(--ombre-l); animation: cal-entree .16s var(--courbe); }
+@keyframes cal-entree { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.cal__tete { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+.cal__mois { flex: 1; padding-left: 6px; font-weight: 700; font-size: 1.0625rem; letter-spacing: -.01em; text-transform: capitalize; }
+.cal__nav { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--vert); }
+.cal__nav:hover { background: var(--menthe); }
+.cal__semaine, .cal__jours { display: grid; grid-template-columns: repeat(7, 1fr); }
+.cal__semaine { margin-bottom: 2px; }
+.cal__semaine span { text-align: center; font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--gris); }
+.cal__jour { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-height: 42px; border: 0; border-radius: 50%; background: transparent; color: var(--nuit); font-size: 1rem; font-variant-numeric: tabular-nums; }
+.cal__jour:hover { background: var(--menthe); }
+.cal__jour--hors { color: color-mix(in srgb, var(--gris) 60%, transparent); }
+.cal__jour--auj { color: var(--rouge); font-weight: 700; }
+.cal__jour--jourj::after { content: ""; position: absolute; bottom: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--rouge); }
+.cal__jour--choisi, .cal__jour--choisi:hover { background: var(--vert); color: #fff; font-weight: 700; }
+.cal__jour--choisi.cal__jour--jourj::after { background: #fff; }
+.cal__jour:focus-visible { outline: 3px solid var(--vert); outline-offset: 1px; }
+.cal__pied { display: flex; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--trait-doux); }
+.cal__lien { min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--vert); font-weight: 600; font-size: 1rem; }
+.cal__lien:hover { background: var(--menthe); }
+.cal__lien--gris { color: var(--gris); }
+.cal__legende { display: flex; align-items: center; gap: 8px; padding: 0 4px 4px; font-size: .8125rem; color: var(--gris); }
+.cal__point { width: 7px; height: 7px; border-radius: 50%; background: var(--rouge); }
+
+/* ---------- Lieu : suggestions d'adresses ---------- */
+.grille-champs { align-items: start; }
+.grille-champs .champ--large { grid-column: 1 / -1; }
+.combo { position: relative; }
+.combo__liste { position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 6px); max-height: 320px; overflow-y: auto; padding: 6px; margin: 0; list-style: none; border-radius: var(--r); background: var(--blanc); border: 1px solid var(--trait-doux); box-shadow: var(--ombre-l); }
+.combo__liste li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 10px; border-radius: var(--r-s); cursor: pointer; }
+.combo__liste li:hover, .combo__liste li[aria-selected="true"] { background: var(--menthe); }
+.combo__ico { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--doux); color: var(--vert); }
+.combo__ico .ico { width: 18px; height: 18px; }
+.combo__txt { display: grid; min-width: 0; }
+.combo__txt b { font-weight: 600; overflow-wrap: anywhere; }
+.combo__txt span { font-size: .875rem; color: var(--gris); }
+
+/* ---------- Étape qui change de place ---------- */
+.ligne-etape--deplacee { animation: etape-deplacee 1s var(--courbe); }
+@keyframes etape-deplacee { 0%, 35% { box-shadow: 0 0 0 2px var(--vert), var(--carte-ombre); } }
+@media (prefers-reduced-motion: reduce) { .calendrier, .ligne-etape--deplacee { animation: none; } }

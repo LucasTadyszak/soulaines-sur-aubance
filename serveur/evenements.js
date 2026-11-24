@@ -87,7 +87,11 @@ export function fabriquerFiche(d, existante = null) {
     const t = texte(l[1], 1, 120);
     if (!h && !t) continue;
     if (!h || !t) return ko('deroule');
-    deroule.push([h, t]);
+    // Jour et heure exacte (facultatifs) : gardés pour pouvoir rouvrir la ligne dans le formulaire
+    const jour = l[2] === undefined || l[2] === null ? null : l[2];
+    const hm = l[3] === undefined || l[3] === null ? null : l[3];
+    if ((jour !== null && !dateValide(jour)) || (hm !== null && (typeof hm !== 'string' || !HEURE.test(hm)))) return ko('deroule');
+    deroule.push(hm ? (jour ? [h, t, jour, hm] : [h, t, null, hm]) : [h, t]);
   }
   let benevoles = 'Un coup de main est le bienvenu.';
   if (d.benevoles !== undefined && d.benevoles !== null && d.benevoles !== '') { benevoles = texte(d.benevoles, 1, 160); if (!benevoles) return ko('benevoles'); }

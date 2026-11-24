@@ -273,7 +273,8 @@ function recalculerFiche(f) {
     const el = $(`#ev-${k}`, f);
     const v = sortie[k];
     if (!el || v === undefined || el.dataset.touche === '1') continue;
-    const t = Array.isArray(v) ? (k === 'deroule' ? v.map(([h, x]) => `${h} | ${x}`) : v).join('\n') : String(v);
+    if (k === 'deroule') { remplirDeroule(f, v.map(([h, x]) => ({ hm: hhmmDe(h), t: x }))); continue; }
+    const t = Array.isArray(v) ? v.join('\n') : String(v);
     el.value = el.maxLength > 0 ? t.slice(0, el.maxLength) : t;
   }
 }
@@ -353,7 +354,7 @@ function pageAssistantFete() {
       <section class="assistant__etape" data-etape="5" aria-labelledby="as-t5" hidden>
         <h2 class="h-moyen" id="as-t5" tabindex="-1">${ETAPES_FETE[4]}</h2>
         <p class="aide">Nous avons préparé une proposition à partir de vos réponses : changez ce que vous voulez.</p>
-        ${grandChamp('deroule', 'Déroulé', 'Une ligne par moment : « 14 h | Début des parties ».', { lignes: 5, erreur: 'Chaque ligne : une heure, une barre « | », puis le texte.', facultatif: true })}
+        ${champDeroule([])}
         <div class="grille-champs">
           ${champ('pourQui', 'Pour qui', '', { max: 100 })}
           ${champ('acces', 'Accès', '', { max: 120 })}
@@ -390,6 +391,7 @@ function assistantAller(f, n, { focus = true } = {}) {
   $('#as-annuler', f).hidden = n !== 1;
   $('#as-suite', f).innerHTML = n === total ? `${ICO.ok} Créer la fête` : 'Continuer';
   if (n === 2) assistantAlerteDate(f);
+  if (n === 5) majJoursDeroule(f);
   if (n === total) assistantRecap(f);
   if (focus) { f.scrollIntoView({ block: 'start' }); $(`#as-t${n}`, f).focus({ preventScroll: true }); }
 }
@@ -407,7 +409,7 @@ function assistantRecap(f) {
     ['Où', v('lieu')],
     ['Tarif', gratuit ? 'Gratuit' : `${v('prix')}${v('prixDetail') ? ` (${v('prixDetail')})` : ''}`],
     ['Réservation', `${v('helloasso') ? 'En ligne (HelloAsso)' : 'Par téléphone'}${bientot ? `, ouverte le ${dateLongue(v('ouverture'))}${v('ouvertureHeure') ? ` à ${heureTexte(minutesDe(v('ouvertureHeure')))}` : ''}` : ''}`],
-    ['Programme', v('deroule') ? `${v('deroule').split('\n').filter(Boolean).length} moments au déroulé` : 'Pas de déroulé'],
+    ['Programme', lireDeroule(f).length ? `${lireDeroule(f).length} moments au déroulé` : 'Pas de déroulé'],
   ];
   $('#as-recap', f).innerHTML = lignes.map(([k, t]) => `<div><dt>${k}</dt><dd>${echapper(t)}</dd></div>`).join('');
   $('#ev-illu', f).value = $('#as-illu', f).value;
@@ -480,8 +482,10 @@ document.addEventListener('change', ev => {
   if (t.name === 'as-genre') { assistantChoisir(f, t.value); return; }
   if (t.id === 'as-illu') { $('#ev-illu', f).value = t.value; return; }
   if (t.id === 'ev-gratuit') t.dataset.perso = '1';
+  if (t.closest('#ev-deroule')) { $('#ev-deroule', f).dataset.touche = '1'; return; }
   if (t.id === 'ev-date') { assistantAlerteDate(f); assistantSuivreFin(f); }
   if (t.id === 'ev-dateFin') t.dataset.perso = '1';
+  if (t.id === 'ev-date' || t.id === 'ev-dateFin') majJoursDeroule(f);
   if (t.id === 'ev-debut' && $('#ev-fin', f).dataset.perso !== '1' && categorieFete(f)) $('#ev-fin', f).value = heureDe(minutesDe(t.value) + categorieFete(f).duree);
   recalculerFiche(f);
 });
@@ -490,6 +494,7 @@ document.addEventListener('input', ev => {
   if (!f) return;
   const t = ev.target;
   const cle = t.id && t.id.startsWith('ev-') ? t.id.slice(3) : '';
+  if (t.closest('#ev-deroule')) { $('#ev-deroule', f).dataset.touche = '1'; return; }   // déroulé modifié à la main
   if (CHAMPS_PROPOSES.includes(cle)) { t.dataset.touche = '1'; return; }   // modifié à la main : on n'y retouche plus
   if (CHAMPS_HABITUELS.includes(cle)) t.dataset.perso = '1';
   if (t.id === 'ev-debut' && $('#ev-fin', f).dataset.perso !== '1' && categorieFete(f)) $('#ev-fin', f).value = heureDe(minutesDe(t.value) + categorieFete(f).duree);

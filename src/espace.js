@@ -595,6 +595,68 @@ async function passerPresidence(f) {
   }
 }
 
+/* ----- Déroulé : lignes « jour, heure, description » ----- */
+// Les jours de la fête, du début à la fin (14 au plus)
+function joursDeFete(f) {
+  const deb = $('#ev-date', f).value;
+  const fin = $('#ev-dateFin', f) ? $('#ev-dateFin', f).value : '';
+  if (!deb) return [];
+  const jours = [deb];
+  if (fin > deb) for (let x = d(deb), n = 0; n < 14; n++) { x.setDate(x.getDate() + 1); const iso = isoDe(x); if (iso > fin) break; jours.push(iso); }
+  return jours;
+}
+// Le choix du jour n'apparaît que pour une fête de plusieurs jours
+function majJoursDeroule(f) {
+  const jours = joursDeFete(f);
+  const plusieurs = jours.length > 1;
+  $$('#ev-deroule .ligne-deroule', f).forEach(l => {
+    const sel = $('.ld-jour-sel', l);
+    const garde = sel.value || sel.dataset.jour || '';
+    sel.innerHTML = jours.map(j => `<option value="${j}">${cap(JOURS[d(j).getDay()])} ${jourTxt(d(j))} ${MOIS[d(j).getMonth()]}</option>`).join('');
+    sel.value = jours.includes(garde) ? garde : (jours[0] || '');
+    sel.dataset.jour = '';
+    $('.ld-jour', l).hidden = !plusieurs;
+  });
+}
+function lireDeroule(f) {
+  const plusieurs = joursDeFete(f).length > 1;
+  const lignes = $$('#ev-deroule .ligne-deroule', f).map(l => ({ hm: $('.ld-heure-champ', l).value, t: $('.ld-texte-champ', l).value.trim(), jour: plusieurs ? $('.ld-jour-sel', l).value : '' }))
+    .filter(x => x.hm || x.t);
+  if (plusieurs) lignes.sort((a, b) => (a.jour + a.hm).localeCompare(b.jour + b.hm));
+  return lignes.map(x => {
+    const h = x.hm ? `${plusieurs && x.jour ? `${JOURS[d(x.jour).getDay()].slice(0, 3)}. ` : ''}${heureDeHhmm(x.hm)}` : '';
+    return x.hm ? [h, x.t, x.jour || null, x.hm] : [h, x.t];
+  });
+}
+function remplirDeroule(f, lignes) {
+  $('#ev-deroule .deroule-editeur', f).innerHTML = (lignes.length ? lignes : [{}]).map(ligneDeroule).join('');
+  majJoursDeroule(f);
+  majAjoutDeroule(f);
+}
+function majAjoutDeroule(f) {
+  $('[data-action="deroule-ajouter"]', f).hidden = $$('#ev-deroule .ligne-deroule', f).length >= 20;
+}
+function ajouterLigneDeroule(f) {
+  const liste = $('#ev-deroule .deroule-editeur', f);
+  const derniere = $$('.ligne-deroule', liste).pop();
+  liste.insertAdjacentHTML('beforeend', ligneDeroule({ jour: derniere ? $('.ld-jour-sel', derniere).value : '' }));
+  majJoursDeroule(f);
+  majAjoutDeroule(f);
+  $('#ev-deroule', f).dataset.touche = '1';
+  $$('.ld-heure-champ', liste).pop().focus();
+}
+function retirerLigneDeroule(bouton) {
+  const f = bouton.closest('form');
+  const liste = bouton.closest('.deroule-editeur');
+  bouton.closest('.ligne-deroule').remove();
+  if (!liste.children.length) liste.innerHTML = ligneDeroule();   // il reste toujours une ligne à remplir
+  majJoursDeroule(f);
+  majAjoutDeroule(f);
+  $('#ev-deroule', f).dataset.touche = '1';
+  const ligne = $('.ld-heure-champ', liste);
+  if (ligne) ligne.focus();
+}
+
 /* ----- Fêtes du site (bureau) ----- */
 function lireFormEvenement(f) {
   const v = id => $(`#ev-${id}`, f).value.trim();
@@ -605,7 +667,7 @@ function lireFormEvenement(f) {
     gratuit, prix: gratuit ? undefined : v('prix'), prixDetail: v('prixDetail'), tarifs: lignes('tarifs'), helloasso: v('helloasso') || null,
     statut: $('input[name=ev-statut]:checked', f).value, ouverture: v('ouverture') || null, ouvertureHeure: v('ouvertureHeure') || null,
     pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'), ...(f.dataset.couleur ? { couleur: f.dataset.couleur } : {}),
-    deroule: lignes('deroule').map(l => { const k = l.indexOf('|'); return k < 0 ? [l, ''] : [l.slice(0, k).trim(), l.slice(k + 1).trim()]; }),
+    deroule: lireDeroule(f),
   };
 }
 // Contrôle les champs de la fête (tous, ou seulement ceux de `ids`) : les marque en erreur et renvoie les identifiants fautifs

@@ -1221,6 +1221,22 @@ const champTexte = (id, libelle, valeur = '', { type = 'text', erreur = 'À remp
   <input id="${id}" type="${type}" value="${val(valeur)}" maxlength="${max}" autocomplete="${auto}"${liste ? ` list="${liste}"` : ''}${facultatif ? '' : ' required'} aria-describedby="${id}-err">
   <p class="erreur" id="${id}-err" hidden>${erreur}</p></div>`;
 
+// Déroulé : une ligne par moment (jour si la fête dure plusieurs jours, heure, description), à ajouter ou retirer
+const hhmmDe = h => { const m = /^(\d{1,2}) h(?: (\d{2}))?$/.exec(h || ''); return m ? `${m[1].padStart(2, '0')}:${m[2] || '00'}` : ''; };
+const heureDeHhmm = hm => { const [a, b] = hm.split(':'); return `${Number(a)} h${b === '00' ? '' : ` ${b}`}`; };
+const ligneDeroule = ({ hm = '', t = '', jour = '' } = {}) => `<li class="ligne-deroule">
+  <div class="champ ld-jour" hidden><label>Jour<select class="ld-jour-sel" data-jour="${val(jour)}"></select></label></div>
+  <div class="champ ld-heure"><label>Heure<input type="time" class="ld-heure-champ" value="${val(hm)}"></label></div>
+  <div class="champ ld-texte"><label>Description<input type="text" class="ld-texte-champ" value="${val(t)}" maxlength="120" placeholder="Début des parties"></label></div>
+  <button class="btn-icone ld-suppr" type="button" data-action="deroule-retirer">${ICO.corbeille}<span class="sr-only">Retirer ce moment</span></button>
+</li>`;
+const champDeroule = lignes => `<div class="champ champ--deroule"><span class="etiquette" id="ev-deroule-titre">Déroulé <span class="facultatif">(facultatif)</span></span>
+  <div id="ev-deroule" tabindex="-1" role="group" aria-labelledby="ev-deroule-titre" aria-describedby="ev-deroule-err">
+    <ol class="deroule-editeur">${(lignes.length ? lignes : [{}]).map(ligneDeroule).join('')}</ol>
+    <button class="btn btn--contour btn--petit" type="button" data-action="deroule-ajouter">${ICO.plus} Ajouter un moment</button></div>
+  <p class="erreur" id="ev-deroule-err" hidden>Chaque moment a besoin d’une heure et d’une description : remplissez-les ou retirez la ligne.</p></div>`;
+const lignesDeroule = e => e.deroule.map(([h, t, jour, hm]) => ({ hm: hm || hhmmDe(h), t, jour: jour || '' }));
+
 // Champ « Lieu » avec suggestions de lieux et d'adresses (voir saisies.js)
 const champLieu = (id, valeur = '', { max = 80, erreur = 'À remplir.' } = {}) => `<div class="champ champ--lieu"><label for="${id}">Lieu</label>
   <div class="combo"><input id="${id}" type="text" value="${val(valeur)}" maxlength="${max}" autocomplete="off" required role="combobox" aria-expanded="false" aria-controls="${id}-liste" aria-autocomplete="list" aria-describedby="${id}-aide ${id}-err">
@@ -1450,8 +1466,7 @@ function pageEvenementForm(id) {
           ${champ('pourQui', 'Pour qui', { max: 100 })}
           ${champ('acces', 'Accès', { max: 120 })}
         </div>
-        <div class="champ"><label for="ev-deroule">Déroulé <span class="facultatif">(une ligne par moment : « 14 h | Début des parties »)</span></label>
-          <textarea id="ev-deroule" rows="5" aria-describedby="ev-deroule-err">${val(e.deroule.map(([h, t]) => `${h} | ${t}`).join('\n'))}</textarea><p class="erreur" id="ev-deroule-err" hidden>Chaque ligne : une heure, une barre « | », puis le texte.</p></div>
+        ${champDeroule(lignesDeroule(e))}
         ${champTexte('ev-benevoles', 'Appel aux bénévoles', e.benevoles === 'Un coup de main est le bienvenu.' ? '' : e.benevoles, { max: 160, facultatif: true })}
       </fieldset>
       <p class="erreur erreur-envoi" id="ev-err" role="alert" hidden></p>

@@ -307,9 +307,10 @@ function pageAssistantFete() {
         </div>
         <fieldset class="groupe groupe--quand"><legend class="legende">Début</legend>
           <div class="grille-champs">
-            <div class="champ"><label for="ev-date">Jour</label><input id="ev-date" type="date" value="${dateParDefaut()}" required aria-describedby="as-date-alerte ev-date-err"><p class="aide as-alerte" id="as-date-alerte" hidden></p><p class="erreur" id="ev-date-err" hidden>Choisissez une date à venir.</p></div>
+            <div class="champ"><label for="ev-date">Jour</label><input id="ev-date" type="date" value="${dateParDefaut()}" required aria-describedby="as-date-alerte ev-date-err"><p class="erreur" id="ev-date-err" hidden>Choisissez une date à venir.</p></div>
             ${champ('debut', 'Heure', '14:00', { type: 'time', erreur: 'Indiquez l’heure de début.' })}
           </div>
+          <p class="aide as-alerte" id="as-date-alerte" hidden></p>
         </fieldset>
         <fieldset class="groupe groupe--quand"><legend class="legende">Fin</legend>
           <div class="grille-champs">

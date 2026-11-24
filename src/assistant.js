@@ -343,7 +343,11 @@ function pageAssistantFete() {
           <p class="erreur" id="ev-helloasso-err" hidden>Ce lien doit commencer par https://www.helloasso.com/</p></div>
         <fieldset class="groupe"><legend class="legende">Réservations</legend>
           <div class="choix choix--2"><label><input type="radio" name="ev-statut" value="ouvert" checked> Ouvertes dès maintenant</label><label><input type="radio" name="ev-statut" value="bientot"> Bientôt (s’ouvrent à une date)</label></div></fieldset>
-        <div id="ev-ouverture-champ" hidden>${champTexte('ev-ouverture', 'Date d’ouverture des réservations', '', { type: 'date', erreur: 'Choisissez une date d’ouverture, avant la fête.', facultatif: true })}</div>
+        <div id="ev-ouverture-champ" hidden><fieldset class="groupe groupe--quand"><legend class="legende">Ouverture des réservations</legend>
+          <div class="grille-champs">
+            ${champTexte('ev-ouverture', 'Jour', '', { type: 'date', erreur: 'Choisissez un jour d’ouverture, avant la fête.', facultatif: true })}
+            ${champTexte('ev-ouvertureHeure', 'Heure', '09:00', { type: 'time', erreur: 'Le jour de la fête, l’heure doit précéder le début.', facultatif: true })}
+          </div></fieldset></div>
       </section>
 
       <section class="assistant__etape" data-etape="5" aria-labelledby="as-t5" hidden>
@@ -402,7 +406,7 @@ function assistantRecap(f) {
       : `${dateLongue(v('date'))}, de ${heureTexte(minutesDe(v('debut')))} à ${heureTexte(minutesDe(v('fin')))}`],
     ['Où', v('lieu')],
     ['Tarif', gratuit ? 'Gratuit' : `${v('prix')}${v('prixDetail') ? ` (${v('prixDetail')})` : ''}`],
-    ['Réservation', `${v('helloasso') ? 'En ligne (HelloAsso)' : 'Par téléphone'}${bientot ? `, ouverte le ${dateLongue(v('ouverture'))}` : ''}`],
+    ['Réservation', `${v('helloasso') ? 'En ligne (HelloAsso)' : 'Par téléphone'}${bientot ? `, ouverte le ${dateLongue(v('ouverture'))}${v('ouvertureHeure') ? ` à ${heureTexte(minutesDe(v('ouvertureHeure')))}` : ''}` : ''}`],
     ['Programme', v('deroule') ? `${v('deroule').split('\n').filter(Boolean).length} moments au déroulé` : 'Pas de déroulé'],
   ];
   $('#as-recap', f).innerHTML = lignes.map(([k, t]) => `<div><dt>${k}</dt><dd>${echapper(t)}</dd></div>`).join('');
@@ -412,7 +416,7 @@ function assistantRecap(f) {
 // Contrôle les champs d'une étape ; renvoie vrai si tout est bon
 function assistantVerifier(f, n) {
   if (n === 1) { const ko = !categorieFete(f); $('#as-genre-err', f).hidden = !ko; return !ko; }
-  const ids = { 2: ['titre', 'date', 'debut', 'dateFin', 'fin', 'lieu'], 4: ['prix', 'tarifs', 'helloasso', 'ouverture'], 5: ['deroule', 'pourQui', 'acces'], 6: ['type', 'resume'] }[n];
+  const ids = { 2: ['titre', 'date', 'debut', 'dateFin', 'fin', 'lieu'], 4: ['prix', 'tarifs', 'helloasso', 'ouverture', 'ouvertureHeure'], 5: ['deroule', 'pourQui', 'acces'], 6: ['type', 'resume'] }[n];
   const kos = ids ? verifierEvenement(f, lireFormEvenement(f), ids) : [];
   if (n === 3) {
     const cat = categorieFete(f);

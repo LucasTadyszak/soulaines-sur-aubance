@@ -40,7 +40,9 @@ const AGENDA_RESERVE = MODE === 'production';
 const versReservations = () => (AGENDA_RESERVE ? ['#/reservations', 'Voir les réservations'] : ['#/agenda', 'Voir l’agenda']);
 const jTxt = j => (j === 0 ? 'Aujourd’hui' : `J-${j}`);
 // « Bientôt » devient « ouvert » à la date d'ouverture, sans rien modifier dans les contenus
-const statutDe = e => (e.statut === 'bientot' && e.ouverture && joursAvant(e.ouverture) <= 0 ? 'ouvert' : e.statut);
+const statutDe = e => (e.statut === 'bientot' && e.ouverture && new Date(`${e.ouverture}T${e.ouvertureHeure || '00:00'}`) <= new Date() ? 'ouvert' : e.statut);
+// « le 1 mars » ou « le 1 mars à 18 h »
+const ouvertureTexte = e => `${dateCourte(e.ouverture)}${e.ouvertureHeure ? ` à ${e.ouvertureHeure.replace(':00', ' h').replace(':', ' h ')}` : ''}`;
 const echapper = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Réservation en ligne : toujours « ouverte » dans les maquettes ; sur le site, seulement si un lien HelloAsso est renseigné
 const enLigne = e => MODE !== 'production' || !!e.helloasso;
@@ -79,7 +81,7 @@ function prixPastille(e) {
 function boutonResa(e, petit = false) {
   const taille = petit ? ' btn--petit' : '';
   if (statutDe(e) === 'bientot') {
-    return `<div class="resa-ligne"><p class="prix prix--attente">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p>
+    return `<div class="resa-ligne"><p class="prix prix--attente">${ICO.heure}<span>Ouverture le ${ouvertureTexte(e)}</span></p>
       <a class="btn btn--contour${taille}" href="#lettre">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`;
   }
   return `<div class="resa-ligne">${prixBloc(e)}<a class="btn${taille}" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
@@ -345,7 +347,7 @@ function prixBloc(e, extra = '') {
 function ticket(e) {
   const x = d(e.date);
   const talon = statutDe(e) === 'bientot'
-    ? `<p class="prix prix--attente ticket__prix">${ICO.heure}<span>Ouverture le ${dateCourte(e.ouverture)}</span></p>
+    ? `<p class="prix prix--attente ticket__prix">${ICO.heure}<span>Ouverture le ${ouvertureTexte(e)}</span></p>
        <div class="ticket__action"><a class="btn btn--contour btn--petit" href="#lettre">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`
     : `${prixBloc(e, 'ticket__prix')}
        <div class="ticket__action"><a class="btn btn--petit" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
@@ -1057,7 +1059,7 @@ function ligneEtape(k, nom = '', date = '', acces = 'tous', places = 2, fete = '
   const rel = repereJour(date, fete);
   return `<div class="ligne-etape">
     <div class="champ le-nom"><label for="le-nom-${k}">Étape <span class="ligne-etape__rel">${rel ? `(${rel})` : ''}</span></label><input id="le-nom-${k}" type="text" value="${nom}"></div>
-    <div class="champ le-date"><label for="le-date-${k}-btn">Date</label>${champDate(`le-date-${k}`, date)}</div>
+    <div class="champ le-date"><label for="le-date-${k}">Date</label><input id="le-date-${k}" type="date" value="${date}"></div>
     <div class="champ le-qui"><label for="le-acces-${k}">Qui peut s’inscrire</label><select id="le-acces-${k}">
       <option value="info"${acces === 'info' ? ' selected' : ''}>Personne : c’est une réunion</option>
       <option value="bureau"${acces === 'bureau' ? ' selected' : ''}>Le bureau</option>
@@ -1100,7 +1102,7 @@ function pageNouvelle(params) {
           <div class="fete-choisie">${tuile(date, true)}<div><p class="fete-choisie__titre">${existante.titre}</p><p class="meta">${existante.lieu}<span class="sr-only">, ${dateLongue(date)}</span></p></div></div>`
         : `<div class="grille-champs">
           <div class="champ"><label for="nm-nom">Nom</label><input id="nm-nom" type="text" value="${nom}" required aria-describedby="nm-nom-err"><p class="erreur" id="nm-nom-err" hidden>Donnez un nom à la manifestation.</p></div>
-          <div class="champ"><label for="nm-date-btn">Date de la fête</label>${champDate('nm-date', date, { decrit: 'nm-date-err' })}<p class="erreur" id="nm-date-err" hidden>Choisissez la date de la fête.</p></div>
+          <div class="champ"><label for="nm-date">Date de la fête</label><input id="nm-date" type="date" value="${date}" required aria-describedby="nm-date-err"><p class="erreur" id="nm-date-err" hidden>Choisissez la date de la fête.</p></div>
           <div class="champ champ--lieu"><label for="nm-lieu">Lieu</label>
             <div class="combo"><input id="nm-lieu" type="text" value="Salle des fêtes" maxlength="160" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="nm-lieu-liste" aria-autocomplete="list" aria-describedby="nm-lieu-aide">
               <ul class="combo__liste" id="nm-lieu-liste" role="listbox" aria-label="Adresses proposées" hidden></ul></div>
@@ -1437,7 +1439,11 @@ function pageEvenementForm(id) {
           <p class="erreur" id="ev-helloasso-err" hidden>Ce lien doit commencer par https://www.helloasso.com/</p></div>
         <fieldset class="groupe"><legend class="legende">Réservations</legend>
           <div class="choix choix--2"><label><input type="radio" name="ev-statut" value="ouvert"${bientot ? '' : ' checked'}> Ouvertes</label><label><input type="radio" name="ev-statut" value="bientot"${bientot ? ' checked' : ''}> Bientôt (s’ouvrent à une date)</label></div></fieldset>
-        <div id="ev-ouverture-champ"${bientot ? '' : ' hidden'}>${champTexte('ev-ouverture', 'Date d’ouverture', e.ouverture || '', { type: 'date', erreur: 'Choisissez une date d’ouverture, avant la fête.', facultatif: true })}</div>
+        <div id="ev-ouverture-champ"${bientot ? '' : ' hidden'}><fieldset class="groupe groupe--quand"><legend class="legende">Ouverture des réservations</legend>
+          <div class="grille-champs">
+            ${champTexte('ev-ouverture', 'Jour', e.ouverture || '', { type: 'date', erreur: 'Choisissez un jour d’ouverture, avant la fête.', facultatif: true })}
+            ${champTexte('ev-ouvertureHeure', 'Heure', e.ouvertureHeure || '', { type: 'time', erreur: 'Le jour de la fête, l’heure doit précéder le début.', facultatif: true })}
+          </div></fieldset></div>
       </fieldset>
       <fieldset class="groupe"><legend class="legende h-moyen">3. Infos pratiques</legend>
         <div class="grille-champs">

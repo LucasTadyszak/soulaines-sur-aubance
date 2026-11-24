@@ -95,7 +95,16 @@ export function fabriquerFiche(d, existante = null) {
   if (ha.erreur) return ko('helloasso');
   if (!['ouvert', 'bientot'].includes(d.statut)) return ko('statut');
   let ouverture = null;
-  if (d.statut === 'bientot') { if (!dateValide(d.ouverture) || d.ouverture > d.date) return ko('ouverture'); ouverture = d.ouverture; }
+  let ouvertureHeure = null;
+  if (d.statut === 'bientot') {
+    if (!dateValide(d.ouverture) || d.ouverture > d.date) return ko('ouverture');
+    ouverture = d.ouverture;
+    // Heure d'ouverture facultative ; le jour de la fête, elle précède le début
+    if (d.ouvertureHeure !== undefined && d.ouvertureHeure !== null && d.ouvertureHeure !== '') {
+      if (typeof d.ouvertureHeure !== 'string' || !HEURE.test(d.ouvertureHeure) || (ouverture === d.date && d.ouvertureHeure >= d.debut)) return ko('ouvertureHeure');
+      ouvertureHeure = d.ouvertureHeure;
+    }
+  }
   const illu = ILLUSTRATIONS.includes(d.illu) ? d.illu : (existante && existante.illu) || 'village';
   const couleur = COULEURS.includes(d.couleur) ? d.couleur : (existante && existante.couleur) || 'creme';
   const fiche = {
@@ -104,7 +113,7 @@ export function fabriquerFiche(d, existante = null) {
     date: d.date, ...(dateFin ? { dateFin } : {}), debut: d.debut, fin: d.fin, heure: heureLisible(d.debut), lieu,
     gratuit, prix, prixDetail, tarifs,
     cta: gratuit ? 'Je participe' : 'Je réserve ma place',
-    statut: d.statut, ...(ouverture ? { ouverture } : {}),
+    statut: d.statut, ...(ouverture ? { ouverture } : {}), ...(ouvertureHeure ? { ouvertureHeure } : {}),
     couleur, illu, resume, pourQui, acces, deroule, benevoles, helloasso: ha.valeur,
   };
   return { fiche };

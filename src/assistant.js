@@ -319,7 +319,7 @@ function pageAssistantFete() {
           </div>
           <p class="aide" id="as-duree" aria-live="polite"></p>
         </fieldset>
-        ${champ('lieu', 'Lieu', 'Salle des fêtes', { max: 80 })}
+        ${champLieu('ev-lieu', 'Salle des fêtes')}
       </section>
 
       <section class="assistant__etape" data-etape="3" aria-labelledby="as-t3" hidden>

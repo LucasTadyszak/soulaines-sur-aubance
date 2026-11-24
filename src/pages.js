@@ -1219,6 +1219,13 @@ const champTexte = (id, libelle, valeur = '', { type = 'text', erreur = 'À remp
   <input id="${id}" type="${type}" value="${val(valeur)}" maxlength="${max}" autocomplete="${auto}"${liste ? ` list="${liste}"` : ''}${facultatif ? '' : ' required'} aria-describedby="${id}-err">
   <p class="erreur" id="${id}-err" hidden>${erreur}</p></div>`;
 
+// Champ « Lieu » avec suggestions de lieux et d'adresses (voir saisies.js)
+const champLieu = (id, valeur = '', { max = 80, erreur = 'À remplir.' } = {}) => `<div class="champ champ--lieu"><label for="${id}">Lieu</label>
+  <div class="combo"><input id="${id}" type="text" value="${val(valeur)}" maxlength="${max}" autocomplete="off" required role="combobox" aria-expanded="false" aria-controls="${id}-liste" aria-autocomplete="list" aria-describedby="${id}-aide ${id}-err">
+    <ul class="combo__liste" id="${id}-liste" role="listbox" aria-label="Lieux et adresses proposés" hidden></ul></div>
+  <p class="aide" id="${id}-aide">Tapez un nom ou une adresse et choisissez dans la liste, ou écrivez le lieu à votre façon.</p>
+  <p class="erreur" id="${id}-err" hidden>${erreur}</p></div>`;
+
 function pageBureau() {
   if (!API_ACTIVE) return null;
   if (SESSION && SESSION.membre) return pageTableau();
@@ -1408,7 +1415,7 @@ function pageEvenementForm(id) {
           ${champ('categorie', 'Catégorie', { max: 40, liste: 'ev-categories', erreur: 'Indiquez une catégorie (Randonnée, Repas et bal…).' })}
           <datalist id="ev-categories">${[...new Set(EVENEMENTS.map(x => x.categorie))].map(c => `<option value="${val(c)}">`).join('')}</datalist>
           ${champ('type', 'En une ligne', { max: 100, erreur: 'Décrivez la fête en une ligne.' })}
-          ${champ('lieu', 'Lieu', { max: 80 })}
+          ${champLieu('ev-lieu', e.lieu)}
           ${champ('date', 'Jour de début', { type: 'date', erreur: 'Choisissez la date.' })}
           ${champ('debut', 'Heure de début', { type: 'time', erreur: 'Indiquez l’heure de début.' })}
           ${champTexte('ev-dateFin', 'Jour de fin', e.dateFin || e.date, { type: 'date', erreur: 'La fin ne peut pas précéder le début.' })}

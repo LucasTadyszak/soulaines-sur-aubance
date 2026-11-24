@@ -601,7 +601,7 @@ function lireFormEvenement(f) {
   const gratuit = $('#ev-gratuit', f).checked;
   const lignes = id => v(id).split('\n').map(x => x.trim()).filter(Boolean);
   return {
-    titre: v('titre'), categorie: v('categorie'), type: v('type'), lieu: v('lieu'), date: v('date'), debut: v('debut'), fin: v('fin'), resume: v('resume'), illu: v('illu'),
+    titre: v('titre'), categorie: v('categorie'), type: v('type'), lieu: v('lieu'), date: v('date'), dateFin: v('dateFin') || null, debut: v('debut'), fin: v('fin'), resume: v('resume'), illu: v('illu'),
     gratuit, prix: gratuit ? undefined : v('prix'), prixDetail: v('prixDetail'), tarifs: lignes('tarifs'), helloasso: v('helloasso') || null,
     statut: $('input[name=ev-statut]:checked', f).value, ouverture: v('ouverture') || null,
     pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'), ...(f.dataset.couleur ? { couleur: f.dataset.couleur } : {}),
@@ -615,7 +615,8 @@ function verifierEvenement(f, donnees, ids = null) {
     ...['titre', 'categorie', 'type', 'lieu', 'resume', 'pourQui', 'acces', 'debut'].map(k => [k, !donnees[k]]),
     ['date', !donnees.date || (creation && donnees.date < isoDe(jourZero()))],
     ['prix', !donnees.gratuit && !donnees.prix],
-    ['fin', !donnees.fin || (!!donnees.debut && donnees.fin <= donnees.debut)],
+    ['dateFin', !!donnees.dateFin && !!donnees.date && donnees.dateFin < donnees.date],
+    ['fin', !donnees.fin || (!!donnees.debut && !(donnees.dateFin && donnees.dateFin > donnees.date) && donnees.fin <= donnees.debut)],
     ['ouverture', donnees.statut === 'bientot' && (!donnees.ouverture || donnees.ouverture > donnees.date)],
     ['helloasso', !!donnees.helloasso && !/^https:\/\/(www\.)?helloasso\.com\//.test(donnees.helloasso)],
     ['tarifs', donnees.tarifs.length > 8 || donnees.tarifs.some(t => t.length > 120)],

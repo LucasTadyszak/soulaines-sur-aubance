@@ -260,10 +260,12 @@ function lireReponses(f, cat) {
 function lireContexte(f) {
   const debut = minutesDe($('#ev-debut', f).value);
   const fin = minutesDe($('#ev-fin', f).value);
-  return { debut, fin: fin > debut ? fin : Math.min(1439, debut + 60), gratuit: $('#ev-gratuit', f).checked, prix: $('#ev-prix', f).value.trim(), titre: $('#ev-titre', f).value.trim(), lieu: $('#ev-lieu', f).value.trim() };
+  const plusieursJours = $('#ev-dateFin', f).value > $('#ev-date', f).value;
+  return { debut, fin: plusieursJours ? 1439 : fin > debut ? fin : Math.min(1439, debut + 60), gratuit: $('#ev-gratuit', f).checked, prix: $('#ev-prix', f).value.trim(), titre: $('#ev-titre', f).value.trim(), lieu: $('#ev-lieu', f).value.trim() };
 }
 
 function recalculerFiche(f) {
+  assistantDuree(f);
   const cat = categorieFete(f);
   if (!cat) return;
   const sortie = cat.compose(lireReponses(f, cat), lireContexte(f));
@@ -302,10 +304,20 @@ function pageAssistantFete() {
         <input type="hidden" id="ev-categorie" value=""><input type="hidden" id="ev-illu" value="village">
         <div class="grille-champs">
           ${champ('titre', 'Nom de la fête', '', { max: 80, erreur: 'Donnez un nom à la fête.' })}
-          <div class="champ"><label for="ev-date">Date</label><input id="ev-date" type="date" value="${dateParDefaut()}" required aria-describedby="as-date-alerte ev-date-err"><p class="aide as-alerte" id="as-date-alerte" hidden></p><p class="erreur" id="ev-date-err" hidden>Choisissez une date à venir.</p></div>
-          ${champ('debut', 'Début', '14:00', { type: 'time', erreur: 'Indiquez l’heure de début.' })}
-          ${champ('fin', 'Fin', '18:00', { type: 'time', erreur: 'Indiquez l’heure de fin, après le début.' })}
         </div>
+        <fieldset class="groupe groupe--quand"><legend class="legende">Début</legend>
+          <div class="grille-champs">
+            <div class="champ"><label for="ev-date">Jour</label><input id="ev-date" type="date" value="${dateParDefaut()}" required aria-describedby="as-date-alerte ev-date-err"><p class="aide as-alerte" id="as-date-alerte" hidden></p><p class="erreur" id="ev-date-err" hidden>Choisissez une date à venir.</p></div>
+            ${champ('debut', 'Heure', '14:00', { type: 'time', erreur: 'Indiquez l’heure de début.' })}
+          </div>
+        </fieldset>
+        <fieldset class="groupe groupe--quand"><legend class="legende">Fin</legend>
+          <div class="grille-champs">
+            <div class="champ"><label for="ev-dateFin">Jour</label><input id="ev-dateFin" type="date" value="${dateParDefaut()}" required aria-describedby="ev-dateFin-err"><p class="erreur" id="ev-dateFin-err" hidden>La fin ne peut pas précéder le début.</p></div>
+            ${champ('fin', 'Heure', '18:00', { type: 'time', erreur: 'Indiquez l’heure de fin, après le début.' })}
+          </div>
+          <p class="aide" id="as-duree" aria-live="polite"></p>
+        </fieldset>
         ${champ('lieu', 'Lieu', 'Salle des fêtes', { max: 80 })}
       </section>
 
@@ -384,7 +396,9 @@ function assistantRecap(f) {
   const lignes = [
     ['Genre', v('categorie')],
     ['Fête', v('titre')],
-    ['Quand', `${dateLongue(v('date'))}, de ${heureTexte(minutesDe(v('debut')))} à ${heureTexte(minutesDe(v('fin')))}`],
+    ['Quand', v('dateFin') > v('date')
+      ? `Du ${dateLongue(v('date'))} à ${heureTexte(minutesDe(v('debut')))} au ${dateLongue(v('dateFin'))} à ${heureTexte(minutesDe(v('fin')))}`
+      : `${dateLongue(v('date'))}, de ${heureTexte(minutesDe(v('debut')))} à ${heureTexte(minutesDe(v('fin')))}`],
     ['Où', v('lieu')],
     ['Tarif', gratuit ? 'Gratuit' : `${v('prix')}${v('prixDetail') ? ` (${v('prixDetail')})` : ''}`],
     ['Réservation', `${v('helloasso') ? 'En ligne (HelloAsso)' : 'Par téléphone'}${bientot ? `, ouverte le ${dateLongue(v('ouverture'))}` : ''}`],
@@ -397,7 +411,7 @@ function assistantRecap(f) {
 // Contrôle les champs d'une étape ; renvoie vrai si tout est bon
 function assistantVerifier(f, n) {
   if (n === 1) { const ko = !categorieFete(f); $('#as-genre-err', f).hidden = !ko; return !ko; }
-  const ids = { 2: ['titre', 'date', 'debut', 'fin', 'lieu'], 4: ['prix', 'tarifs', 'helloasso', 'ouverture'], 5: ['deroule', 'pourQui', 'acces'], 6: ['type', 'resume'] }[n];
+  const ids = { 2: ['titre', 'date', 'debut', 'dateFin', 'fin', 'lieu'], 4: ['prix', 'tarifs', 'helloasso', 'ouverture'], 5: ['deroule', 'pourQui', 'acces'], 6: ['type', 'resume'] }[n];
   const kos = ids ? verifierEvenement(f, lireFormEvenement(f), ids) : [];
   if (n === 3) {
     const cat = categorieFete(f);
@@ -461,7 +475,8 @@ document.addEventListener('change', ev => {
   if (t.name === 'as-genre') { assistantChoisir(f, t.value); return; }
   if (t.id === 'as-illu') { $('#ev-illu', f).value = t.value; return; }
   if (t.id === 'ev-gratuit') t.dataset.perso = '1';
-  if (t.id === 'ev-date') assistantAlerteDate(f);
+  if (t.id === 'ev-date') { assistantAlerteDate(f); assistantSuivreFin(f); }
+  if (t.id === 'ev-dateFin') t.dataset.perso = '1';
   if (t.id === 'ev-debut' && $('#ev-fin', f).dataset.perso !== '1' && categorieFete(f)) $('#ev-fin', f).value = heureDe(minutesDe(t.value) + categorieFete(f).duree);
   recalculerFiche(f);
 });
@@ -475,6 +490,23 @@ document.addEventListener('input', ev => {
   if (t.id === 'ev-debut' && $('#ev-fin', f).dataset.perso !== '1' && categorieFete(f)) $('#ev-fin', f).value = heureDe(minutesDe(t.value) + categorieFete(f).duree);
   recalculerFiche(f);
 });
+
+// La date de fin suit la date de début tant qu'on n'y a pas touché (ou si elle passerait avant)
+function assistantSuivreFin(f) {
+  const fin = $('#ev-dateFin', f);
+  const date = $('#ev-date', f).value;
+  if (date && (fin.dataset.perso !== '1' || fin.value < date)) fin.value = date;
+}
+
+// Dit en clair la durée de la fête, pour repérer une erreur de jour
+function assistantDuree(f) {
+  const el = $('#as-duree', f);
+  const date = $('#ev-date', f).value, dateFin = $('#ev-dateFin', f).value;
+  const deb = $('#ev-debut', f).value, fin = $('#ev-fin', f).value;
+  if (!date || !dateFin || !deb || !fin) { el.textContent = ''; return; }
+  const jours = Math.round((new Date(dateFin) - new Date(date)) / 864e5);
+  el.textContent = jours > 0 ? `La fête dure ${jours + 1} jours : elle se termine ${jours === 1 ? 'le lendemain' : `${jours} jours plus tard`}.` : '';
+}
 
 // Prévient si une autre fête a lieu le même jour
 function assistantAlerteDate(f) {

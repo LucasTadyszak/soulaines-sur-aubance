@@ -63,7 +63,13 @@ export function fabriquerFiche(d, existante = null) {
   if (!acces) return ko('acces');
   if (!dateValide(d.date)) return ko('date');
   if (typeof d.debut !== 'string' || !HEURE.test(d.debut)) return ko('debut');
-  if (typeof d.fin !== 'string' || !HEURE.test(d.fin) || d.fin <= d.debut) return ko('fin');
+  // Fin : le même jour (après le début) ou un jour suivant
+  let dateFin = null;
+  if (d.dateFin !== undefined && d.dateFin !== null && d.dateFin !== '' && d.dateFin !== d.date) {
+    if (!dateValide(d.dateFin) || d.dateFin < d.date) return ko('dateFin');
+    dateFin = d.dateFin;
+  }
+  if (typeof d.fin !== 'string' || !HEURE.test(d.fin) || (!dateFin && d.fin <= d.debut)) return ko('fin');
   const gratuit = d.gratuit === true;
   let prix = 'Gratuit';
   if (!gratuit) { prix = texte(d.prix, 1, 20); if (!prix) return ko('prix'); }
@@ -95,7 +101,7 @@ export function fabriquerFiche(d, existante = null) {
   const fiche = {
     id: existante ? existante.id : null,
     categorie, titre, affiche: existante && existante.titre === titre && existante.affiche ? existante.affiche : afficheDe(titre), type,
-    date: d.date, debut: d.debut, fin: d.fin, heure: heureLisible(d.debut), lieu,
+    date: d.date, ...(dateFin ? { dateFin } : {}), debut: d.debut, fin: d.fin, heure: heureLisible(d.debut), lieu,
     gratuit, prix, prixDetail, tarifs,
     cta: gratuit ? 'Je participe' : 'Je réserve ma place',
     statut: d.statut, ...(ouverture ? { ouverture } : {}),

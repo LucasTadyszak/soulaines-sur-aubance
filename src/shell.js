@@ -202,7 +202,7 @@ function donneesStructurees(chemin) {
     const prix = e.gratuit ? '0' : (e.prix.match(/\d+(?:[.,]\d+)?/) || ['0'])[0].replace(',', '.');
     return {
       '@context': 'https://schema.org', '@type': 'Event', name: e.titre, description: e.resume,
-      startDate: `${e.date}T${e.debut}`, endDate: `${e.date}T${e.fin === '23:59' ? '23:59' : e.fin}`,
+      startDate: `${e.date}T${e.debut}`, endDate: `${e.dateFin || e.date}T${e.fin === '23:59' ? '23:59' : e.fin}`,
       eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       location: { '@type': 'Place', name: e.lieu, address: { '@type': 'PostalAddress', addressLocality: 'Soulaines-sur-Aubance', postalCode: '49610', addressCountry: 'FR' } },
       organizer: { '@type': 'Organization', name: NOM_SITE, url: base || undefined },

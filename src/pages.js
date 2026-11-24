@@ -264,7 +264,10 @@ function pageEvenement(id) {
   const j = joursAvant(e.date);
   const passee = j < 0;
   const album = ALBUMS.find(a => a.id === `${e.id}-${d(e.date).getFullYear()}`);
-  const fin = e.fin === '23:59' ? 'minuit' : e.fin.replace(':00', ' h').replace(':', ' h ');
+  const fh = h => h === '23:59' ? 'minuit' : h.replace(':00', ' h').replace(':', ' h ');
+  const quand = e.dateFin && e.dateFin > e.date
+    ? `Du ${dateLongue(e.date)}, ${e.heure}<br>au ${dateLongue(e.dateFin)}, ${fh(e.fin)}`
+    : `${cap(dateLongue(e.date))}<br>${e.heure} à ${fh(e.fin)}`;
   const action = passee
     ? `<div class="resa-ligne"><p class="prix prix--attente">${ICO.ok}<span>Cette fête a eu lieu</span></p>
         ${album ? `<a class="btn btn--contour" href="#/album/${album.id}">${ICO.photo} Revoir les photos</a>` : `<a class="btn btn--contour" href="${versReservations()[0]}">${versReservations()[1]}</a>`}</div>`
@@ -297,7 +300,7 @@ function pageEvenement(id) {
     <div>
       <h2 class="sr-only">En bref</h2>
       <dl class="infos">
-        <div>${ICO.date}<dt>Quand</dt><dd>${cap(dateLongue(e.date))}<br>${e.heure} à ${fin}</dd></div>
+        <div>${ICO.date}<dt>Quand</dt><dd>${quand}</dd></div>
         <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}</dd></div>
         <div>${ICO.euro}<dt>Tarif</dt><dd>${e.tarifs.join('<br>')}</dd></div>
         <div>${ICO.public}<dt>Pour qui</dt><dd>${e.pourQui}</dd></div>
@@ -1406,9 +1409,10 @@ function pageEvenementForm(id) {
           <datalist id="ev-categories">${[...new Set(EVENEMENTS.map(x => x.categorie))].map(c => `<option value="${val(c)}">`).join('')}</datalist>
           ${champ('type', 'En une ligne', { max: 100, erreur: 'Décrivez la fête en une ligne.' })}
           ${champ('lieu', 'Lieu', { max: 80 })}
-          ${champ('date', 'Date', { type: 'date', erreur: 'Choisissez la date.' })}
-          ${champ('debut', 'Début', { type: 'time', erreur: 'Indiquez l’heure de début.' })}
-          ${champ('fin', 'Fin', { type: 'time', erreur: 'Indiquez l’heure de fin, après le début.' })}
+          ${champ('date', 'Jour de début', { type: 'date', erreur: 'Choisissez la date.' })}
+          ${champ('debut', 'Heure de début', { type: 'time', erreur: 'Indiquez l’heure de début.' })}
+          ${champTexte('ev-dateFin', 'Jour de fin', e.dateFin || e.date, { type: 'date', erreur: 'La fin ne peut pas précéder le début.' })}
+          ${champ('fin', 'Heure de fin', { type: 'time', erreur: 'Indiquez l’heure de fin, après le début.' })}
         </div>
         <div class="champ"><label for="ev-resume">Résumé (affiché sur l’affiche)</label><textarea id="ev-resume" maxlength="300" required aria-describedby="ev-resume-err">${val(e.resume)}</textarea><p class="erreur" id="ev-resume-err" hidden>Écrivez un court résumé.</p></div>
         <div class="champ"><label for="ev-illu">Illustration</label><select id="ev-illu">${ILLUS_FETES.map(([k, l]) => `<option value="${k}"${e.illu === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>

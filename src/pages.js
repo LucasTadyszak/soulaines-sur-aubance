@@ -702,7 +702,6 @@ const ONGLETS = [
   ['nouvelle', '#/benevoles/nouvelle', 'Nouvelle fête', 'Créer', 'plus', true],
   ['evenements', '#/benevoles/evenements', 'Événements', 'Fêtes', 'agenda', true, true],
   ['equipe', '#/benevoles/equipe', 'Équipe', 'Équipe', 'groupe', true, true],
-  ['journal', '#/benevoles/journal', 'Journal', 'Journal', 'info', true, true, true],
   ['gestion', '#/benevoles/gestion', 'Gestion', 'Gestion', 'reglages', true, true],
 ];
 function bandeCoulisses(actif = '') {
@@ -856,10 +855,6 @@ function pageTableau() {
       ${manque.length ? `<ul class="missions">${manque.map(s => mission(s, moi, false)).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Tous les postes sont pourvus.</p>'}
     </section>
   </div></section>
-  ${API_ACTIVE && bureau && SESSION && SESSION.president ? `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-activite"><div class="wrap">
-    <div class="entete-bloc"><h2 class="titre-bloc" id="t-activite">Dernières actions</h2><a class="lien-ico" href="#/benevoles/journal">Tout le journal</a></div>
-    ${ACTIVITE && ACTIVITE.length ? `<ul class="boite boite--liste journal">${ACTIVITE.map(ligneJournal).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucune action pour l’instant.</p>'}
-  </div></section>` : ''}
   <section class="bloc bloc--creme" aria-labelledby="t-manifs"><div class="wrap">
     <div class="entete-bloc"><h2 class="titre-bloc" id="t-manifs">Les manifestations</h2>
       ${bureau ? `<a class="btn" href="#/benevoles/nouvelle">${ICO.plus} Nouvelle manifestation</a>` : ''}</div>
@@ -1378,7 +1373,7 @@ function pageEvenements() {
   <section class="bloc bloc--serre"><div class="wrap colonne">
     <div class="entete-bloc"><h1 class="titre-page" id="titre-page" tabindex="-1">Événements</h1>
       <a class="btn" href="#/benevoles/evenements/nouveau">${ICO.plus} Nouvelle fête</a></div>
-    <p class="meta">Ces fêtes sont celles du site public (agenda, réservations). Chaque changement est enregistré dans le journal.</p>
+    <p class="meta">Ces fêtes sont celles du site public (agenda, réservations).</p>
   </div></section>
   <section class="bloc bloc--serre sans-haut" aria-labelledby="t-avenir"><div class="wrap colonne">
     <h2 class="titre-bloc espace-bas-s" id="t-avenir">À venir</h2>
@@ -1449,48 +1444,6 @@ function pageEvenementForm(id) {
         ${nouveau ? '' : `<button class="btn btn--contour btn--danger" type="button" data-action="evenement-supprimer" data-id="${e.id}">${ICO.corbeille} Supprimer la fête</button>`}
       </div>
     </form>
-  </div></section>`;
-}
-
-/* ---------- Bureau : journal d'activité ---------- */
-const ACTIONS = {
-  'connexion': 's’est connecté', 'connexion.echec': 'a échoué à se connecter',
-  'bureau.premiere-presidence': 'a ouvert l’espace et pris la présidence', 'bureau.demande': 'a demandé l’accès au bureau',
-  'bureau.accepter': 'a accepté au bureau', 'bureau.refuser': 'a refusé la demande de', 'bureau.fonction': 'a changé la fonction de',
-  'bureau.retirer': 'a retiré du bureau', 'bureau.mdp': 'a changé son mot de passe', 'bureau.mdp-reinitialise': 'a réinitialisé le mot de passe de',
-  'bureau.secours': 'accès de secours utilisé pour', 'presidence.passer': 'a passé la présidence à',
-  'evenement.creer': 'a créé la fête', 'evenement.modifier': 'a modifié la fête', 'evenement.supprimer': 'a supprimé la fête',
-  'planning.creer': 'a créé le planning de', 'planning.modifier': 'a modifié le planning de', 'planning.supprimer': 'a supprimé le planning de', 'planning.publier': 'a publié le planning',
-  'etape.creer': 'a ajouté l’étape', 'etape.modifier': 'a modifié l’étape', 'etape.supprimer': 'a supprimé l’étape', 'etape.restaurer': 'a remis l’étape',
-  'inscription.ajout': 's’est inscrit à', 'inscription.retrait': 's’est désinscrit de',
-  'benevole.ajouter': 'a ajouté le bénévole', 'benevole.retirer': 'a retiré le bénévole',
-  'boite.traiter': 'a traité', 'lettre.retirer-abonne': 'a retiré un abonné de la lettre',
-  'lettre.abonnement': 's’est abonné à la lettre', 'contact.recu': 'a envoyé un message', 'photos.recues': 'a envoyé des photos',
-};
-const nomMoisJournal = m => { const [a, n] = m.split('-').map(Number); return `${cap(MOIS[n - 1])} ${a}`; };
-const dateHeure = iso => { const x = new Date(iso); return isNaN(x) ? '' : `${jourTxt(x)} ${MOIS_COURT[x.getMonth()]}, ${x.getHours()} h ${String(x.getMinutes()).padStart(2, '0')}`; };
-
-function ligneJournal(x) {
-  const cible = x.cible && x.cible.nom && x.cible.nom !== x.qui.prenom ? ` <b>${echapper(x.cible.nom)}</b>` : '';
-  return `<li class="boite__entree boite__entree--ligne"><div class="boite__corps">
-    <p class="boite__titre"><b>${echapper(x.qui.prenom)}</b>${x.qui.fonction ? ` <span class="badge badge--gris">${echapper(x.qui.fonction)}</span>` : x.qui.role === 'benevole' ? ' <span class="badge badge--gris">Bénévole</span>' : ''} ${ACTIONS[x.action] || echapper(x.action)}${cible}</p>
-    <p class="meta"><time datetime="${echapper(x.t)}">${dateHeure(x.t)}</time>${x.detail ? ` / ${echapper(x.detail)}` : ''}</p></div></li>`;
-}
-
-function pageJournal() {
-  if (!API_ACTIVE) return null;
-  const moi = moiConnecte();
-  if (!moi) return pageCode();
-  if (!estBureau(moi) || !(SESSION && SESSION.president)) return pageReserveBureau();
-  const j = JOURNAL || { mois: '', precedent: '', entrees: [] };
-  return `${bandeCoulisses('journal')}
-  <section class="bloc bloc--serre"><div class="wrap colonne">
-    <div class="salut"><h1 class="titre-page" id="titre-page" tabindex="-1">Journal</h1>${j.mois ? `<span class="statut">${nomMoisJournal(j.mois)}</span>` : ''}</div>
-    <p class="meta">Qui a fait quoi, et quand. Le journal ne peut être ni modifié ni effacé depuis le site.</p>
-  </div></section>
-  <section class="bloc bloc--serre sans-haut" aria-label="Actions du mois"><div class="wrap colonne">
-    ${j.entrees.length ? `<ul class="boite boite--liste journal">${j.entrees.map(ligneJournal).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Rien ce mois-ci.</p>'}
-    ${j.precedent ? `<p class="espace-haut"><button class="btn btn--contour" type="button" data-action="journal-mois" data-mois="${j.precedent}">${ICO.retour} ${nomMoisJournal(j.precedent)}</button></p>` : ''}
   </div></section>`;
 }
 

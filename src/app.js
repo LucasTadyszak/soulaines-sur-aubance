@@ -90,8 +90,6 @@ function besoinPreparation(chemin) {
   if (!API_ACTIVE) return false;
   if (!SESSION_LUE || !EVENEMENTS_LUS) return true;
   if (SESSION && SESSION.membre && !ETAT_LE) return true;
-  if (chemin === 'benevoles/journal' && !!SESSION && SESSION.role === 'bureau' && SESSION.president && !JOURNAL) return true;
-  if (/^benevoles(\/bureau)?$/.test(chemin) && !!SESSION && SESSION.role === 'bureau' && SESSION.president && SESSION.membre && !ACTIVITE) return true;
   return chemin === 'benevoles/gestion' && !!SESSION && SESSION.role === 'bureau' && !BOITE;
 }
 // Pages publiques : une fête créée depuis la dernière publication n'existe pas encore dans le script ; on la cherche avant de dire « introuvable »
@@ -120,8 +118,6 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
     r = trouverRoute(chemin);
   }
   if (API_ACTIVE && chemin !== 'benevoles/gestion') BOITE = null;
-  if (API_ACTIVE && chemin !== 'benevoles/journal') JOURNAL = null;
-  if (API_ACTIVE && !/^benevoles(\/bureau)?$/.test(chemin)) ACTIVITE = null;   // relue à chaque retour sur l'accueil
   const mien = ++COMPTEUR_RENDU;
   if (besoinEvenements(chemin)) {
     $('#contenu').innerHTML = finaliser(pageChargement());
@@ -586,7 +582,6 @@ document.addEventListener('click', ev => {
     case 'compte-retirer': ouvrirRetrait(id); break;
     case 'as-retour': assistantAller(el.closest('form'), Number(el.closest('form').dataset.etape) - 1); break;
     case 'evenement-supprimer': confirmerSuppressionEvenement(id); break;
-    case 'journal-mois': changerMoisJournal(el.dataset.mois); break;
     case 'traiter': traiterBoite(el.dataset.type, id, el.dataset.traite === 'oui'); break;
     case 'copier-adresses': (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.adresses) : Promise.reject()).then(() => toast('Adresses copiées : collez-les dans votre messagerie.'), () => toast('Copie impossible sur cet appareil.')); break;
     default: break;

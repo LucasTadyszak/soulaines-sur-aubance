@@ -10,8 +10,6 @@ let SESSION_LUE = !API_ACTIVE;     // site : la session est lue une fois auprès
 let ETAT_LE = 0;                   // site : moment du dernier chargement des données
 let BOITE = null;                  // site : messages, abonnés et photos reçus (bureau)
 let EQUIPE = null;                 // site : équipe du bureau (comptes, demandes, présidence)
-let ACTIVITE = null;               // site : dernières actions du journal, pour l'accueil du bureau
-let JOURNAL = null;                // site : journal d'activité d'un mois (bureau)
 let EVENEMENTS_LUS = !API_ACTIVE;  // site : les fêtes en vigueur ont été relues auprès du back-end
 let CHARGEMENT_EVENEMENTS = null;
 let RETOUR_CONNEXION = null;       // site : page demandée avant la connexion, où l'on revient ensuite
@@ -97,18 +95,6 @@ function chargerEvenements() {
   }
   return CHARGEMENT_EVENEMENTS;
 }
-async function chargerActivite() {
-  const r = await appelApi('GET', '/api/espace/journal');
-  if (r.statut === 401) { sessionExpiree(); return; }
-  ACTIVITE = r.ok ? r.donnees.entrees.slice(0, 6) : [];   // en cas d'échec : liste vide, on ne boucle pas
-}
-async function chargerJournal(mois) {
-  const r = await appelApi('GET', `/api/espace/journal${mois ? `?mois=${encodeURIComponent(mois)}` : ''}`);
-  if (r.statut === 401) { sessionExpiree(); return false; }
-  if (r.ok) JOURNAL = r.donnees;
-  return r.ok;
-}
-
 async function preparerEspace(chemin) {
   if (!API_ACTIVE) return;
   if (!EVENEMENTS_LUS) await chargerEvenements();
@@ -121,8 +107,6 @@ async function preparerEspace(chemin) {
   if (SESSION && SESSION.membre) {
     if (!ETAT_LE) await chargerEtat();
     if (chemin === 'benevoles/gestion' && SESSION && SESSION.role === 'bureau') await chargerBoite();
-    if (chemin === 'benevoles/journal' && SESSION && SESSION.role === 'bureau' && SESSION.president) await chargerJournal();
-    if (/^benevoles(\/bureau)?$/.test(chemin) && SESSION && SESSION.role === 'bureau' && SESSION.president) await chargerActivite();
   }
 }
 // Les données ont pu changer chez les autres : on les relit en arrière-plan quand elles sont un peu anciennes
@@ -133,7 +117,7 @@ async function rafraichirEspace() {
   if (await chargerEtat() && JSON.stringify([ORGA, PERSO, BROUILLONS]) !== avant) rendre({ garderScroll: true });
 }
 function sessionExpiree(avecMessage = true) {
-  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null; JOURNAL = null; ACTIVITE = null;
+  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null;
   if (avecMessage) toast('Votre session a expiré : connectez-vous de nouveau.');
   aller('#/benevoles', true);
 }
@@ -185,7 +169,7 @@ async function choisirMembre(id) {
 
 async function deconnecter() {
   if (API_ACTIVE) await appelApi('POST', '/api/espace/deconnexion');
-  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null; JOURNAL = null; ACTIVITE = null; RETOUR_CONNEXION = null;
+  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null; RETOUR_CONNEXION = null;
   if (!API_ACTIVE) ecrire('cdf-session', null);
   aller('#/benevoles', true);
 }
@@ -576,7 +560,7 @@ function ouvrirRetrait(id) {
       <label><input type="radio" name="rt-devient" value="benevole" checked> Reste bénévole (garde son historique)</label>
       <label><input type="radio" name="rt-devient" value="aucun"> Quitte l’espace</label>
     </div>
-    <p class="meta">Son accès au bureau s’arrête aussitôt, son e-mail et son mot de passe sont effacés. Ses actions passées restent dans le journal.</p></form>`, { valider: 'Retirer', formulaire: 'form-retrait' });
+    <p class="meta">Son accès au bureau s’arrête aussitôt, son e-mail et son mot de passe sont effacés.</p></form>`, { valider: 'Retirer', formulaire: 'form-retrait' });
 }
 async function enregistrerRetrait(f) {
   const c = comptePar(f.dataset.id);
@@ -688,7 +672,4 @@ async function supprimerEvenement(f) {
   await chargerEtat();
   aller('#/benevoles/evenements');
   toast(`« ${e ? e.titre : 'La fête'} » est supprimée du site.`);
-}
-async function changerMoisJournal(mois) {
-  if (await chargerJournal(mois)) rendre();
 }

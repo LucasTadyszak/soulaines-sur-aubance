@@ -405,6 +405,10 @@ input[type="text"], input[type="email"], input[type="tel"], input[type="date"], 
   background: var(--champ); color: var(--nuit); font-size: 1.0625rem;
   transition: border-color .15s ease, box-shadow .15s ease;
 }
+/* Safari iOS : les champs date et heure ont une largeur propre qui déborde de leur colonne */
+input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; min-width: 0; max-width: 100%; text-align: left; }
+input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; min-height: 1.3em; }
+.champ, .grille-champs > * { min-width: 0; }
 input:hover, select:hover, textarea:hover { border-color: var(--nuit); }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--vert); box-shadow: 0 0 0 1px var(--vert), 0 0 0 5px rgba(23, 115, 79, .22); }
 textarea { min-height: 140px; resize: vertical; }

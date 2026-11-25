@@ -1365,18 +1365,6 @@ function pageEquipe() {
         <div class="boite__corps"><p class="boite__titre">${a.prenom} <span class="badge badge--gris">${a.fonction}</span></p></div>
         <div class="boite__actions"><button class="btn-icone" type="button" data-action="retirer-benevole" data-id="${a.id}">${ICO.corbeille}<span class="sr-only">Retirer ${a.prenom}</span></button></div></li>`).join('')}</ul>` : ''}
   </div></section>
-  ${pres ? `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-fonctions"><div class="wrap colonne">
-    <h2 class="titre-bloc espace-bas-s" id="t-fonctions">Fonctions du bureau</h2>
-    <p class="meta espace-bas-s">Tout le monde est « Membre du bureau » par défaut. Créez ici les fonctions que vous voulez, puis attribuez-les avec le crayon, dans la liste du bureau ci-dessus. Seule la présidence voit et modifie ces fonctions.</p>
-    ${(eq.fonctions || []).length ? `<ul class="boite boite--liste">${eq.fonctions.map(f => `<li class="boite__entree boite__entree--ligne"><div class="boite__corps"><p class="boite__titre">${f}</p><p class="meta">${eq.actifs.filter(a => a.fonction === f).map(a => a.prenom).join(', ') || 'Personne pour l’instant'}</p></div>
-      <div class="boite__actions">
-        <button class="btn-icone" type="button" data-action="fonction-renommer" data-nom="${val(f)}">${ICO.crayon}<span class="sr-only">Renommer la fonction ${f}</span></button>
-        <button class="btn-icone" type="button" data-action="fonction-supprimer" data-nom="${val(f)}">${ICO.corbeille}<span class="sr-only">Supprimer la fonction ${f}</span></button></div></li>`).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucune fonction pour l’instant.</p>'}
-    <form class="formulaire carte-blanche carte-blanche--form espace-haut" data-form="fonction-ajout" novalidate>
-      ${champTexte('fa-nom', 'Nouvelle fonction', '', { max: 30, erreur: 'Indiquez une fonction, différente de celles qui existent.' })}
-      <button class="btn btn--contour" type="submit">${ICO.plus} Ajouter la fonction</button>
-    </form>
-  </div></section>` : ''}
   ${pres ? `<section class="bloc bloc--creme" aria-labelledby="t-passation"><div class="wrap colonne">
     <h2 class="titre-bloc" id="t-passation">Passer la présidence</h2>
     <p class="meta espace-bas-s">Changement de présidence : la nouvelle personne prend la main, vous perdez celle de la présidence au même instant. Si elle a déjà demandé l’accès, elle est acceptée au passage.</p>

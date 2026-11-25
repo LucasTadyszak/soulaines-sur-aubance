@@ -528,56 +528,76 @@ async function refuserCompte(id) {
   rendre({ garderScroll: true });
   toast(`La demande de ${c ? c.prenom : 'cette personne'} est refusée.`);
 }
+/* Fonctions : tout se passe dans la feuille de choix (choisir, ajouter, renommer, supprimer) */
+let FO = null;   // { id, choisie, edition, suppr }
+const fonctionsCatalogue = () => (EQUIPE && EQUIPE.fonctions) || [];
+const attr = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const nomFonctionPris = (nom, sauf) => ['Président(e)', 'Membre du bureau', ...fonctionsCatalogue().filter(x => x !== sauf)].some(x => x.toLowerCase() === nom.toLowerCase());
+function listeFonctions() {
+  const choisie = FO.choisie;
+  const ligne = (nom, defaut) => {
+    if (!defaut && FO.edition === nom) return `<div class="fo-ligne"><input class="fo-saisie" id="fo-edit" type="text" value="${attr(nom)}" maxlength="30" aria-label="Nouveau nom de la fonction ${attr(nom)}" data-entree="#fo-edit-ok">
+      <button class="btn-icone" type="button" id="fo-edit-ok" data-action="fonction-edit-ok" data-nom="${attr(nom)}">${ICO.ok}<span class="sr-only">Enregistrer le nom</span></button>
+      <button class="btn-icone" type="button" data-action="fonction-edit-annuler">${ICO.fermer}<span class="sr-only">Annuler</span></button></div>`;
+    if (!defaut && FO.suppr === nom) return `<div class="fo-ligne fo-ligne--suppr"><span class="fo-ligne__texte">Supprimer « ${nom} » ?</span>
+      <button class="btn btn--petit btn--danger" type="button" data-action="fonction-suppr-ok" data-nom="${attr(nom)}">Supprimer</button>
+      <button class="btn btn--petit btn--contour" type="button" data-action="fonction-suppr-annuler">Garder</button></div>`;
+    return `<div class="fo-ligne"><label><input type="radio" name="fo-choix" value="${attr(nom)}"${nom === choisie ? ' checked' : ''}> <span>${nom}</span></label>
+      ${defaut ? '' : `<button class="btn-icone" type="button" data-action="fonction-edit" data-nom="${attr(nom)}">${ICO.crayon}<span class="sr-only">Renommer ${nom}</span></button>
+      <button class="btn-icone" type="button" data-action="fonction-suppr" data-nom="${attr(nom)}">${ICO.corbeille}<span class="sr-only">Supprimer ${nom}</span></button>`}</div>`;
+  };
+  const connues = [...fonctionsCatalogue(), ...(choisie && choisie !== 'Membre du bureau' && !fonctionsCatalogue().includes(choisie) ? [choisie] : [])];
+  return `<div class="choix">${ligne('Membre du bureau', true)}${connues.map(n => ligne(n, false)).join('')}</div>
+    <div class="fo-ligne fo-ajout"><input class="fo-saisie" id="fo-nouvelle" type="text" maxlength="30" placeholder="Nouvelle fonction" aria-label="Nouvelle fonction" data-entree="#fo-ajouter">
+      <button class="btn-icone" type="button" id="fo-ajouter" data-action="fonction-ajouter-ok">${ICO.plus}<span class="sr-only">Ajouter la fonction</span></button></div>
+    <p class="erreur" id="fo-err" role="alert" hidden></p>`;
+}
+function rafraichirFonctions() {
+  const c = $('input[name=fo-choix]:checked'); if (c) FO.choisie = c.value;
+  $('#fo-liste').innerHTML = listeFonctions();
+}
+function erreurFonction(msg) { const e = $('#fo-err'); if (e) { e.textContent = msg; e.hidden = !msg; } }
 function ouvrirFonction(id, fonction) {
   const c = comptePar(id);
-  feuille(`Fonction de ${c ? c.prenom : ''}`, `<form class="formulaire" id="form-fonction" data-form="fonction" data-id="${id}" novalidate>
-    <div class="champ"><label for="fo-fonction">Fonction</label><select id="fo-fonction">${optionsFonctions((EQUIPE && EQUIPE.fonctions) || [], fonction)}</select></div>
-    <p class="meta">Les fonctions se créent et se modifient plus bas, dans « Fonctions du bureau ».</p></form>`, { valider: 'Enregistrer', formulaire: 'form-fonction' });
+  FO = { id, choisie: fonction, edition: null, suppr: null };
+  feuille(`Fonction de ${c ? c.prenom : ''}`, `<form class="formulaire" id="form-fonction" data-form="fonction" data-id="${id}" novalidate><div id="fo-liste">${listeFonctions()}</div></form>`, { valider: 'Enregistrer', formulaire: 'form-fonction' });
 }
 async function enregistrerFonction(f) {
-  const r = await operer('compte-fonction', { id: f.dataset.id, fonction: $('#fo-fonction').value });
+  const choix = $('input[name=fo-choix]:checked', f);
+  const r = await operer('compte-fonction', { id: f.dataset.id, fonction: choix ? choix.value : 'Membre du bureau' });
   if (!r.ok) return;
   fermerFeuille(); rendre({ garderScroll: true });
   toast('Fonction enregistrée.');
 }
-async function ajouterFonction(f) {
-  const i = $('#fa-nom');
-  const nom = i.value.trim();
-  const existe = ['Président(e)', 'Membre du bureau', ...((EQUIPE && EQUIPE.fonctions) || [])].some(x => x.toLowerCase() === nom.toLowerCase());
-  if (erreurChamp(i, '#fa-nom-err', nom && !existe ? '' : 'Indiquez une fonction, différente de celles qui existent.')) { i.focus(); return; }
-  const r = await operer('fonction-ajouter', { nom });
-  if (!r.ok) return;
-  rendre({ garderScroll: true });
-  toast(`La fonction « ${nom} » est ajoutée.`);
-}
-function ouvrirRenommerFonction(nom) {
-  feuille('Renommer la fonction', `<form class="formulaire" id="form-fonction-renom" data-form="fonction-renom" data-nom="${nom.replace(/"/g, '&quot;')}" novalidate>
-    ${champTexte('fr-nom', 'Nom de la fonction', nom, { max: 30, erreur: 'Indiquez un nom, différent des autres fonctions.' })}
-    <p class="meta">Les personnes qui ont cette fonction la gardent, sous son nouveau nom.</p></form>`, { valider: 'Enregistrer', formulaire: 'form-fonction-renom' });
-}
-async function renommerFonction(f) {
-  const i = $('#fr-nom');
-  const nom = i.value.trim();
-  const ancien = f.dataset.nom;
-  const autres = ['Président(e)', 'Membre du bureau', ...((EQUIPE && EQUIPE.fonctions) || []).filter(x => x !== ancien)];
-  if (erreurChamp(i, '#fr-nom-err', nom && !autres.some(x => x.toLowerCase() === nom.toLowerCase()) ? '' : 'Indiquez un nom, différent des autres fonctions.')) { i.focus(); return; }
-  const r = await operer('fonction-renommer', { ancien, nom });
-  if (!r.ok) return;
-  fermerFeuille(); rendre({ garderScroll: true });
-  toast('Fonction renommée.');
-}
-function confirmerSuppressionFonction(nom) {
-  const noms = ((EQUIPE && EQUIPE.actifs) || []).filter(a => a.fonction === nom).map(a => a.prenom);
-  feuille('Supprimer ?', `<form class="formulaire" id="form-fonction-sup" data-form="fonction-sup" data-nom="${nom.replace(/"/g, '&quot;')}" novalidate>
-    <p><b>${nom}</b></p>
-    <p class="meta">${noms.length ? `${noms.join(', ')} ${noms.length > 1 ? 'redeviennent' : 'redevient'} « Membre du bureau ».` : 'Personne n’a cette fonction.'}</p></form>`, { valider: 'Supprimer', formulaire: 'form-fonction-sup', danger: true });
-}
-async function supprimerFonction(f) {
-  const nom = f.dataset.nom;
-  const r = await operer('fonction-supprimer', { nom });
-  if (!r.ok) return;
-  fermerFeuille(); rendre({ garderScroll: true });
-  toast(`La fonction « ${nom} » est supprimée.`);
+async function actionFonction(act, nom) {
+  if (act === 'fonction-edit') { FO.edition = nom; FO.suppr = null; rafraichirFonctions(); const i = $('#fo-edit'); if (i) { i.focus(); i.select(); } return; }
+  if (act === 'fonction-suppr') { FO.suppr = nom; FO.edition = null; rafraichirFonctions(); return; }
+  if (act === 'fonction-edit-annuler' || act === 'fonction-suppr-annuler') { FO.edition = null; FO.suppr = null; rafraichirFonctions(); return; }
+  if (act === 'fonction-ajouter-ok') {
+    const i = $('#fo-nouvelle'); const n = i.value.trim();
+    if (!n || nomFonctionPris(n)) { erreurFonction(n ? 'Cette fonction existe déjà.' : 'Écrivez le nom de la fonction.'); i.focus(); return; }
+    const r = await operer('fonction-ajouter', { nom: n });
+    if (!r.ok) return;
+    FO.choisie = n; rafraichirFonctions(); rendre({ garderScroll: true });
+    $('#fo-nouvelle').focus();
+    return;
+  }
+  if (act === 'fonction-edit-ok') {
+    const i = $('#fo-edit'); const n = i.value.trim();
+    if (!n || nomFonctionPris(n, nom)) { erreurFonction(n ? 'Cette fonction existe déjà.' : 'Écrivez le nom de la fonction.'); i.focus(); return; }
+    const r = await operer('fonction-renommer', { ancien: nom, nom: n });
+    if (!r.ok) return;
+    if (FO.choisie === nom) FO.choisie = n;
+    FO.edition = null; rafraichirFonctions(); rendre({ garderScroll: true });
+    return;
+  }
+  if (act === 'fonction-suppr-ok') {
+    const r = await operer('fonction-supprimer', { nom });
+    if (!r.ok) return;
+    if (FO.choisie === nom) FO.choisie = 'Membre du bureau';
+    FO.suppr = null; rafraichirFonctions(); rendre({ garderScroll: true });
+    toast(`La fonction « ${nom} » est supprimée.`);
+  }
 }
 function ouvrirMdpMembre(id) {
   const c = comptePar(id);

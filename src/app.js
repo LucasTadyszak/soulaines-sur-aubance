@@ -411,9 +411,6 @@ async function soumettre(f) {
   if (type === 'mdp') { changerMdpForm(f); return; }
   if (type === 'passation') { passerPresidence(f); return; }
   if (type === 'fonction') { enregistrerFonction(f); return; }
-  if (type === 'fonction-ajout') { ajouterFonction(f); return; }
-  if (type === 'fonction-renom') { renommerFonction(f); return; }
-  if (type === 'fonction-sup') { supprimerFonction(f); return; }
   if (type === 'mdp-membre') { enregistrerMdpMembre(f); return; }
   if (type === 'retrait') { enregistrerRetrait(f); return; }
   if (type === 'evenement') { enregistrerEvenement(f); return; }
@@ -596,8 +593,7 @@ document.addEventListener('click', ev => {
     case 'compte-accepter': accepterCompte(id); break;
     case 'compte-refuser': refuserCompte(id); break;
     case 'compte-fonction': ouvrirFonction(id, el.dataset.fonction); break;
-    case 'fonction-renommer': ouvrirRenommerFonction(el.dataset.nom); break;
-    case 'fonction-supprimer': confirmerSuppressionFonction(el.dataset.nom); break;
+    case 'fonction-edit': case 'fonction-edit-ok': case 'fonction-edit-annuler': case 'fonction-suppr': case 'fonction-suppr-ok': case 'fonction-suppr-annuler': case 'fonction-ajouter-ok': actionFonction(act, el.dataset.nom); break;
     case 'compte-mdp': ouvrirMdpMembre(id); break;
     case 'compte-retirer': ouvrirRetrait(id); break;
     case 'deroule-ajouter': ajouterLigneDeroule(el.closest('form')); break;
@@ -624,6 +620,7 @@ document.addEventListener('click', ev => {
 document.addEventListener('keydown', ev => {
   if (ev.key !== 'Enter' || ev.isComposing || ev.defaultPrevented) return;
   const t = ev.target;
+  if (t.dataset && t.dataset.entree) { ev.preventDefault(); $(t.dataset.entree).click(); return; }   // Entrée dans un champ d'une ligne : valide cette ligne
   if (!t.matches || !t.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"])')) return;
   const f = t.form;
   if (!f || !f.dataset.form) return;

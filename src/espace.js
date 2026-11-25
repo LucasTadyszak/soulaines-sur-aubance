@@ -608,24 +608,23 @@ function joursDeFete(f) {
   if (fin > deb) for (let x = d(deb), n = 0; n < 14; n++) { x.setDate(x.getDate() + 1); const iso = isoDe(x); if (iso > fin) break; jours.push(iso); }
   return jours;
 }
-// Le choix du jour n'apparaît que pour une fête de plusieurs jours
+// Chaque moment du programme a un jour (parmi ceux de l'événement) et une heure
 function majJoursDeroule(f) {
   const jours = joursDeFete(f);
-  const plusieurs = jours.length > 1;
   $$('#ev-deroule .ligne-deroule', f).forEach(l => {
     const sel = $('.ld-jour-sel', l);
     const garde = sel.value || sel.dataset.jour || '';
     sel.innerHTML = jours.map(j => `<option value="${j}">${cap(JOURS[d(j).getDay()])} ${jourTxt(d(j))} ${MOIS[d(j).getMonth()]}</option>`).join('');
     sel.value = jours.includes(garde) ? garde : (jours[0] || '');
     sel.dataset.jour = '';
-    $('.ld-jour', l).hidden = !plusieurs;
+    $('.ld-jour', l).hidden = !jours.length;   // le jour est toujours demandé
   });
 }
 function lireDeroule(f) {
   const plusieurs = joursDeFete(f).length > 1;
-  const lignes = $$('#ev-deroule .ligne-deroule', f).map(l => ({ hm: $('.ld-heure-champ', l).value, t: $('.ld-texte-champ', l).value.trim(), jour: plusieurs ? $('.ld-jour-sel', l).value : '' }))
+  const lignes = $$('#ev-deroule .ligne-deroule', f).map(l => ({ hm: $('.ld-heure-champ', l).value, t: $('.ld-texte-champ', l).value.trim(), jour: $('.ld-jour-sel', l).value || '' }))
     .filter(x => x.hm || x.t);
-  if (plusieurs) lignes.sort((a, b) => (a.jour + a.hm).localeCompare(b.jour + b.hm));
+  lignes.sort((a, b) => (a.jour + a.hm).localeCompare(b.jour + b.hm));
   return lignes.map(x => {
     const h = x.hm ? `${plusieurs && x.jour ? `${JOURS[d(x.jour).getDay()].slice(0, 3)}. ` : ''}${heureDeHhmm(x.hm)}` : '';
     return x.hm ? [h, x.t, x.jour || null, x.hm] : [h, x.t];

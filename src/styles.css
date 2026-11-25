@@ -1177,13 +1177,12 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
 /* ---------- Déroulé : une ligne par moment ---------- */
 .champ--deroule .etiquette { display: block; margin-bottom: 8px; font-weight: 600; }
 .deroule-editeur { display: grid; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
-.ligne-deroule { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) 52px; grid-template-areas: "jour jour" "heure suppr" "texte texte"; align-items: end; padding: 14px; border-radius: var(--r); background: var(--carte); border: 1px solid var(--bord-carte); }
+.ligne-deroule { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) 52px; grid-template-areas: "jour suppr" "heure heure" "texte texte"; align-items: end; padding: 14px; border-radius: var(--r); background: var(--carte); border: 1px solid var(--bord-carte); }
 .ligne-deroule .champ { min-width: 0; }
 .ligne-deroule .champ[hidden] { display: none; }
 .ligne-deroule label { display: grid; gap: 6px; font-size: .875rem; font-weight: 600; }
 .ligne-deroule input, .ligne-deroule select { min-width: 0; min-height: 46px; font-size: 1rem; padding: 8px 12px; font-weight: 400; }
 .ld-jour { grid-area: jour; } .ld-heure { grid-area: heure; } .ld-texte { grid-area: texte; } .ld-suppr { grid-area: suppr; justify-self: end; }
 @media (min-width: 640px) {
-  .ligne-deroule { grid-template-columns: 130px minmax(0, 1fr) 48px; grid-template-areas: "heure texte suppr"; }
-  .ligne-deroule:has(.ld-jour:not([hidden])) { grid-template-columns: 170px 130px minmax(0, 1fr) 48px; grid-template-areas: "jour heure texte suppr"; }
+  .ligne-deroule { grid-template-columns: 170px 130px minmax(0, 1fr) 48px; grid-template-areas: "jour heure texte suppr"; }
 }

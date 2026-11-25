@@ -729,10 +729,10 @@ function confirmerSuppressionEvenement(id) {
   if (!e) return;
   const planning = !!ORGA[id];
   const prive = !!e.visibilite && e.visibilite !== 'public';
-  feuille('Supprimer cet événement ?', `<form class="formulaire" id="form-sup-evt" data-form="evenement-sup" data-id="${id}" novalidate>
+  feuille('Supprimer ?', `<form class="formulaire" id="form-sup-evt" data-form="evenement-sup" data-id="${id}" novalidate>
     <p><b>${e.titre}</b>, ${dateLongue(e.date)}</p>
     <p class="meta">${prive ? 'Il disparaît de l’espace bénévoles.' : 'Il disparaît du site (agenda, réservations). Le lien HelloAsso, lui, n’est pas touché : pensez à fermer la billetterie si besoin.'}</p>
-    ${planning ? `<label class="case"><input type="checkbox" id="se-planning"> <span>Supprimer aussi son planning de bénévoles (étapes et inscriptions)</span></label><p class="erreur" id="se-planning-err" hidden>Cochez la case pour confirmer, ou gardez la fête.</p>` : ''}</form>`, { valider: 'Supprimer', formulaire: 'form-sup-evt' });
+    ${planning ? `<label class="case"><input type="checkbox" id="se-planning"> <span>Supprimer aussi son planning de bénévoles (étapes et inscriptions)</span></label><p class="erreur" id="se-planning-err" hidden>Cochez la case pour confirmer, ou gardez la fête.</p>` : ''}</form>`, { valider: 'Supprimer', formulaire: 'form-sup-evt', danger: true });
 }
 async function supprimerEvenement(f) {
   const id = f.dataset.id;

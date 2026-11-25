@@ -1416,6 +1416,7 @@ function pageEvenements() {
       <div class="boite__actions">
         <a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon} Modifier<span class="sr-only"> : ${e.titre}</span></a>
         ${estPrive(e) ? `<a class="lien-ico" href="#/benevoles/evenement/${e.id}">Voir<span class="sr-only"> : ${e.titre}</span></a>` : `<a class="lien-ico" href="#/evenement/${e.id}">Voir sur le site<span class="sr-only"> : ${e.titre}</span></a>`}
+        <button class="lien-ico lien-ico--rouge" type="button" data-action="evenement-supprimer" data-id="${e.id}">${ICO.corbeille} Supprimer<span class="sr-only"> : ${e.titre}</span></button>
       </div></li>`;
   return `${bandeCoulisses('evenements')}
   <section class="bloc bloc--serre"><div class="wrap colonne">

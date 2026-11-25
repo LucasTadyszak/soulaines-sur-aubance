@@ -1128,6 +1128,16 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
 .entree__bureau { display: grid; gap: 10px; justify-items: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--trait-doux); }
 .pastille-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--rouge); color: #fff; font-size: .75rem; font-weight: 700; line-height: 1; }
 .btn--danger { color: var(--rouge); border-color: var(--rouge); }
+.lien-ico--rouge, .lien-ico--rouge .ico { color: var(--rouge); }
+/* Confirmation de suppression : action destructive en rouge, texte lisible et boutons à portée du pouce */
+.feuille--danger .feuille__bouton--droite { color: var(--rouge); }
+.feuille--danger .feuille__corps .formulaire { gap: 12px; }
+.feuille--danger .feuille__corps .formulaire p:not(.erreur) { overflow-wrap: anywhere; }
+.feuille--danger .feuille__corps .meta { color: var(--gris); }
+@media (max-width: 719px) {
+  .boutons .btn--danger { flex: 1 1 100%; justify-content: center; }
+  .boite__actions .lien-ico { min-height: 44px; }
+}
 .journal .boite__titre { font-weight: 500; }
 
 /* ---------- Lieu : suggestions d'adresses ---------- */

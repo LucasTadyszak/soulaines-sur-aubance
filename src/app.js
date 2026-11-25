@@ -236,9 +236,10 @@ function toast(msg, annuler = null) {
 ['mouseleave', 'focusout'].forEach(n => $('#toast').addEventListener(n, () => { if ($('#toast').classList.contains('visible')) armerToast(); }));
 
 /* ---------- Feuille (petite boîte de choix ou de saisie) ---------- */
-function feuille(titre, corps, { valider = '', formulaire = '', groupee = false } = {}) {
+function feuille(titre, corps, { valider = '', formulaire = '', groupee = false, danger = false } = {}) {
   const f = $('#feuille');
   f.classList.toggle('feuille--groupee', groupee);
+  f.classList.toggle('feuille--danger', danger);
   // Saisie : « Annuler » à gauche, « Enregistrer » à droite ; sinon un simple « Fermer »
   const gauche = valider ? '<button class="feuille__bouton feuille__bouton--gauche" type="button" data-action="fermer-feuille">Annuler</button>' : '';
   const droite = valider

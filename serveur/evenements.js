@@ -14,7 +14,25 @@ const texte = (v, min, max) => { const x = texteBrut(v, min, max); return x === 
 export const ILLUSTRATIONS = ['cartes', 'rando', 'boules', 'guitare', 'lampions', 'livre', 'village'];
 export const COULEURS = ['terre', 'vert', 'creme'];
 export const MAX_EVENEMENTS = 80;
+
+/* Qui voit une fête : « public » (le site, par défaut quand rien n'est indiqué), « benevoles » (bureau et bénévoles
+   connectés à l'espace) ou « bureau » (le bureau seul). Les deux derniers ne sortent jamais sur le site public. */
+export const VISIBILITES = ['public', 'benevoles', 'bureau'];
+export const estPublic = e => !e.visibilite || e.visibilite === 'public';
+export const publiques = liste => liste.filter(estPublic);
+export const privesPour = (liste, role) => liste.filter(e => !estPublic(e) && (role === 'bureau' || (role === 'benevole' && e.visibilite === 'benevoles')));
 export const FICHIER_EVENEMENTS = 'espace/evenements.json';
+
+// Lien de réunion ou de document : une adresse https, rien d'autre
+function lienHttps(v) {
+  if (v === null || v === undefined || v === '') return { valeur: null };
+  if (typeof v !== 'string' || v.length > 300) return { erreur: true };
+  try {
+    const u = new URL(v.trim());
+    if (u.protocol !== 'https:' || u.username || u.password) return { erreur: true };
+    return { valeur: u.href };
+  } catch (e) { return { erreur: true }; }
+}
 
 const copie = v => JSON.parse(JSON.stringify(v));
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -47,20 +65,20 @@ export function identifiantLibre(titre, date, liste) {
 export function fabriquerFiche(d, existante = null) {
   const ko = champ => ({ erreur: 'invalide', champ });
   if (!d || typeof d !== 'object') return ko('donnees');
+  // Visibilité : celle qu'on indique, sinon celle de la fiche modifiée, sinon le site public
+  const visibilite = d.visibilite === undefined || d.visibilite === null ? (existante && existante.visibilite) || 'public' : d.visibilite;
+  if (!VISIBILITES.includes(visibilite)) return ko('visibilite');
+  const prive = visibilite !== 'public';
+
+  /* ----- Le tronc commun, le même pour une fête du village et un événement privé ----- */
   const titre = texte(d.titre, 1, 80);
   if (!titre) return ko('titre');
-  const categorie = texte(d.categorie, 1, 40);
-  if (!categorie) return ko('categorie');
-  const type = texte(d.type, 1, 100);
-  if (!type) return ko('type');
+  let categorie = 'Événement';
+  if (d.categorie !== undefined && d.categorie !== null && d.categorie !== '') { categorie = texte(d.categorie, 1, 40); if (!categorie) return ko('categorie'); }
   const lieu = texte(d.lieu, 1, 80);
   if (!lieu) return ko('lieu');
   const resume = texte(d.resume, 1, 300);
   if (!resume) return ko('resume');
-  const pourQui = texte(d.pourQui, 1, 100);
-  if (!pourQui) return ko('pourQui');
-  const acces = texte(d.acces, 1, 120);
-  if (!acces) return ko('acces');
   if (!dateValide(d.date)) return ko('date');
   if (typeof d.debut !== 'string' || !HEURE.test(d.debut)) return ko('debut');
   // Fin : le même jour (après le début) ou un jour suivant
@@ -70,15 +88,6 @@ export function fabriquerFiche(d, existante = null) {
     dateFin = d.dateFin;
   }
   if (typeof d.fin !== 'string' || !HEURE.test(d.fin) || (!dateFin && d.fin <= d.debut)) return ko('fin');
-  const gratuit = d.gratuit === true;
-  let prix = 'Gratuit';
-  if (!gratuit) { prix = texte(d.prix, 1, 20); if (!prix) return ko('prix'); }
-  let prixDetail = '';
-  if (d.prixDetail !== undefined && d.prixDetail !== null && d.prixDetail !== '') { prixDetail = texte(d.prixDetail, 1, 40); if (!prixDetail) return ko('prixDetail'); }
-  if (!Array.isArray(d.tarifs) || d.tarifs.length > 8) return ko('tarifs');
-  const tarifs = [];
-  for (const t of d.tarifs) { const x = texte(t, 1, 120); if (x) tarifs.push(x); else if (String(t || '').trim()) return ko('tarifs'); }
-  if (!tarifs.length) tarifs.push(gratuit ? 'Gratuit' : prix);
   if (!Array.isArray(d.deroule) || d.deroule.length > 20) return ko('deroule');
   const deroule = [];
   for (const l of d.deroule) {
@@ -93,8 +102,40 @@ export function fabriquerFiche(d, existante = null) {
     if ((jour !== null && !dateValide(jour)) || (hm !== null && (typeof hm !== 'string' || !HEURE.test(hm)))) return ko('deroule');
     deroule.push(hm ? (jour ? [h, t, jour, hm] : [h, t, null, hm]) : [h, t]);
   }
-  let benevoles = 'Un coup de main est le bienvenu.';
+  // Public : l'appel aux bénévoles. Privé : les personnes attendues (même champ, même taille)
+  let benevoles = prive ? '' : 'Un coup de main est le bienvenu.';
   if (d.benevoles !== undefined && d.benevoles !== null && d.benevoles !== '') { benevoles = texte(d.benevoles, 1, 160); if (!benevoles) return ko('benevoles'); }
+  const base = {
+    id: existante ? existante.id : null,
+    ...(prive ? { visibilite } : {}),
+    categorie, titre, affiche: existante && existante.titre === titre && existante.affiche ? existante.affiche : afficheDe(titre),
+    date: d.date, ...(dateFin ? { dateFin } : {}), debut: d.debut, fin: d.fin, heure: heureLisible(d.debut), lieu,
+    resume, deroule, benevoles,
+  };
+
+  /* ----- Événement privé : pas de tarif, de billetterie ni d'affiche ; un lien (visio, compte rendu) ----- */
+  if (prive) {
+    const lien = lienHttps(d.lien);
+    if (lien.erreur) return ko('lien');
+    return { fiche: { ...base, lien: lien.valeur, couleur: 'creme', illu: 'village' } };
+  }
+
+  /* ----- Fête du village : ce qui s'affiche sur le site public ----- */
+  let type = categorie;
+  if (d.type !== undefined && d.type !== null && d.type !== '') { type = texte(d.type, 1, 100); if (!type) return ko('type'); }
+  const pourQui = texte(d.pourQui, 1, 100);
+  if (!pourQui) return ko('pourQui');
+  const acces = texte(d.acces, 1, 120);
+  if (!acces) return ko('acces');
+  const gratuit = d.gratuit === true;
+  let prix = 'Gratuit';
+  if (!gratuit) { prix = texte(d.prix, 1, 20); if (!prix) return ko('prix'); }
+  let prixDetail = '';
+  if (d.prixDetail !== undefined && d.prixDetail !== null && d.prixDetail !== '') { prixDetail = texte(d.prixDetail, 1, 40); if (!prixDetail) return ko('prixDetail'); }
+  if (!Array.isArray(d.tarifs) || d.tarifs.length > 8) return ko('tarifs');
+  const tarifs = [];
+  for (const t of d.tarifs) { const x = texte(t, 1, 120); if (x) tarifs.push(x); else if (String(t || '').trim()) return ko('tarifs'); }
+  if (!tarifs.length) tarifs.push(gratuit ? 'Gratuit' : prix);
   const ha = lienHelloAsso(d.helloasso);
   if (ha.erreur) return ko('helloasso');
   if (!['ouvert', 'bientot'].includes(d.statut)) return ko('statut');
@@ -111,16 +152,14 @@ export function fabriquerFiche(d, existante = null) {
   }
   const illu = ILLUSTRATIONS.includes(d.illu) ? d.illu : (existante && existante.illu) || 'village';
   const couleur = COULEURS.includes(d.couleur) ? d.couleur : (existante && existante.couleur) || 'creme';
-  const fiche = {
-    id: existante ? existante.id : null,
-    categorie, titre, affiche: existante && existante.titre === titre && existante.affiche ? existante.affiche : afficheDe(titre), type,
-    date: d.date, ...(dateFin ? { dateFin } : {}), debut: d.debut, fin: d.fin, heure: heureLisible(d.debut), lieu,
-    gratuit, prix, prixDetail, tarifs,
-    cta: gratuit ? 'Je participe' : 'Je réserve ma place',
-    statut: d.statut, ...(ouverture ? { ouverture } : {}), ...(ouvertureHeure ? { ouvertureHeure } : {}),
-    couleur, illu, resume, pourQui, acces, deroule, benevoles, helloasso: ha.valeur,
+  return {
+    fiche: {
+      ...base, type, gratuit, prix, prixDetail, tarifs,
+      cta: gratuit ? 'Je participe' : 'Je réserve ma place',
+      statut: d.statut, ...(ouverture ? { ouverture } : {}), ...(ouvertureHeure ? { ouvertureHeure } : {}),
+      couleur, illu, pourQui, acces, helloasso: ha.valeur,
+    },
   };
-  return { fiche };
 }
 
 // Ce qui a changé entre deux fiches (pour le journal) : la liste des champs, jamais les valeurs

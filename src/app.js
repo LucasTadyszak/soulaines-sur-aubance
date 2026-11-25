@@ -596,7 +596,7 @@ document.addEventListener('click', ev => {
     case 'compte-retirer': ouvrirRetrait(id); break;
     case 'deroule-ajouter': ajouterLigneDeroule(el.closest('form')); break;
     case 'deroule-retirer': retirerLigneDeroule(el); break;
-    case 'as-retour': assistantAller(el.closest('form'), Number(el.closest('form').dataset.etape) - 1); break;
+    case 'as-retour': assistantPrecedent(el.closest('form')); break;
     case 'evenement-supprimer': confirmerSuppressionEvenement(id); break;
     case 'traiter': traiterBoite(el.dataset.type, id, el.dataset.traite === 'oui'); break;
     case 'copier-adresses': (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.adresses) : Promise.reject()).then(() => toast('Adresses copiées : collez-les dans votre messagerie.'), () => toast('Copie impossible sur cet appareil.')); break;
@@ -649,6 +649,7 @@ document.addEventListener('change', ev => {
   if (t.name === 'fe-acces' && EDITION) { EDITION.acces = t.value; $('.fe-inscription').hidden = t.value === 'info'; majInscrits(); }
   if (t.id === 'ev-gratuit') { $('#ev-prix-champ').hidden = t.checked; }
   if (t.name === 'ev-statut') { $('#ev-ouverture-champ').hidden = t.value !== 'bientot'; }
+  if (t.name === 'ev-visibilite' && t.closest('form') && !t.closest('form.assistant')) appliquerVisibilite(t.closest('form'));
   if (t.name === 'ps-apres') { $('#ps-fonction-champ').hidden = t.value !== 'bureau'; }
 });
 

@@ -456,6 +456,84 @@ test('fêtes : le bureau crée, modifie et supprime ; le site public suit', asyn
   assert.ok(!(await publics()).evenements.some(e => e.id === 'ranconte'));
 });
 
+const fichePrivee = (extra = {}) => ({
+  visibilite: 'benevoles', titre: 'Réunion de préparation', categorie: '', date: '2027-02-10', debut: '18:30', fin: '20:00', lieu: 'Mairie',
+  resume: 'On prépare la soirée crêpes.', deroule: [['18 h 30', 'Tour de table'], ['19 h', 'Répartition des stands']], benevoles: 'Le bureau et les responsables de stand',
+  lien: 'https://visio.exemple.fr/salle-42', ...extra,
+});
+
+test('événements privés : même modèle que les fêtes, visibles selon la visibilité choisie, jamais du public', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  const nadia = await entrer(api, 'ABCD-2345', 'nadia');
+  const publics = async () => (await api.appel('GET', 'evenements')).donnees.evenements;
+  const avant = (await publics()).length;
+
+  // Création : pas de tarif ni de « pour qui » à fournir ; la catégorie est libre (facultative)
+  const c = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee() }, cookie: pres });
+  assert.equal(c.statut, 200);
+  const cree = c.donnees.prives.find(e => e.id === 'reunion-de-preparation');
+  assert.equal(cree.visibilite, 'benevoles');
+  assert.equal(cree.categorie, 'Événement', 'catégorie par défaut');
+  assert.equal(cree.heure, '18 h 30');
+  assert.equal(cree.lien, 'https://visio.exemple.fr/salle-42');
+  assert.equal(cree.tarifs, undefined, 'un événement privé n’a pas de tarif');
+  assert.equal(c.donnees.evenements.length, avant, 'la réponse « evenements » ne contient que les fêtes publiques');
+
+  const b = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee({ visibilite: 'bureau', titre: 'Point trésorerie' }) }, cookie: pres });
+  assert.equal(b.statut, 200);
+
+  // Le public ne voit jamais un événement privé
+  assert.equal((await publics()).length, avant);
+  assert.ok(!JSON.stringify((await api.appel('GET', 'evenements')).donnees).includes('Réunion de préparation'));
+  // Un visiteur sans session n'a pas accès à l'état
+  assert.equal((await api.appel('GET', 'espace/etat')).statut, 401);
+  // Un bénévole voit « bureau et bénévoles », pas « bureau seulement » ; le bureau voit tout
+  const vuNadia = (await api.appel('GET', 'espace/etat', { cookie: nadia })).donnees.etat.prives.map(e => e.id);
+  assert.deepEqual(vuNadia, ['reunion-de-preparation']);
+  const vuBureau = (await api.appel('GET', 'espace/etat', { cookie: pres })).donnees.etat.prives.map(e => e.id).sort();
+  assert.deepEqual(vuBureau, ['point-tresorerie', 'reunion-de-preparation']);
+
+  // Validations propres au privé
+  const mal = (extra, champ) => api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee(extra) }, cookie: pres }).then(r => { assert.equal(r.statut, 400, champ); assert.equal(r.donnees.champ, champ); });
+  await mal({ lien: 'http://pas-securise.example/x' }, 'lien');
+  await mal({ lien: 'javascript:alert(1)' }, 'lien');
+  await mal({ visibilite: 'tout-le-monde' }, 'visibilite');
+  await mal({ resume: '' }, 'resume');
+  await mal({ fin: '17:00' }, 'fin');
+
+  // Un bénévole ne peut rien modifier
+  assert.equal((await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'reunion-de-preparation', donnees: fichePrivee() }, cookie: nadia })).statut, 403);
+
+  // Modifier sans préciser la visibilité la conserve ; la rendre publique exige les champs d'une fête
+  const m = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'reunion-de-preparation', donnees: fichePrivee({ visibilite: undefined, lieu: 'Foyer rural' }) }, cookie: pres });
+  assert.equal(m.statut, 200);
+  assert.equal(m.donnees.prives.find(e => e.id === 'reunion-de-preparation').visibilite, 'benevoles');
+  const sansTarif = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'reunion-de-preparation', donnees: fichePrivee({ visibilite: 'public' }) }, cookie: pres });
+  assert.equal(sansTarif.statut, 400);
+  assert.equal(sansTarif.donnees.champ, 'pourQui');
+  const publie = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'reunion-de-preparation', donnees: fichePrivee({ visibilite: 'public', pourQui: 'Tout public', acces: 'Plain-pied', gratuit: true, tarifs: [], statut: 'ouvert', lien: undefined }) }, cookie: pres });
+  assert.equal(publie.statut, 200);
+  assert.equal((await publics()).length, avant + 1, 'devenu public : sur le site');
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: nadia })).donnees.etat.prives.length, 0);
+
+  // Suppression
+  assert.equal((await api.appel('POST', 'espace/evenement/supprimer', { corps: { id: 'point-tresorerie' }, cookie: pres })).statut, 200);
+  const fin = await api.appel('GET', 'espace/etat', { cookie: pres });
+  assert.equal(fin.donnees.etat.prives.length, 0);
+});
+
+test('fêtes publiques : la catégorie et la ligne de description deviennent facultatives', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  const r = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: ficheType({ categorie: '', type: '' }) }, cookie: pres });
+  assert.equal(r.statut, 200);
+  const e = r.donnees.evenements.find(x => x.id === 'soiree-crepes');
+  assert.equal(e.categorie, 'Événement');
+  assert.equal(e.type, 'Événement');
+  assert.equal(e.visibilite, undefined, 'une fête publique ne porte pas de visibilité : le fichier reste compatible');
+});
+
 test('journal : qui a fait quoi, avec la date, sans données sensibles', async () => {
   const api = nouveau();
   const pres = await presidente(api);

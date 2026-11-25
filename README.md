@@ -11,10 +11,12 @@ et un **espace réservé aux bénévoles** (planning partagé des fêtes, inscri
   listées publiquement.
 - Espace bénévoles : on entre avec un code donné par le bureau, puis on choisit son prénom.
   Les inscriptions sont gardées sur le serveur : tout le monde voit les mêmes données.
-- **Nouvelle fête, pas à pas** : le bureau choisit d'abord le genre de fête (cartes, pétanque, randonnée, repas,
-  concert, balade contée, loto, vide-greniers, autre), puis répond en six étapes à des questions propres à ce
-  genre. Le résumé, les tarifs, le déroulé et les infos pratiques se préparent seuls ; tout reste modifiable.
-  Les questions de chaque genre sont dans `src/assistant.js` (`CATEGORIES_FETE`).
+- **Nouvel événement, pas à pas** (onglet *Créer*) : un seul parcours, sans modèle par genre. Le bureau choisit
+  d'abord qui voit l'événement : *le village* (visible sur le site, avec tarif, réservation HelloAsso et illustration),
+  *bureau et bénévoles* ou *bureau seulement* (réunions, préparation… visibles dans l'espace bénévoles, jamais sur
+  le site). Les questions communes : nom, catégorie libre, dates, lieu, description, programme ou ordre du jour,
+  bénévoles (ou personnes attendues) ; un lien (visio, compte rendu) pour les événements privés. La visibilité se
+  change plus tard dans *Événements*. Code : `src/assistant.js`, règles dans `serveur/evenements.js`.
 - Boîte du bureau : les messages du formulaire de contact, les abonnés à la lettre et les photos
   envoyées par les visiteurs arrivent dans l'onglet **Gestion** (réservé au bureau).
 - Hébergement : [Vercel](https://vercel.com). Données : Vercel Blob (stockage privé).

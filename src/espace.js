@@ -24,6 +24,8 @@ function proteger(v) {
   return v;
 }
 function appliquerEtat(e) {
+  // Les événements privés ne sont pas protégés ici : ils servent aussi à remplir le formulaire de modification (voir appliquerEvenements)
+  if (Array.isArray(e.prives)) PRIVES.splice(0, PRIVES.length, ...e.prives);
   e = proteger(e);
   Object.keys(ORGA).forEach(k => { delete ORGA[k]; });
   Object.assign(ORGA, e.orga || {});
@@ -79,8 +81,9 @@ async function chargerBoite() {
 }
 /* ---------- Site : les fêtes en vigueur et le bureau viennent du back-end (le bureau peut les modifier) ----------
    Les pages construites à la publication servent de point de départ ; si le back-end répond autre chose, on met à jour sur place. */
-function appliquerEvenements(liste, bureau) {
+function appliquerEvenements(liste, bureau, prives) {
   let change = false;
+  if (Array.isArray(prives) && JSON.stringify(prives) !== JSON.stringify(PRIVES)) { PRIVES.splice(0, PRIVES.length, ...prives); change = true; }
   if (Array.isArray(liste) && JSON.stringify(liste) !== JSON.stringify(EVENEMENTS)) { EVENEMENTS.splice(0, EVENEMENTS.length, ...liste); change = true; }
   if (Array.isArray(bureau) && JSON.stringify(bureau) !== JSON.stringify(BUREAU)) { BUREAU.splice(0, BUREAU.length, ...bureau); change = true; }
   return change;
@@ -113,8 +116,8 @@ async function preparerEspace(chemin) {
 async function rafraichirEspace() {
   if (!API_ACTIVE || !SESSION || !SESSION.membre || Date.now() - ETAT_LE < 20000) return;
   if ($('#feuille').open || $('.formulaire:focus-within')) return;
-  const avant = JSON.stringify([ORGA, PERSO, BROUILLONS]);
-  if (await chargerEtat() && JSON.stringify([ORGA, PERSO, BROUILLONS]) !== avant) rendre({ garderScroll: true });
+  const avant = JSON.stringify([ORGA, PERSO, BROUILLONS, PRIVES]);
+  if (await chargerEtat() && JSON.stringify([ORGA, PERSO, BROUILLONS, PRIVES]) !== avant) rendre({ garderScroll: true });
 }
 function sessionExpiree(avecMessage = true) {
   SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null;
@@ -659,22 +662,28 @@ function retirerLigneDeroule(bouton) {
 
 /* ----- Fêtes du site (bureau) ----- */
 function lireFormEvenement(f) {
-  const v = id => $(`#ev-${id}`, f).value.trim();
-  const gratuit = $('#ev-gratuit', f).checked;
+  const v = id => { const el = $(`#ev-${id}`, f); return el ? el.value.trim() : ''; };
+  const gratuit = !!$('#ev-gratuit', f) && $('#ev-gratuit', f).checked;
   const lignes = id => v(id).split('\n').map(x => x.trim()).filter(Boolean);
+  const statut = $('input[name=ev-statut]:checked', f);
   return {
+    visibilite: visibiliteDe(f) || undefined,
     titre: v('titre'), categorie: v('categorie'), type: v('type'), lieu: v('lieu'), date: v('date'), dateFin: v('dateFin') || null, debut: v('debut'), fin: v('fin'), resume: v('resume'), illu: v('illu'),
     gratuit, prix: gratuit ? undefined : v('prix'), prixDetail: v('prixDetail'), tarifs: lignes('tarifs'), helloasso: v('helloasso') || null,
-    statut: $('input[name=ev-statut]:checked', f).value, ouverture: v('ouverture') || null, ouvertureHeure: v('ouvertureHeure') || null,
-    pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'), ...(f.dataset.couleur ? { couleur: f.dataset.couleur } : {}),
+    statut: statut ? statut.value : 'ouvert', ouverture: v('ouverture') || null, ouvertureHeure: v('ouvertureHeure') || null,
+    pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'), lien: v('lien') || null, ...(f.dataset.couleur ? { couleur: f.dataset.couleur } : {}),
     deroule: lireDeroule(f),
   };
 }
-// Contrôle les champs de la fête (tous, ou seulement ceux de `ids`) : les marque en erreur et renvoie les identifiants fautifs
+// Contrôle les champs de l'événement (tous, ou seulement ceux de `ids`) : les marque en erreur et renvoie les identifiants fautifs.
+// Un événement privé n'a ni tarif, ni réservation, ni « pour qui / accès » : ces champs ne sont pas contrôlés.
 function verifierEvenement(f, donnees, ids = null) {
   const creation = !f.dataset.id;
+  const prive = donnees.visibilite === 'benevoles' || donnees.visibilite === 'bureau';
+  const public_ = k => !prive || !['pourQui', 'acces', 'prix', 'tarifs', 'helloasso', 'ouverture', 'ouvertureHeure'].includes(k);
   const regles = [
-    ...['titre', 'categorie', 'type', 'lieu', 'resume', 'pourQui', 'acces', 'debut'].map(k => [k, !donnees[k]]),
+    ...['titre', 'lieu', 'resume', 'debut'].map(k => [k, !donnees[k]]),
+    ...['pourQui', 'acces'].map(k => [k, !donnees[k]]),
     ['date', !donnees.date || (creation && donnees.date < isoDe(jourZero()))],
     ['prix', !donnees.gratuit && !donnees.prix],
     ['dateFin', !!donnees.dateFin && !!donnees.date && donnees.dateFin < donnees.date],
@@ -682,14 +691,15 @@ function verifierEvenement(f, donnees, ids = null) {
     ['ouverture', donnees.statut === 'bientot' && (!donnees.ouverture || donnees.ouverture > donnees.date)],
     ['ouvertureHeure', donnees.statut === 'bientot' && !!donnees.ouvertureHeure && donnees.ouverture === donnees.date && !!donnees.debut && donnees.ouvertureHeure >= donnees.debut],
     ['helloasso', !!donnees.helloasso && !/^https:\/\/(www\.)?helloasso\.com\//.test(donnees.helloasso)],
+    ['lien', prive && !!donnees.lien && !/^https:\/\/[^\s/]+/.test(donnees.lien)],
     ['tarifs', donnees.tarifs.length > 8 || donnees.tarifs.some(t => t.length > 120)],
     ['deroule', donnees.deroule.some(([h, t]) => !h || !t)],
-  ].filter(([k]) => !ids || ids.includes(k));
+  ].filter(([k]) => public_(k) && (!ids || ids.includes(k)));
   return regles.filter(([k, ko]) => marquer($(`#ev-${k}`, f), $(`#ev-${k}-err`, f), ko) && ko).map(([k]) => k);
 }
 async function enregistrerEvenement(f) {
   // Création pas à pas : « Continuer » tant qu'on n'est pas à la dernière étape
-  if (f.dataset.etapes && Number(f.dataset.etape) < Number(f.dataset.etapes)) { assistantSuivant(f); return; }
+  if (f.classList.contains('assistant') && !assistantDerniere(f)) { assistantSuivant(f); return; }
   const donnees = lireFormEvenement(f);
   const id = f.dataset.id;
   const kos = verifierEvenement(f, donnees);
@@ -710,30 +720,32 @@ async function enregistrerEvenement(f) {
     messageForm(f, '#ev-err', r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === 'plein' ? 'Il y a déjà trop de fêtes : supprimez les plus anciennes.' : 'L’enregistrement n’a pas abouti : vérifiez les champs.');
     return;
   }
-  appliquerEvenements(r.donnees.evenements);
+  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives);
   aller('#/benevoles/evenements');
-  toast(id ? `« ${donnees.titre} » est enregistrée : le site est à jour.` : `« ${donnees.titre} » est créée : elle est sur le site.`);
+  const ou = donnees.visibilite === 'bureau' ? 'visible du bureau seulement' : donnees.visibilite === 'benevoles' ? 'visible du bureau et des bénévoles' : 'sur le site';
+  toast(id ? `« ${donnees.titre} » est enregistré : ${ou}.` : `« ${donnees.titre} » est créé : ${ou}.`);
 }
 function confirmerSuppressionEvenement(id) {
-  const e = evt(id);
+  const e = evtTous(id);
   if (!e) return;
   const planning = !!ORGA[id];
-  feuille('Supprimer cette fête ?', `<form class="formulaire" id="form-sup-evt" data-form="evenement-sup" data-id="${id}" novalidate>
+  const prive = !!e.visibilite && e.visibilite !== 'public';
+  feuille('Supprimer cet événement ?', `<form class="formulaire" id="form-sup-evt" data-form="evenement-sup" data-id="${id}" novalidate>
     <p><b>${e.titre}</b>, ${dateLongue(e.date)}</p>
-    <p class="meta">Elle disparaît du site (agenda, réservations). Le lien HelloAsso, lui, n’est pas touché : pensez à fermer la billetterie si besoin.</p>
+    <p class="meta">${prive ? 'Il disparaît de l’espace bénévoles.' : 'Il disparaît du site (agenda, réservations). Le lien HelloAsso, lui, n’est pas touché : pensez à fermer la billetterie si besoin.'}</p>
     ${planning ? `<label class="case"><input type="checkbox" id="se-planning"> <span>Supprimer aussi son planning de bénévoles (étapes et inscriptions)</span></label><p class="erreur" id="se-planning-err" hidden>Cochez la case pour confirmer, ou gardez la fête.</p>` : ''}</form>`, { valider: 'Supprimer', formulaire: 'form-sup-evt' });
 }
 async function supprimerEvenement(f) {
   const id = f.dataset.id;
-  const e = evt(id);
+  const e = evtTous(id);
   const planning = !!ORGA[id];
   if (planning && !$('#se-planning').checked) { $('#se-planning-err').hidden = false; return; }
   const r = await appelApi('POST', '/api/espace/evenement/supprimer', { id, avecPlanning: planning });
   if (r.statut === 401) { sessionExpiree(); return; }
   if (!r.ok) { toast(MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'La suppression n’a pas abouti.'); return; }
   fermerFeuille();
-  appliquerEvenements(r.donnees.evenements);
+  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives);
   await chargerEtat();
   aller('#/benevoles/evenements');
-  toast(`« ${e ? e.titre : 'La fête'} » est supprimée du site.`);
+  toast(`« ${e ? e.titre : 'L’événement'} » est supprimé.`);
 }

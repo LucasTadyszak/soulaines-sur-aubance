@@ -19,6 +19,10 @@ const dateMois = iso => { const x = d(iso); return `${cap(MOIS[x.getMonth()])} $
 const jourZero = () => new Date(AUJOURDHUI.getFullYear(), AUJOURDHUI.getMonth(), AUJOURDHUI.getDate());
 const joursAvant = iso => Math.round((d(iso) - jourZero()) / 86400000);
 const evt = id => EVENEMENTS.find(e => e.id === id);
+// Public ou privé (le bureau gère les deux)
+const evtTous = id => evt(id) || PRIVES.find(e => e.id === id);
+const estPrive = e => !!e.visibilite && e.visibilite !== 'public';
+const badgeVisibilite = e => (estPrive(e) ? ` <span class="badge badge--gris">Privé : ${e.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'}</span>` : '');
 const membre = id => MEMBRES.find(m => m.id === id);
 const prenomDe = id => (membre(id) || { prenom: 'Ancien bénévole' }).prenom;
 const pluriel = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
@@ -736,7 +740,7 @@ function pageAgendaEspace() {
   if (!AGENDA_RESERVE) return null;
   const moi = moiConnecte();
   if (!moi) return SESSION && SESSION.role ? pageQui() : pageCode();
-  return `${bandeCoulisses('agenda')}${pageAgenda()}`;
+  return `${bandeCoulisses('agenda')}${pageAgenda()}${sectionPrives()}`;
 }
 
 function pageCode() {
@@ -1240,10 +1244,10 @@ const heureDeHhmm = hm => { const [a, b] = hm.split(':'); return `${Number(a)} h
 const ligneDeroule = ({ hm = '', t = '', jour = '' } = {}) => `<li class="ligne-deroule">
   <div class="champ ld-jour" hidden><label>Jour<select class="ld-jour-sel" data-jour="${val(jour)}"></select></label></div>
   <div class="champ ld-heure"><label>Heure<input type="time" class="ld-heure-champ" value="${val(hm)}"></label></div>
-  <div class="champ ld-texte"><label>Description<input type="text" class="ld-texte-champ" value="${val(t)}" maxlength="120" placeholder="Début des parties"></label></div>
+  <div class="champ ld-texte"><label>Description<input type="text" class="ld-texte-champ" value="${val(t)}" maxlength="120" placeholder="Accueil des participants"></label></div>
   <button class="btn-icone ld-suppr" type="button" data-action="deroule-retirer">${ICO.corbeille}<span class="sr-only">Retirer ce moment</span></button>
 </li>`;
-const champDeroule = lignes => `<div class="champ champ--deroule"><span class="etiquette" id="ev-deroule-titre">Déroulé <span class="facultatif">(facultatif)</span></span>
+const champDeroule = (lignes, libelle = 'Déroulé') => `<div class="champ champ--deroule"><span class="etiquette" id="ev-deroule-titre">${libelle} <span class="facultatif">(facultatif)</span></span>
   <div id="ev-deroule" tabindex="-1" role="group" aria-labelledby="ev-deroule-titre" aria-describedby="ev-deroule-err">
     <ol class="deroule-editeur">${(lignes.length ? lignes : [{}]).map(ligneDeroule).join('')}</ol>
     <button class="btn btn--contour btn--petit" type="button" data-action="deroule-ajouter">${ICO.plus} Ajouter un moment</button></div>
@@ -1398,30 +1402,78 @@ function pageEvenements() {
   const moi = moiConnecte();
   if (!moi) return pageCode();
   if (!estBureau(moi)) return pageReserveBureau();
-  const liste = EVENEMENTS.slice().sort(parDateEvt);
-  const aVenir = liste.filter(e => joursAvant(e.date) >= 0);
-  const passees = liste.filter(e => joursAvant(e.date) < 0).reverse();
-  const ligne = e => `<li class="boite__entree${joursAvant(e.date) < 0 ? ' boite__entree--traitee' : ''}">
+  const liste = [...EVENEMENTS, ...PRIVES].sort(parDateEvt);
+  const fini = e => joursAvant(e.dateFin || e.date) < 0;
+  const aVenir = liste.filter(e => !fini(e));
+  const passees = liste.filter(fini).reverse();
+  const ligne = e => `<li class="boite__entree${fini(e) ? ' boite__entree--traitee' : ''}">
       <div class="boite__corps">
-        <p class="boite__titre">${e.titre}${statutDe(e) === 'bientot' ? ' <span class="badge badge--gris">Bientôt</span>' : ''}${e.helloasso ? ' <span class="badge">HelloAsso</span>' : ''}</p>
-        <p class="meta">${cap(dateCourte(e.date))} ${d(e.date).getFullYear()}, ${e.heure} / ${e.lieu} / ${e.gratuit ? 'Gratuit' : e.prix}</p>
+        <p class="boite__titre">${e.titre}${badgeVisibilite(e)}${!estPrive(e) && statutDe(e) === 'bientot' ? ' <span class="badge badge--gris">Bientôt</span>' : ''}${e.helloasso ? ' <span class="badge">HelloAsso</span>' : ''}</p>
+        <p class="meta">${cap(dateCourte(e.date))} ${d(e.date).getFullYear()}, ${e.heure} / ${e.lieu}${estPrive(e) ? '' : ` / ${e.gratuit ? 'Gratuit' : e.prix}`}</p>
       </div>
       <div class="boite__actions">
         <a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon} Modifier<span class="sr-only"> : ${e.titre}</span></a>
-        <a class="lien-ico" href="#/evenement/${e.id}">Voir sur le site<span class="sr-only"> : ${e.titre}</span></a>
+        ${estPrive(e) ? `<a class="lien-ico" href="#/benevoles/evenement/${e.id}">Voir<span class="sr-only"> : ${e.titre}</span></a>` : `<a class="lien-ico" href="#/evenement/${e.id}">Voir sur le site<span class="sr-only"> : ${e.titre}</span></a>`}
       </div></li>`;
   return `${bandeCoulisses('evenements')}
   <section class="bloc bloc--serre"><div class="wrap colonne">
     <div class="entete-bloc"><h1 class="titre-page" id="titre-page" tabindex="-1">Événements</h1>
-      <a class="btn" href="#/benevoles/evenements/nouveau">${ICO.plus} Nouvelle fête</a></div>
-    <p class="meta">Ces fêtes sont celles du site public (agenda, réservations).</p>
+      <a class="btn" href="#/benevoles/evenements/nouveau">${ICO.plus} Nouvel événement</a></div>
+    <p class="meta">Les fêtes du village sont celles du site public (agenda, réservations). Les événements privés ne sont visibles que de l’équipe.</p>
   </div></section>
   <section class="bloc bloc--serre sans-haut" aria-labelledby="t-avenir"><div class="wrap colonne">
     <h2 class="titre-bloc espace-bas-s" id="t-avenir">À venir</h2>
-    ${aVenir.length ? `<ul class="boite">${aVenir.map(ligne).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucune fête à venir. Créez la prochaine !</p>'}
+    ${aVenir.length ? `<ul class="boite">${aVenir.map(ligne).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucun événement à venir. Créez le prochain !</p>'}
   </div></section>
   ${passees.length ? `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-passees"><div class="wrap colonne">
-    <h2 class="titre-bloc espace-bas-s" id="t-passees">Passées</h2><ul class="boite">${passees.map(ligne).join('')}</ul></div></section>` : ''}`;
+    <h2 class="titre-bloc espace-bas-s" id="t-passees">Passés</h2><ul class="boite">${passees.map(ligne).join('')}</ul></div></section>` : ''}`;
+}
+
+/* ---------- Événements privés : visibles de l'équipe, jamais du public ---------- */
+const lignePrive = e => `<li class="agenda-ligne">
+    ${tuile(e.date)}
+    <div class="agenda-ligne__texte">
+      <h3 class="agenda-ligne__titre"><a href="#/benevoles/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h3>
+      <p class="meta">${e.lieu} / ${e.heure}${e.categorie && e.categorie !== 'Événement' ? ` / ${e.categorie}` : ''}</p>
+    </div>
+    <div class="agenda-ligne__action">${badgeVisibilite(e).trim() || ''}</div>
+  </li>`;
+
+function sectionPrives() {
+  const l = PRIVES.filter(e => joursAvant(e.dateFin || e.date) >= 0).sort(parDateEvt);
+  if (!l.length) return '';
+  return `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-prives"><div class="wrap">
+    <h2 class="titre-bloc espace-bas-s" id="t-prives">Réunions et événements privés</h2>
+    <p class="meta">Visibles seulement dans l’espace bénévoles : ils n’apparaissent pas sur le site.</p>
+    <ul class="agenda-liste carte-blanche espace-haut-s">${l.map(lignePrive).join('')}</ul>
+  </div></section>`;
+}
+
+function pageEvenementPrive(id) {
+  if (!API_ACTIVE) return null;
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  const e = PRIVES.find(x => x.id === id);
+  if (!e) return null;
+  const fh = h => h === '23:59' ? 'minuit' : h.replace(':00', ' h').replace(':', ' h ');
+  const quand = e.dateFin && e.dateFin > e.date
+    ? `Du ${dateLongue(e.date)}, ${e.heure}<br>au ${dateLongue(e.dateFin)}, ${fh(e.fin)}`
+    : `${cap(dateLongue(e.date))}<br>${e.heure} à ${fh(e.fin)}`;
+  const lien = e.lien ? `<div>${ICO.externe}<dt>Lien</dt><dd><a class="lien-ico" href="${echapper(e.lien)}" target="_blank" rel="noopener">${echapper(e.lien.replace(/^https:\/\//, '').slice(0, 60))}<span class="sr-only"> (nouvel onglet)</span></a></dd></div>` : '';
+  return `${bandeCoulisses('agenda')}
+  ${entete({ titre: e.titre, chapo: `${e.categorie && e.categorie !== 'Événement' ? `${e.categorie} · ` : ''}${e.visibilite === 'bureau' ? 'Visible du bureau seulement' : 'Visible du bureau et des bénévoles'}`, retour: [estBureau(moi) ? '#/benevoles/evenements' : '#/benevoles/agenda', estBureau(moi) ? 'Événements' : 'Agenda'], actions: estBureau(moi) ? `<a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon} Modifier</a>` : '' })}
+  <section class="bloc bloc--serre"><div class="wrap fiche">
+    <div>
+      <p class="affiche__resume">${e.resume}</p>
+      <dl class="infos espace-haut">
+        <div>${ICO.date}<dt>Quand</dt><dd>${quand}</dd></div>
+        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}</dd></div>
+        ${e.benevoles ? `<div>${ICO.public}<dt>Personnes attendues</dt><dd>${e.benevoles}</dd></div>` : ''}
+        ${lien}
+      </dl>
+      ${e.deroule.length ? `<h2 class="titre-bloc espace-haut-l">Programme</h2><ol class="deroule espace-haut">${e.deroule.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>` : ''}
+    </div>
+  </div></section>`;
 }
 
 const aLignes = l => (l || []).join('\n');
@@ -1430,32 +1482,42 @@ function pageEvenementForm(id) {
   const moi = moiConnecte();
   if (!moi) return pageCode();
   if (!estBureau(moi)) return pageReserveBureau();
-  const nouveau = id === 'nouveau';
-  if (nouveau) return pageAssistantFete();
-  const e = nouveau ? { titre: '', categorie: '', type: '', date: dateParDefaut(), debut: '14:00', fin: '18:00', lieu: 'Salle des fêtes', gratuit: false, prix: '', prixDetail: '', tarifs: [], resume: '', pourQui: 'Tout public', acces: 'Plain-pied', deroule: [], benevoles: '', helloasso: null, statut: 'ouvert', ouverture: '', illu: 'village' } : evt(id);
-  if (!e) return null;
+  if (id === 'nouveau') return pageAssistantFete();
+  const trouve = evtTous(id);
+  if (!trouve) return null;
+  // Un événement privé n'a ni tarif, ni accès, ni « pour qui » : on propose des valeurs si on le rend public
+  const e = { gratuit: true, pourQui: 'Tout public', acces: 'Plain-pied', statut: 'ouvert', illu: 'village', ...trouve };
+  const visibilite = e.visibilite || 'public';
+  const prive = visibilite !== 'public';
   const bientot = e.statut === 'bientot';
+  const pub = prive ? ' hidden' : '';
+  const pri = prive ? '' : ' hidden';
   const champ = (cle, libelle, opts = {}) => champTexte(`ev-${cle}`, libelle, e[cle], { erreur: opts.erreur || 'À remplir.', ...opts });
-  return `${bandeCoulisses(nouveau ? 'nouvelle' : 'evenements')}
-  ${entete({ titre: nouveau ? 'Nouvelle fête' : 'Modifier la fête', chapo: nouveau ? 'Elle apparaît sur le site dès l’enregistrement.' : e.titre, retour: ['#/benevoles/evenements', 'Événements'] })}
+  const choixVisibilite = VISIBILITES_EVT.map(([k, titre, texte]) => `<label><input type="radio" name="ev-visibilite" value="${k}"${visibilite === k ? ' checked' : ''}> <span><b>${titre}</b><br><span class="meta">${texte}</span></span></label>`).join('');
+  return `${bandeCoulisses('evenements')}
+  ${entete({ titre: 'Modifier l’événement', chapo: e.titre, retour: ['#/benevoles/evenements', 'Événements'] })}
   <section class="bloc bloc--serre"><div class="wrap">
-    <form class="formulaire" data-form="evenement" data-id="${nouveau ? '' : e.id}" novalidate>
-      <fieldset class="groupe"><legend class="legende h-moyen">1. La fête</legend>
+    <form class="formulaire" data-form="evenement" data-id="${e.id}" data-visibilite="${visibilite}" novalidate>
+      <fieldset class="groupe"><legend class="legende h-moyen">Qui voit cet événement ?</legend>
+        <div class="choix">${choixVisibilite}</div>
+        <p class="aide as-alerte" id="ev-publier-alerte" hidden>Attention : il sera publié sur le site dès l’enregistrement, avec son tarif et sa réservation.</p>
+      </fieldset>
+      <fieldset class="groupe"><legend class="legende h-moyen">1. L’événement</legend>
         <div class="grille-champs">
-          ${champ('titre', 'Nom de la fête', { max: 80 })}
-          ${champ('categorie', 'Catégorie', { max: 40, liste: 'ev-categories', erreur: 'Indiquez une catégorie (Randonnée, Repas et bal…).' })}
-          <datalist id="ev-categories">${[...new Set(EVENEMENTS.map(x => x.categorie))].map(c => `<option value="${val(c)}">`).join('')}</datalist>
-          ${champ('type', 'En une ligne', { max: 100, erreur: 'Décrivez la fête en une ligne.' })}
+          ${champ('titre', 'Nom', { max: 80 })}
+          ${champ('categorie', 'Catégorie', { max: 40, liste: 'ev-categories', facultatif: true })}
+          <datalist id="ev-categories">${[...new Set([...EVENEMENTS, ...PRIVES].map(x => x.categorie).filter(Boolean))].map(c => `<option value="${val(c)}">`).join('')}</datalist>
+          <div data-public${pub}>${champ('type', 'En une ligne', { max: 100, facultatif: true })}</div>
           ${champLieu('ev-lieu', e.lieu)}
           ${champ('date', 'Jour de début', { type: 'date', erreur: 'Choisissez la date.' })}
           ${champ('debut', 'Heure de début', { type: 'time', erreur: 'Indiquez l’heure de début.' })}
           ${champTexte('ev-dateFin', 'Jour de fin', e.dateFin || e.date, { type: 'date', erreur: 'La fin ne peut pas précéder le début.' })}
           ${champ('fin', 'Heure de fin', { type: 'time', erreur: 'Indiquez l’heure de fin, après le début.' })}
         </div>
-        <div class="champ"><label for="ev-resume">Résumé (affiché sur l’affiche)</label><textarea id="ev-resume" maxlength="300" required aria-describedby="ev-resume-err">${val(e.resume)}</textarea><p class="erreur" id="ev-resume-err" hidden>Écrivez un court résumé.</p></div>
-        <div class="champ"><label for="ev-illu">Illustration</label><select id="ev-illu">${ILLUS_FETES.map(([k, l]) => `<option value="${k}"${e.illu === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="champ"><label for="ev-resume">Description</label><textarea id="ev-resume" maxlength="300" required aria-describedby="ev-resume-aide ev-resume-err">${val(e.resume)}</textarea><p class="aide" id="ev-resume-aide">${prive ? 'Pourquoi on se réunit, en deux phrases.' : 'Affichée sur l’affiche, sur le site.'}</p><p class="erreur" id="ev-resume-err" hidden>Écrivez une courte description.</p></div>
+        <div class="champ" data-public${pub}><label for="ev-illu">Illustration</label><select id="ev-illu">${ILLUS_FETES.map(([k, l]) => `<option value="${k}"${e.illu === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
       </fieldset>
-      <fieldset class="groupe"><legend class="legende h-moyen">2. Tarif et réservation</legend>
+      <fieldset class="groupe" data-public${pub}><legend class="legende h-moyen">2. Tarif et réservation</legend>
         <label class="case"><input type="checkbox" id="ev-gratuit"${e.gratuit ? ' checked' : ''}> <span>Gratuit</span></label>
         <div class="grille-champs">
           <div id="ev-prix-champ"${e.gratuit ? ' hidden' : ''}>${champTexte('ev-prix', 'Prix', e.gratuit ? '' : e.prix, { max: 20, erreur: 'Indiquez le prix (10 €).', facultatif: true })}</div>
@@ -1474,19 +1536,20 @@ function pageEvenementForm(id) {
             ${champTexte('ev-ouvertureHeure', 'Heure', e.ouvertureHeure || '', { type: 'time', erreur: 'Le jour de la fête, l’heure doit précéder le début.', facultatif: true })}
           </div></fieldset></div>
       </fieldset>
-      <fieldset class="groupe"><legend class="legende h-moyen">3. Infos pratiques</legend>
-        <div class="grille-champs">
+      <fieldset class="groupe"><legend class="legende h-moyen">3. Programme et précisions</legend>
+        ${champDeroule(lignesDeroule(e), 'Programme ou ordre du jour')}
+        ${champTexte('ev-benevoles', `<span id="ev-benevoles-lbl">${prive ? 'Personnes attendues' : 'Appel aux bénévoles'}</span>`, e.benevoles === 'Un coup de main est le bienvenu.' ? '' : e.benevoles, { max: 160, facultatif: true })}
+        <div data-prive${pri}>${champTexte('ev-lien', 'Lien : visioconférence, document, compte rendu', e.lien || '', { type: 'url', max: 300, facultatif: true, erreur: 'Ce lien doit commencer par https://' })}</div>
+        <div class="grille-champs" data-public${pub}>
           ${champ('pourQui', 'Pour qui', { max: 100 })}
           ${champ('acces', 'Accès', { max: 120 })}
         </div>
-        ${champDeroule(lignesDeroule(e))}
-        ${champTexte('ev-benevoles', 'Appel aux bénévoles', e.benevoles === 'Un coup de main est le bienvenu.' ? '' : e.benevoles, { max: 160, facultatif: true })}
       </fieldset>
       <p class="erreur erreur-envoi" id="ev-err" role="alert" hidden></p>
       <div class="boutons">
-        <button class="btn" type="submit">${ICO.ok} ${nouveau ? 'Créer la fête' : 'Enregistrer'}</button>
+        <button class="btn" type="submit">${ICO.ok} Enregistrer</button>
         <a class="btn btn--contour" href="#/benevoles/evenements">Annuler</a>
-        ${nouveau ? '' : `<button class="btn btn--contour btn--danger" type="button" data-action="evenement-supprimer" data-id="${e.id}">${ICO.corbeille} Supprimer la fête</button>`}
+        <button class="btn btn--contour btn--danger" type="button" data-action="evenement-supprimer" data-id="${e.id}">${ICO.corbeille} Supprimer l’événement</button>
       </div>
     </form>
   </div></section>`;

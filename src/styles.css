@@ -741,6 +741,24 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
   .onglets-espace a { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; font-size: .8125rem; line-height: 1.2; text-align: center; }
   .onglets-espace .ico { width: 26px; height: 26px; }
   .onglets-espace a[aria-current="page"] .ico { stroke-width: 2.3; }
+  .onglets-espace__plus button { all: unset; box-sizing: border-box; display: grid; justify-items: center; align-content: center; gap: 2px; width: 100%; min-height: 56px; padding: 4px 2px; font-size: .8125rem; font-weight: 600; line-height: 1.2; color: var(--gris); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .onglets-espace__plus button:focus-visible { outline: 2px solid var(--vert); outline-offset: -2px; border-radius: 10px; }
+  .onglets-espace__plus button[data-actif="1"], .onglets-espace[data-ouvert="1"] .onglets-espace__plus button { color: var(--vert); }
+  .onglets-espace__plus .ico { width: 26px; height: 26px; }
+  .onglets-espace__plus .pastille-n { margin-left: 2px; }
+  /* Feuille « Plus » : s'ouvre au-dessus de la barre */
+  .onglets-espace__feuille {
+    display: none; position: absolute; left: 8px; right: 8px; bottom: calc(100% + 8px);
+    padding: 6px; border-radius: 18px; background: #fff;
+    border: 1px solid rgba(0, 0, 0, .08); box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+  }
+  .onglets-espace[data-ouvert="1"] .onglets-espace__feuille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; animation: feuille-onglets .18s ease-out; }
+  .onglets-espace__feuille a { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; min-height: 52px; padding: 8px 14px; border-radius: 12px; font-size: 1rem; color: var(--nuit); }
+  .onglets-espace__feuille a:active { background: var(--creme); }
+  .onglets-espace__feuille a[aria-current="page"] { background: var(--creme); color: var(--vert); }
+  .onglets-espace__feuille .ico { width: 22px; height: 22px; }
+  @keyframes feuille-onglets { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .onglets-espace[data-ouvert="1"] .onglets-espace__feuille { animation: none; } }
   .avec-onglets { padding-bottom: var(--onglets-h, calc(70px + env(safe-area-inset-bottom))); }
   .avec-onglets .toast { bottom: calc(var(--onglets-h, calc(70px + env(safe-area-inset-bottom))) + 12px); }
 }
@@ -750,15 +768,17 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 }
 @media (min-width: 720px) {
   .coulisses-bande--onglets .wrap { padding-bottom: 0; }
-  .onglets-espace { flex-basis: 100%; margin-top: 2px; }
+  .onglets-espace { flex-basis: 100%; margin-top: 2px; display: flex; flex-wrap: wrap; }
+  .onglets-espace__plus { display: none; }
+  .onglets-espace ul { gap: 4px; }
   .onglets-espace ul { gap: 4px; }
   .onglets-espace a { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 14px; font-size: 1rem; color: var(--lien-gris); }
   .onglets-espace a[aria-current="page"] { color: var(--nuit); }
   .onglets-espace a[aria-current="page"] .ico { color: var(--vert); }
   .onglets-espace .ico { width: 20px; height: 20px; }
   .onglets-espace a[aria-current="page"]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--vert); }
-  .onglets-espace li:first-child a { padding-left: 0; }
-  .onglets-espace li:first-child a::after { left: 0; }
+  .onglets-espace ul:first-child li:first-child a { padding-left: 0; }
+  .onglets-espace ul:first-child li:first-child a::after { left: 0; }
 }
 
 /* Entrée : code, puis profil */

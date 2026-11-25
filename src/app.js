@@ -466,6 +466,13 @@ const lienInterne = a => {
 };
 
 document.addEventListener('click', ev => {
+  // Referme la feuille « Plus » de la barre d'onglets au clic ailleurs
+  const feuille = document.querySelector('.onglets-espace[data-ouvert="1"]');
+  if (feuille && !ev.target.closest('.onglets-espace')) {
+    feuille.dataset.ouvert = '0';
+    const b = feuille.querySelector('[data-action="plus-onglets"]');
+    if (b) b.setAttribute('aria-expanded', 'false');
+  }
   const el = ev.target.closest('[data-action]');
   if (!el) {
     const a = ev.target.closest('a[href]');
@@ -524,6 +531,13 @@ document.addEventListener('click', ev => {
     case 'vis-fermer': $('#visionneuse').close(); break;
     case 'choisir': choisirMembre(id); break;
     case 'deconnexion': deconnecter(); break;
+    case 'plus-onglets': {
+      const nav = el.closest('.onglets-espace');
+      const ouvert = nav.dataset.ouvert !== '1';
+      nav.dataset.ouvert = ouvert ? '1' : '0';
+      el.setAttribute('aria-expanded', String(ouvert));
+      break;
+    }
     case 'inscrire': inscrire(id, true); break;
     case 'desinscrire': inscrire(id, false); break;
     case 'filtre': {

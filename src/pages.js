@@ -713,7 +713,20 @@ function bandeCoulisses(actif = '') {
   const m = moiConnecte();
   const titre = ESPACE ? '' : `<p class="coulisses-bande__titre">${ICO.cadenas} Espace bénévoles</p>`;
   const qui = m ? `<p class="coulisses-bande__moi"><span class="initiale initiale--petite" aria-hidden="true">${m.prenom[0]}</span><span>${m.prenom}, ${estBureau(m) ? m.fonction.toLowerCase() : 'bénévole'}</span> <button class="lien-ico" type="button" data-action="deconnexion">${API_ACTIVE && estBureau(m) ? 'Se déconnecter' : 'Ce n’est pas moi'}</button></p>` : '';
-  const onglets = m ? `<nav class="onglets-espace" aria-label="Espace bénévoles"><ul>${ONGLETS.filter(o => (!o[5] || estBureau(m)) && (!o[6] || API_ACTIVE) && (!o[7] || (SESSION && SESSION.president))).map(([k, h, l, c, ic]) => `<li><a href="${k === 'nouvelle' && API_ACTIVE ? '#/benevoles/evenements/nouveau' : h}"${k === actif ? ' aria-current="page"' : ''}><span class="onglets-espace__pic">${ICO[ic]}</span><span>${API_ACTIVE ? c : l}${k === 'equipe' && EQUIPE && EQUIPE.president && EQUIPE.demandes.length ? ` <b class="pastille-n" aria-label="${pluriel(EQUIPE.demandes.length, 'demande')} en attente">${EQUIPE.demandes.length}</b>` : ''}</span></a></li>`).join('')}</ul></nav>` : '';
+  let onglets = '';
+  if (m) {
+    // Sur téléphone : 4 onglets principaux + « Plus » qui ouvre une feuille avec le reste (réservé au bureau)
+    const PRINCIPAUX = ['accueil', 'agenda', 'planning', 'missions'];
+    const visibles = ONGLETS.filter(o => (!o[5] || estBureau(m)) && (!o[6] || API_ACTIVE) && (!o[7] || (SESSION && SESSION.president)));
+    const demandes = EQUIPE && EQUIPE.president && EQUIPE.demandes.length ? EQUIPE.demandes.length : 0;
+    const pastille = k => k === 'equipe' && demandes ? ` <b class="pastille-n" aria-label="${pluriel(demandes, 'demande')} en attente">${demandes}</b>` : '';
+    const lien = ([k, h, l, c, ic]) => `<li><a href="${k === 'nouvelle' && API_ACTIVE ? '#/benevoles/evenements/nouveau' : h}"${k === actif ? ' aria-current="page"' : ''}><span class="onglets-espace__pic">${ICO[ic]}</span><span>${API_ACTIVE ? c : l}${pastille(k)}</span></a></li>`;
+    const principaux = visibles.filter(o => PRINCIPAUX.includes(o[0]));
+    const autres = visibles.filter(o => !PRINCIPAUX.includes(o[0]));
+    const plusActif = autres.some(o => o[0] === actif);
+    const plus = autres.length ? `<li class="onglets-espace__plus"><button type="button" data-action="plus-onglets" aria-expanded="false" aria-controls="onglets-feuille"${plusActif ? ' data-actif="1"' : ''}><span class="onglets-espace__pic"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></span><span>Plus${demandes ? ` <b class="pastille-n pastille-n--point" aria-label="${pluriel(demandes, 'demande')} en attente">${demandes}</b>` : ''}</span></button></li>` : '';
+    onglets = `<nav class="onglets-espace" aria-label="Espace bénévoles"><ul>${principaux.map(lien).join('')}${plus}</ul>${autres.length ? `<ul class="onglets-espace__feuille" id="onglets-feuille">${autres.map(lien).join('')}</ul>` : ''}</nav>`;
+  }
   if (!titre && !qui) return '';
   return `<div class="coulisses-bande${onglets ? ' coulisses-bande--onglets' : ''}"><div class="wrap">${titre}${qui}${onglets}</div></div>`;
 }

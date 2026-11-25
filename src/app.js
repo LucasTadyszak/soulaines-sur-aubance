@@ -411,6 +411,9 @@ async function soumettre(f) {
   if (type === 'mdp') { changerMdpForm(f); return; }
   if (type === 'passation') { passerPresidence(f); return; }
   if (type === 'fonction') { enregistrerFonction(f); return; }
+  if (type === 'fonction-ajout') { ajouterFonction(f); return; }
+  if (type === 'fonction-renom') { renommerFonction(f); return; }
+  if (type === 'fonction-sup') { supprimerFonction(f); return; }
   if (type === 'mdp-membre') { enregistrerMdpMembre(f); return; }
   if (type === 'retrait') { enregistrerRetrait(f); return; }
   if (type === 'evenement') { enregistrerEvenement(f); return; }
@@ -593,6 +596,8 @@ document.addEventListener('click', ev => {
     case 'compte-accepter': accepterCompte(id); break;
     case 'compte-refuser': refuserCompte(id); break;
     case 'compte-fonction': ouvrirFonction(id, el.dataset.fonction); break;
+    case 'fonction-renommer': ouvrirRenommerFonction(el.dataset.nom); break;
+    case 'fonction-supprimer': confirmerSuppressionFonction(el.dataset.nom); break;
     case 'compte-mdp': ouvrirMdpMembre(id); break;
     case 'compte-retirer': ouvrirRetrait(id); break;
     case 'deroule-ajouter': ajouterLigneDeroule(el.closest('form')); break;

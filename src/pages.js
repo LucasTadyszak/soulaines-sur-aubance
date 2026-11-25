@@ -1231,7 +1231,8 @@ function pageGestion() {
 
 
 /* ---------- Bureau : comptes personnels (en ligne seulement) ---------- */
-const FONCTIONS_BUREAU = ['Trésorier', 'Trésorière', 'Vice-président', 'Vice-présidente', 'Secrétaire', 'Secrétaire adjoint', 'Secrétaire adjointe', 'Trésorier adjoint', 'Trésorière adjointe', 'Membre du bureau'];
+const FONCTION_DEFAUT = 'Membre du bureau';
+const optionsFonctions = (liste, choisie) => [FONCTION_DEFAUT, ...liste, ...(choisie && choisie !== FONCTION_DEFAUT && !liste.includes(choisie) ? [choisie] : [])].map(f => `<option value="${val(f)}"${f === choisie ? ' selected' : ''}>${f}</option>`).join('');
 const val = v => echapper(v == null ? '' : v);
 const estPresident = () => !!(SESSION && SESSION.president);
 const champMdp = (id, libelle, aide = '', auto = 'current-password') => `<div class="champ"><label for="${id}">${libelle}</label>
@@ -1292,14 +1293,12 @@ function pageInscriptionBureau() {
   <section class="bloc bloc--serre"><div class="wrap--etroit">
     <form class="formulaire carte-blanche carte-blanche--form" data-form="bureau-inscription" novalidate>
       ${champTexte('bi-prenom', 'Prénom', '', { erreur: 'Indiquez votre prénom.', max: 30, auto: 'given-name' })}
-      ${champTexte('bi-fonction', 'Fonction au bureau', 'Membre du bureau', { max: 30, liste: 'fonctions-bureau', erreur: 'Indiquez votre fonction.' })}
-      <datalist id="fonctions-bureau">${FONCTIONS_BUREAU.map(f => `<option value="${f}">`).join('')}</datalist>
       ${champTexte('bi-email', 'Adresse e-mail', '', { type: 'email', erreur: 'Indiquez une adresse e-mail valide.', max: 254, auto: 'username' })}
       ${champMdp('bi-mdp', 'Mot de passe', 'Au moins 10 caractères. Une phrase facile à retenir convient très bien.', 'new-password')}
       ${champMdp('bi-mdp2', 'Mot de passe, une seconde fois', '', 'new-password')}
       ${champTexte('bi-code', 'Code d’inscription du bureau', '', { erreur: 'Ce code ne fonctionne pas.', max: 64 })}
       <div class="piege" aria-hidden="true"><label>Ne pas remplir<input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>
-      <p class="aide">Votre prénom et votre fonction apparaîtront sur la page « Le comité » dès que la présidence vous aura accepté.</p>
+      <p class="aide">Vous serez « Membre du bureau » ; la présidence pourra ensuite vous attribuer une fonction. Votre prénom et votre fonction apparaîtront sur la page « Le comité » dès que la présidence vous aura accepté.</p>
       <p class="erreur erreur-envoi" id="bi-err" role="alert" hidden></p>
       <button class="btn btn--large" type="submit">Envoyer ma demande</button>
       <p class="message-ok" role="status" hidden>${ICO.ok}<span>Demande envoyée. La présidence va l’examiner : vous pourrez vous connecter dès qu’elle l’aura acceptée.</span></p>
@@ -1346,7 +1345,7 @@ function pageEquipe() {
       </div></li>`).join('')}</ul>
   </div></section>` : '';
   const actions = a => !pres ? '' : `<div class="boite__actions">
-      <button class="btn-icone" type="button" data-action="compte-fonction" data-id="${a.id}" data-fonction="${a.fonction}">${ICO.crayon}<span class="sr-only">Changer la fonction de ${a.prenom}</span></button>
+      ${a.president ? '' : `<button class="btn-icone" type="button" data-action="compte-fonction" data-id="${a.id}" data-fonction="${val(a.fonction)}">${ICO.crayon}<span class="sr-only">Changer la fonction de ${a.prenom}</span></button>`}
       <button class="btn-icone" type="button" data-action="compte-mdp" data-id="${a.id}">${ICO.cadenas}<span class="sr-only">Nouveau mot de passe pour ${a.prenom}</span></button>
       ${a.president ? '' : `<button class="btn-icone" type="button" data-action="compte-retirer" data-id="${a.id}">${ICO.corbeille}<span class="sr-only">Retirer ${a.prenom} du bureau</span></button>`}</div>`;
   return `${bandeCoulisses('equipe')}
@@ -1366,6 +1365,18 @@ function pageEquipe() {
         <div class="boite__corps"><p class="boite__titre">${a.prenom} <span class="badge badge--gris">${a.fonction}</span></p></div>
         <div class="boite__actions"><button class="btn-icone" type="button" data-action="retirer-benevole" data-id="${a.id}">${ICO.corbeille}<span class="sr-only">Retirer ${a.prenom}</span></button></div></li>`).join('')}</ul>` : ''}
   </div></section>
+  ${pres ? `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-fonctions"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-fonctions">Fonctions du bureau</h2>
+    <p class="meta espace-bas-s">Tout le monde est « Membre du bureau » par défaut. Créez ici les fonctions que vous voulez, puis attribuez-les avec le crayon, dans la liste du bureau ci-dessus. Seule la présidence voit et modifie ces fonctions.</p>
+    ${(eq.fonctions || []).length ? `<ul class="boite boite--liste">${eq.fonctions.map(f => `<li class="boite__entree boite__entree--ligne"><div class="boite__corps"><p class="boite__titre">${f}</p><p class="meta">${eq.actifs.filter(a => a.fonction === f).map(a => a.prenom).join(', ') || 'Personne pour l’instant'}</p></div>
+      <div class="boite__actions">
+        <button class="btn-icone" type="button" data-action="fonction-renommer" data-nom="${val(f)}">${ICO.crayon}<span class="sr-only">Renommer la fonction ${f}</span></button>
+        <button class="btn-icone" type="button" data-action="fonction-supprimer" data-nom="${val(f)}">${ICO.corbeille}<span class="sr-only">Supprimer la fonction ${f}</span></button></div></li>`).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucune fonction pour l’instant.</p>'}
+    <form class="formulaire carte-blanche carte-blanche--form espace-haut" data-form="fonction-ajout" novalidate>
+      ${champTexte('fa-nom', 'Nouvelle fonction', '', { max: 30, erreur: 'Indiquez une fonction, différente de celles qui existent.' })}
+      <button class="btn btn--contour" type="submit">${ICO.plus} Ajouter la fonction</button>
+    </form>
+  </div></section>` : ''}
   ${pres ? `<section class="bloc bloc--creme" aria-labelledby="t-passation"><div class="wrap colonne">
     <h2 class="titre-bloc" id="t-passation">Passer la présidence</h2>
     <p class="meta espace-bas-s">Changement de présidence : la nouvelle personne prend la main, vous perdez celle de la présidence au même instant. Si elle a déjà demandé l’accès, elle est acceptée au passage.</p>
@@ -1379,8 +1390,7 @@ function pageEquipe() {
           <label><input type="radio" name="ps-apres" value="benevole"> Je deviens simple bénévole</label>
           <label><input type="radio" name="ps-apres" value="aucun"> Je quitte l’espace (mon compte est supprimé)</label>
         </div></fieldset>
-      <div class="champ" id="ps-fonction-champ"><label for="ps-fonction">Ma fonction ensuite</label><input id="ps-fonction" type="text" value="Membre du bureau" maxlength="30" list="fonctions-bureau"></div>
-      <datalist id="fonctions-bureau">${FONCTIONS_BUREAU.map(f => `<option value="${f}">`).join('')}</datalist>
+      <div class="champ" id="ps-fonction-champ"><label for="ps-fonction">Ma fonction ensuite</label><select id="ps-fonction">${optionsFonctions(eq.fonctions || [], FONCTION_DEFAUT)}</select></div>
       ${champMdp('ps-mdp', 'Votre mot de passe, pour confirmer')}
       <p class="erreur erreur-envoi" id="ps-err" role="alert" hidden></p>
       <button class="btn" type="submit">Passer la présidence</button>

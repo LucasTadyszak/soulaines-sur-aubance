@@ -449,10 +449,9 @@ async function connecterBureau(f) {
 }
 
 async function inscrireBureauForm(f) {
-  const prenom = $('#bi-prenom'); const fonction = $('#bi-fonction'); const email = $('#bi-email'); const mdp = $('#bi-mdp'); const mdp2 = $('#bi-mdp2'); const code = $('#bi-code');
+  const prenom = $('#bi-prenom'); const email = $('#bi-email'); const mdp = $('#bi-mdp'); const mdp2 = $('#bi-mdp2'); const code = $('#bi-code');
   const kos = [
     erreurChamp(prenom, '#bi-prenom-err', prenom.value.trim() ? '' : 'Indiquez votre prénom.'),
-    erreurChamp(fonction, '#bi-fonction-err', fonction.value.trim() ? '' : 'Indiquez votre fonction.'),
     erreurChamp(email, '#bi-email-err', emailOk(email.value) ? '' : 'Indiquez une adresse e-mail valide.'),
     erreurChamp(mdp, '#bi-mdp-err', mdp.value.length >= 10 ? '' : 'Au moins 10 caractères.'),
     erreurChamp(mdp2, '#bi-mdp2-err', mdp2.value === mdp.value ? '' : 'Les deux mots de passe ne sont pas identiques.'),
@@ -461,7 +460,7 @@ async function inscrireBureauForm(f) {
   if (kos.includes(true)) { $$('[aria-invalid="true"]', f)[0].focus(); return; }
   const bouton = $('button[type=submit]', f);
   bouton.disabled = true;
-  const r = await appelApi('POST', '/api/bureau/inscription', { prenom: prenom.value.trim(), fonction: fonction.value.trim(), email: email.value.trim(), motDePasse: mdp.value, code: code.value.trim(), site: piege(f) });
+  const r = await appelApi('POST', '/api/bureau/inscription', { prenom: prenom.value.trim(), email: email.value.trim(), motDePasse: mdp.value, code: code.value.trim(), site: piege(f) });
   bouton.disabled = false;
   if (!r.ok) {
     if (r.erreur === 'doublon') {
@@ -532,16 +531,53 @@ async function refuserCompte(id) {
 function ouvrirFonction(id, fonction) {
   const c = comptePar(id);
   feuille(`Fonction de ${c ? c.prenom : ''}`, `<form class="formulaire" id="form-fonction" data-form="fonction" data-id="${id}" novalidate>
-    ${champTexte('fo-fonction', 'Fonction', fonction, { max: 30, liste: 'fonctions-bureau', erreur: 'Indiquez une fonction.' })}
-    <datalist id="fonctions-bureau">${FONCTIONS_BUREAU.map(f => `<option value="${f}">`).join('')}</datalist></form>`, { valider: 'Enregistrer', formulaire: 'form-fonction' });
+    <div class="champ"><label for="fo-fonction">Fonction</label><select id="fo-fonction">${optionsFonctions((EQUIPE && EQUIPE.fonctions) || [], fonction)}</select></div>
+    <p class="meta">Les fonctions se créent et se modifient plus bas, dans « Fonctions du bureau ».</p></form>`, { valider: 'Enregistrer', formulaire: 'form-fonction' });
 }
 async function enregistrerFonction(f) {
-  const i = $('#fo-fonction');
-  if (erreurChamp(i, '#fo-fonction-err', i.value.trim() ? '' : 'Indiquez une fonction.')) { i.focus(); return; }
-  const r = await operer('compte-fonction', { id: f.dataset.id, fonction: i.value.trim() });
+  const r = await operer('compte-fonction', { id: f.dataset.id, fonction: $('#fo-fonction').value });
   if (!r.ok) return;
   fermerFeuille(); rendre({ garderScroll: true });
   toast('Fonction enregistrée.');
+}
+async function ajouterFonction(f) {
+  const i = $('#fa-nom');
+  const nom = i.value.trim();
+  const existe = ['Président(e)', 'Membre du bureau', ...((EQUIPE && EQUIPE.fonctions) || [])].some(x => x.toLowerCase() === nom.toLowerCase());
+  if (erreurChamp(i, '#fa-nom-err', nom && !existe ? '' : 'Indiquez une fonction, différente de celles qui existent.')) { i.focus(); return; }
+  const r = await operer('fonction-ajouter', { nom });
+  if (!r.ok) return;
+  rendre({ garderScroll: true });
+  toast(`La fonction « ${nom} » est ajoutée.`);
+}
+function ouvrirRenommerFonction(nom) {
+  feuille('Renommer la fonction', `<form class="formulaire" id="form-fonction-renom" data-form="fonction-renom" data-nom="${nom.replace(/"/g, '&quot;')}" novalidate>
+    ${champTexte('fr-nom', 'Nom de la fonction', nom, { max: 30, erreur: 'Indiquez un nom, différent des autres fonctions.' })}
+    <p class="meta">Les personnes qui ont cette fonction la gardent, sous son nouveau nom.</p></form>`, { valider: 'Enregistrer', formulaire: 'form-fonction-renom' });
+}
+async function renommerFonction(f) {
+  const i = $('#fr-nom');
+  const nom = i.value.trim();
+  const ancien = f.dataset.nom;
+  const autres = ['Président(e)', 'Membre du bureau', ...((EQUIPE && EQUIPE.fonctions) || []).filter(x => x !== ancien)];
+  if (erreurChamp(i, '#fr-nom-err', nom && !autres.some(x => x.toLowerCase() === nom.toLowerCase()) ? '' : 'Indiquez un nom, différent des autres fonctions.')) { i.focus(); return; }
+  const r = await operer('fonction-renommer', { ancien, nom });
+  if (!r.ok) return;
+  fermerFeuille(); rendre({ garderScroll: true });
+  toast('Fonction renommée.');
+}
+function confirmerSuppressionFonction(nom) {
+  const noms = ((EQUIPE && EQUIPE.actifs) || []).filter(a => a.fonction === nom).map(a => a.prenom);
+  feuille('Supprimer ?', `<form class="formulaire" id="form-fonction-sup" data-form="fonction-sup" data-nom="${nom.replace(/"/g, '&quot;')}" novalidate>
+    <p><b>${nom}</b></p>
+    <p class="meta">${noms.length ? `${noms.join(', ')} ${noms.length > 1 ? 'redeviennent' : 'redevient'} « Membre du bureau ».` : 'Personne n’a cette fonction.'}</p></form>`, { valider: 'Supprimer', formulaire: 'form-fonction-sup', danger: true });
+}
+async function supprimerFonction(f) {
+  const nom = f.dataset.nom;
+  const r = await operer('fonction-supprimer', { nom });
+  if (!r.ok) return;
+  fermerFeuille(); rendre({ garderScroll: true });
+  toast(`La fonction « ${nom} » est supprimée.`);
 }
 function ouvrirMdpMembre(id) {
   const c = comptePar(id);
@@ -580,7 +616,7 @@ async function passerPresidence(f) {
   const apres = $('input[name=ps-apres]:checked', f).value;
   const bouton = $('button[type=submit]', f);
   bouton.disabled = true;
-  const r = await operer('presidence-passer', { successeur: qui.value, apres, fonctionAncien: $('#ps-fonction').value.trim() || undefined, motDePasse: mdp.value });
+  const r = await operer('presidence-passer', { successeur: qui.value, apres, fonctionAncien: $('#ps-fonction').value, motDePasse: mdp.value });
   bouton.disabled = false;
   if (!r.ok) {
     if (r.erreur === 'mdp') { erreurChamp(mdp, '#ps-mdp-err', 'Ce n’est pas votre mot de passe.'); mdp.value = ''; mdp.focus(); }

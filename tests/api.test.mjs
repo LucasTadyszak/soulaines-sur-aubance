@@ -362,19 +362,20 @@ test('bureau : demande d’accès, validation par la présidence, connexion', as
   assert.equal(etat.equipe.demandes[0].email, 'karim@exemple.fr');
   assert.ok(!JSON.stringify(etat).includes('"hash"') && !JSON.stringify(etat).includes('"sel"'), 'jamais de mot de passe dans les réponses');
 
-  assert.equal((await api.appel('POST', 'espace/compte-accepter', { corps: { id: 'karim', fonction: 'Trésorier' }, cookie: cookiePres })).statut, 200);
+  assert.equal((await api.appel('POST', 'espace/compte-accepter', { corps: { id: 'karim' }, cookie: cookiePres })).statut, 200);
   const k = await connecterBureau(api, 'karim@exemple.fr');
   assert.equal(k.statut, 200);
   assert.equal(k.donnees.president, false);
   const vueKarim = (await api.appel('GET', 'espace/etat', { cookie: k.cookie })).donnees.etat;
   assert.deepEqual(vueKarim.equipe.demandes, [], 'seule la présidence voit les demandes');
   assert.ok(vueKarim.equipe.actifs.every(a => a.email === undefined), 'ni les e-mails');
-  assert.ok(vueKarim.membres.some(m => m.id === 'karim' && m.role === 'bureau' && m.fonction === 'Trésorier'));
+  assert.ok(vueKarim.membres.some(m => m.id === 'karim' && m.role === 'bureau' && m.fonction === 'Membre du bureau'), 'tout nouveau membre est « Membre du bureau »');
+  assert.equal(vueKarim.equipe.fonctions, undefined, 'les membres ne voient pas le catalogue des fonctions');
 
   // un membre du bureau n'est pas la présidence
   const l = await inscrireBureau(api, { prenom: 'Léa', email: 'lea@exemple.fr' });
   assert.equal(l.donnees.statut, 'attente');
-  for (const op of ['compte-accepter', 'compte-refuser', 'compte-fonction', 'compte-retirer', 'presidence-passer']) {
+  for (const op of ['compte-accepter', 'compte-refuser', 'compte-fonction', 'fonction-ajouter', 'fonction-renommer', 'fonction-supprimer', 'compte-retirer', 'presidence-passer']) {
     assert.equal((await api.appel('POST', `espace/${op}`, { corps: { id: 'lea', successeur: 'lea', motDePasse: 'un-mot-de-passe-solide' }, cookie: k.cookie })).statut, 403, `${op} : réservé à la présidence`);
   }
   assert.equal((await api.appel('POST', 'espace/compte-refuser', { corps: { id: 'lea' }, cookie: cookiePres })).statut, 200);
@@ -584,7 +585,7 @@ test('journal : qui a fait quoi, avec la date, sans données sensibles', async (
     assert.ok(actions.includes(attendu), `journalisé : ${attendu} (reçu : ${actions.join(', ')})`);
   }
   const creation = j.entrees.find(e => e.action === 'evenement.creer');
-  assert.equal(creation.qui.fonction, 'Trésorier');
+  assert.equal(creation.qui.fonction, 'Membre du bureau');
   assert.equal(creation.cible.nom, 'Soirée crêpes');
   assert.match(creation.t, /^2026-11-23T10:01:00/, 'horodatage fourni par le serveur');
   const modification = j.entrees.find(e => e.action === 'evenement.modifier');
@@ -598,6 +599,7 @@ test('journal : qui a fait quoi, avec la date, sans données sensibles', async (
   // le mois suivant a son propre fichier
   api.horloge.t += 40 * 24 * 3600 * 1000;
   const presBis = (await connecterBureau(api, 'martine@exemple.fr')).cookie;   // la session précédente a expiré
+  await api.appel('POST', 'espace/fonction-ajouter', { corps: { nom: 'Trésorier adjoint' }, cookie: presBis });
   await api.appel('POST', 'espace/compte-fonction', { corps: { id: 'karim', fonction: 'Trésorier adjoint' }, cookie: presBis });
   const suivant = (await api.appel('GET', 'espace/journal', { cookie: presBis })).donnees;
   assert.equal(suivant.mois, '2027-01');
@@ -620,6 +622,7 @@ test('présidence : passation en un geste, l’ancien perd la main aussitôt', a
     assert.equal((await api.appel('POST', 'espace/compte-retirer', { corps: { id: 'martine' }, cookie: ancien })).statut, 403, 'la présidence ne se retire pas sans passation');
 
     // Paul n'a pas encore été accepté : la passation l'accepte au passage
+    await api.appel('POST', 'espace/fonction-ajouter', { corps: { nom: 'Ancienne présidente' }, cookie: ancien });
     const r = await passer({ successeur: 'paul', apres, fonctionAncien: 'Ancienne présidente', motDePasse: 'un-mot-de-passe-solide' });
     assert.equal(r.statut, 200, apres);
 
@@ -738,4 +741,38 @@ test('logs du serveur : une ligne par requête, sans donnée personnelle ; formu
     const brut = lignes.join('\n');
     assert.ok(!/visiteur@exemple|lea@exemple|martine@exemple|Secrète|mot-de-passe|un-mot-de-passe-solide|cdf_session/.test(brut), 'ni e-mail, ni nom saisi, ni mot de passe, ni cookie dans les logs');
   } finally { Object.assign(console, origine); }
+});
+
+test('fonctions du bureau : catalogue géré par la présidence, attribué aux membres', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  await inscrireBureau(api, { prenom: 'Karim', email: 'karim@exemple.fr' });
+  await api.appel('POST', 'espace/compte-accepter', { corps: { id: 'karim' }, cookie: pres });
+  const karim = (await connecterBureau(api, 'karim@exemple.fr')).cookie;
+  const appel = (op, corps, cookie = pres) => api.appel('POST', `espace/${op}`, { corps, cookie });
+  const etat = async () => (await api.appel('GET', 'espace/etat', { cookie: pres })).donnees.etat;
+  const fonctionDe = async id => (await etat()).equipe.actifs.find(a => a.id === id).fonction;
+
+  assert.equal(await fonctionDe('martine'), 'Président(e)');
+  assert.equal(await fonctionDe('karim'), 'Membre du bureau');
+  assert.ok((await etat()).equipe.fonctions.length > 0, 'des fonctions sont proposées au départ');
+
+  assert.equal((await appel('compte-fonction', { id: 'karim', fonction: 'Vice-président(e)' })).statut, 200);
+  assert.equal(await fonctionDe('karim'), 'Vice-président(e)');
+  assert.equal((await appel('compte-fonction', { id: 'karim', fonction: 'Chef de la buvette' })).statut, 400, 'hors catalogue');
+  assert.equal((await appel('compte-fonction', { id: 'martine', fonction: 'Secrétaire' })).statut, 403, 'la présidence ne change que par passation');
+  assert.equal((await appel('compte-fonction', { id: 'karim', fonction: 'Secrétaire' }, karim)).statut, 403, 'un membre ne gère pas les fonctions');
+
+  assert.equal((await appel('fonction-ajouter', { nom: 'Chef de la buvette' })).statut, 200);
+  assert.equal((await appel('fonction-ajouter', { nom: 'chef de la buvette' })).statut, 409, 'doublon');
+  assert.equal((await appel('fonction-ajouter', { nom: 'Président(e)' })).statut, 409, 'fonctions réservées');
+  assert.equal((await appel('fonction-ajouter', { nom: 'Membre du bureau' })).statut, 409);
+  assert.equal((await appel('compte-fonction', { id: 'karim', fonction: 'Chef de la buvette' })).statut, 200);
+
+  assert.equal((await appel('fonction-renommer', { ancien: 'Chef de la buvette', nom: 'Responsable buvette' })).statut, 200);
+  assert.equal(await fonctionDe('karim'), 'Responsable buvette', 'le renommage suit les membres');
+  assert.equal((await appel('fonction-supprimer', { nom: 'Responsable buvette' })).statut, 200);
+  assert.equal(await fonctionDe('karim'), 'Membre du bureau', 'fonction supprimée : retour à « Membre du bureau »');
+  assert.equal((await appel('fonction-supprimer', { nom: 'Responsable buvette' })).statut, 404);
+  assert.equal((await etat()).equipe.actifs.filter(a => a.president).length, 1, 'il reste toujours une présidence');
 });

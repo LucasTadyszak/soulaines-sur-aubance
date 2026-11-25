@@ -14,6 +14,11 @@ export const MDP_MAX = 128;
 export const LIBELLE_PRESIDENT = 'Président(e)';
 export const FONCTION_DEFAUT = 'Membre du bureau';
 export const MAX_DEMANDES = 30;
+// Fonctions proposées au départ ; la présidence les complète, les renomme ou les retire (état.fonctions).
+// « Président(e) » et « Membre du bureau » sont implicites : elles ne figurent jamais dans cette liste.
+export const FONCTIONS_DEFAUT = ['Vice-président(e)', 'Trésorier(ère)', 'Secrétaire'];
+export const MAX_FONCTIONS = 20;
+export const fonctionsDe = etat => (Array.isArray(etat.fonctions) ? etat.fonctions : (etat.fonctions = [...FONCTIONS_DEFAUT]));
 
 const scrypt = (mdp, sel) => new Promise((ok, ko) => crypto.scrypt(mdp.normalize('NFKC'), sel, 32, { N: 16384, r: 8, p: 1 }, (e, cle) => (e ? ko(e) : ok(cle))));
 
@@ -55,6 +60,7 @@ export function equipePour(etat, moiId) {
   const sansCompte = etat.membres.filter(m => m.role === 'bureau' && !actifs.some(c => c.id === m.id));
   return {
     president: pres,
+    ...(pres ? { fonctions: [...fonctionsDe(etat)] } : {}),   // le catalogue n'est montré qu'à la présidence
     actifs: actifs.sort((a, b) => Number(b.president) - Number(a.president) || parNom(a, b)).map(c => ({ id: c.id, prenom: c.prenom, fonction: c.fonction, president: !!c.president, ...(pres ? { email: c.email } : {}) })),
     demandes: pres ? comptesDe(etat).filter(c => c.statut === 'attente').sort((a, b) => a.demande.localeCompare(b.demande)).map(c => ({ id: c.id, prenom: c.prenom, email: c.email, fonction: c.fonction, demande: c.demande })) : [],
     nbDemandes: comptesDe(etat).filter(c => c.statut === 'attente').length,

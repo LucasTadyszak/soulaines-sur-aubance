@@ -252,7 +252,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (!mdpValide(b.motDePasse)) return reponse(400, { erreur: 'mdp-court', min: MDP_MIN });
     const mdp = await hacherMdp(b.motDePasse);
     const instant = new Date(maintenant()).toISOString();
-    const r = await modifier(FICHIER_ETAT, etatInitial, e => demanderBureau(e, { prenom: b.prenom, email: b.email, fonction: b.fonction, mdp }, instant));
+    const r = await modifier(FICHIER_ETAT, etatInitial, e => demanderBureau(e, { prenom: b.prenom, email: b.email, mdp }, instant));
     if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(r.champ ? { champ: r.champ } : {}) });
     const c = compteParId(r.valeur, r.donnees.id);
     await journal.noter({ qui: { id: c.id, prenom: c.prenom, role: 'bureau' }, ...r.journal });

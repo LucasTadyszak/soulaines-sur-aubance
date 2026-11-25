@@ -8,7 +8,7 @@ import evenements from '../content/evenements.json' with { type: 'json' };
 import albums from '../content/albums.json' with { type: 'json' };
 import espace from '../content/espace.json' with { type: 'json' };
 
-import { comptesDe, compteParId, compteParEmail, presidentDe, estActif, equipePour, hacherMdp, LIBELLE_PRESIDENT, FONCTION_DEFAUT, MAX_DEMANDES, EMAIL, sansAccent } from './comptes.js';
+import { comptesDe, compteParId, compteParEmail, presidentDe, estActif, equipePour, hacherMdp, fonctionsDe, FONCTIONS_DEFAUT, MAX_FONCTIONS, LIBELLE_PRESIDENT, FONCTION_DEFAUT, MAX_DEMANDES, EMAIL, sansAccent } from './comptes.js';
 
 export const EVENEMENTS = evenements;   // fêtes de départ ; les fêtes en vigueur sont dans espace/evenements.json
 export const ALBUMS = albums;
@@ -43,7 +43,7 @@ export function etatInitial() {
   const orga = copie(espace.orga);
   for (const l of Object.values(orga)) for (const s of l) if (s.inscrits) s.inscrits = [];   // pas de fausses inscriptions
   // Le bureau n'existe que par des comptes : les membres d'exemple du bureau ne sont pas repris
-  return { v: 2, membres: copie(espace.membres).filter(m => m.role !== 'bureau'), comptes: [], orga, perso: [], brouillons: {}, historique: [] };
+  return { v: 2, membres: copie(espace.membres).filter(m => m.role !== 'bureau'), comptes: [], fonctions: [...FONCTIONS_DEFAUT], orga, perso: [], brouillons: {}, historique: [] };
 }
 
 // Ce qu'une personne a le droit de voir : les plannings en brouillon sont réservés au bureau ;
@@ -98,7 +98,7 @@ function sortirDesEtapes(etat, id, aujourdhui) {
     for (const s of l) if (s.inscrits && (!s.date || s.date >= aujourdhui)) s.inscrits = s.inscrits.filter(x => x !== id);
   }
 }
-const fonctionValide = (f, defaut) => (f === undefined || f === null || f === '' ? defaut : texte(f, 1, 30));
+const fonctionReservee = n => [LIBELLE_PRESIDENT, FONCTION_DEFAUT].some(r => sansAccent(r) === sansAccent(n));
 const prenomLibre = (etat, p, sauf = null) => !etat.membres.some(m => m.id !== sauf && sansAccent(m.prenom) === sansAccent(p))
   && !comptesDe(etat).some(c => c.id !== sauf && sansAccent(c.prenom) === sansAccent(p));
 const identifiantLibre = (etat, base) => {
@@ -251,11 +251,10 @@ export const OPERATIONS = {
   },
 
   /* ----- Équipe du bureau (présidence seulement) ----- */
-  'compte-accepter'(etat, { id, fonction }, qui) {
+  'compte-accepter'(etat, { id }, qui) {
     const c = compteParId(etat, id);
     if (!c || c.statut !== 'attente') return { erreur: 'introuvable' };
-    const f = fonctionValide(fonction, c.fonction || FONCTION_DEFAUT);
-    if (!f) return { erreur: 'invalide' };
+    const f = FONCTION_DEFAUT;
     activer(etat, c, f, qui.membre, new Date().toISOString());
     return { donnees: {}, journal: { action: 'bureau.accepter', cible: { type: 'compte', id, nom: c.prenom }, detail: f } };
   },
@@ -270,11 +269,42 @@ export const OPERATIONS = {
   'compte-fonction'(etat, { id, fonction }) {
     const c = compteParId(etat, id);
     if (!estActif(c)) return { erreur: 'introuvable' };
+    if (c.president) return { erreur: 'interdit' };   // la présidence est toujours pourvue : elle ne change que par passation
     const f = texte(fonction, 1, 30);
-    if (!f) return { erreur: 'invalide' };
+    if (!f || (f !== FONCTION_DEFAUT && !fonctionsDe(etat).includes(f))) return { erreur: 'invalide' };   // uniquement les fonctions du catalogue
     c.fonction = f;
     synchroniserMembre(etat, c);
     return { donnees: {}, journal: { action: 'bureau.fonction', cible: { type: 'compte', id, nom: c.prenom }, detail: f } };
+  },
+
+  // Catalogue des fonctions : la présidence ajoute, renomme, retire. Renommer ou retirer se répercute sur les membres concernés.
+  'fonction-ajouter'(etat, { nom }) {
+    const n = texte(nom, 1, 30);
+    const liste = fonctionsDe(etat);
+    if (!n || fonctionReservee(n) || liste.some(x => sansAccent(x) === sansAccent(n))) return { erreur: n ? 'doublon' : 'invalide' };
+    if (liste.length >= MAX_FONCTIONS) return { erreur: 'plein' };
+    liste.push(n);
+    return { donnees: {}, journal: { action: 'fonction.ajouter', detail: n } };
+  },
+
+  'fonction-renommer'(etat, { ancien, nom }) {
+    const n = texte(nom, 1, 30);
+    const liste = fonctionsDe(etat);
+    const k = liste.indexOf(ancien);
+    if (k < 0) return { erreur: 'introuvable' };
+    if (!n || fonctionReservee(n) || liste.some((x, i) => i !== k && sansAccent(x) === sansAccent(n))) return { erreur: n ? 'doublon' : 'invalide' };
+    liste[k] = n;
+    for (const c of comptesDe(etat)) if (c.fonction === ancien && !c.president) { c.fonction = n; synchroniserMembre(etat, c); }
+    return { donnees: {}, journal: { action: 'fonction.renommer', detail: `${ancien} → ${n}` } };
+  },
+
+  'fonction-supprimer'(etat, { nom }) {
+    const liste = fonctionsDe(etat);
+    const k = liste.indexOf(nom);
+    if (k < 0) return { erreur: 'introuvable' };
+    liste.splice(k, 1);
+    for (const c of comptesDe(etat)) if (c.fonction === nom && !c.president) { c.fonction = FONCTION_DEFAUT; synchroniserMembre(etat, c); }   // retour à « Membre du bureau »
+    return { donnees: {}, journal: { action: 'fonction.supprimer', detail: nom } };
   },
 
   // Quitter le bureau : devient bénévole (« benevole ») ou quitte l'espace (« aucun »). La présidence se transmet avant.
@@ -296,12 +326,12 @@ export const OPERATIONS = {
   },
 
   // Passation : un seul geste, tout ou rien. La présidence vérifie son mot de passe (app.js) avant d'arriver ici.
-  'presidence-passer'(etat, { successeur, apres, fonction, fonctionAncien }, qui, aujourdhui) {
+  'presidence-passer'(etat, { successeur, apres, fonctionAncien }, qui, aujourdhui) {
     const ancien = compteParId(etat, qui.membre);
     const nouveau = compteParId(etat, successeur);
     if (!estActif(ancien) || !ancien.president || !nouveau || nouveau.id === ancien.id) return { erreur: 'invalide' };
-    const fPres = fonctionValide(fonction, LIBELLE_PRESIDENT);
-    const fAncien = fonctionValide(fonctionAncien, FONCTION_DEFAUT);
+    const fPres = LIBELLE_PRESIDENT;
+    const fAncien = fonctionsDe(etat).includes(fonctionAncien) ? fonctionAncien : FONCTION_DEFAUT;
     const suite = ['bureau', 'benevole', 'aucun'].includes(apres) ? apres : 'bureau';
     if (!fPres || !fAncien) return { erreur: 'invalide' };
     if (nouveau.statut === 'attente') activer(etat, nouveau, fPres, ancien.id, new Date().toISOString());   // demande acceptée au passage
@@ -316,16 +346,16 @@ export const OPERATIONS = {
 };
 
 /* ----- Opérations réservées à la présidence, au bureau, à tous ----- */
-export const OPERATIONS_PRESIDENT = new Set(['compte-accepter', 'compte-refuser', 'compte-fonction', 'compte-retirer', 'compte-mdp', 'presidence-passer']);
+export const OPERATIONS_PRESIDENT = new Set(['compte-accepter', 'compte-refuser', 'compte-fonction', 'fonction-ajouter', 'fonction-renommer', 'fonction-supprimer', 'compte-retirer', 'compte-mdp', 'presidence-passer']);
 export const OPERATIONS_BUREAU = new Set(Object.keys(OPERATIONS).filter(n => n !== 'inscrire'));
 
 /* ----- Inscription au bureau (sans session) : demande, ou première présidence ----- */
 // mdp : { sel, hash } déjà haché. Renvoie { donnees: { id, statut, president } } ou { erreur }.
-export function demanderBureau(etat, { prenom, email, fonction, mdp }, maintenant) {
+export function demanderBureau(etat, { prenom, email, mdp }, maintenant) {
   const p = typeof prenom === 'string' ? prenom.trim().replace(/\s+/g, ' ') : '';
   const mail = typeof email === 'string' ? email.trim().toLowerCase() : '';
-  const f = fonctionValide(fonction, FONCTION_DEFAUT);
-  if (!NOM.test(p) || !EMAIL.test(mail) || mail.length > 254 || !f || !mdp) return { erreur: 'invalide' };
+  const f = FONCTION_DEFAUT;   // tout nouveau membre est « Membre du bureau » : la présidence lui attribue ensuite une fonction
+  if (!NOM.test(p) || !EMAIL.test(mail) || mail.length > 254 || !mdp) return { erreur: 'invalide' };
   if (compteParEmail(etat, mail)) return { erreur: 'doublon', champ: 'email' };
   if (!prenomLibre(etat, p)) return { erreur: 'doublon', champ: 'prenom' };
   if (comptesDe(etat).filter(c => c.statut === 'attente').length >= MAX_DEMANDES) return { erreur: 'plein' };

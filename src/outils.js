@@ -24,7 +24,7 @@ async function appelApi(methode, url, corps) {
 }
 
 /* ---------- Photos : réduites sur l'appareil avant l'envoi (téléphones : 5 à 10 Mo par photo) ---------- */
-async function reduirePhoto(fichier, cote = 1800, qualite = 0.82) {
+async function reduirePhoto(fichier, cote = 1800, qualite = 0.82, carre = false) {
   let image;
   if (window.createImageBitmap) {
     try { image = await createImageBitmap(fichier, { imageOrientation: 'from-image' }); } catch (e) { image = null; }
@@ -39,11 +39,18 @@ async function reduirePhoto(fichier, cote = 1800, qualite = 0.82) {
   }
   const l = image.width || image.naturalWidth;
   const h = image.height || image.naturalHeight;
-  const e = Math.min(1, cote / Math.max(l, h));
   const toile = document.createElement('canvas');
-  toile.width = Math.round(l * e);
-  toile.height = Math.round(h * e);
-  toile.getContext('2d').drawImage(image, 0, 0, toile.width, toile.height);
+  if (carre) {
+    // Recadrage au centre, en carré (illustration d'une fête)
+    const c = Math.min(l, h);
+    toile.width = toile.height = Math.round(Math.min(cote, c));
+    toile.getContext('2d').drawImage(image, (l - c) / 2, (h - c) / 2, c, c, 0, 0, toile.width, toile.height);
+  } else {
+    const e = Math.min(1, cote / Math.max(l, h));
+    toile.width = Math.round(l * e);
+    toile.height = Math.round(h * e);
+    toile.getContext('2d').drawImage(image, 0, 0, toile.width, toile.height);
+  }
   if (image.close) image.close();
   return new Promise((ok, ko) => toile.toBlob(b => (b ? ok(b) : ko(new Error('format'))), 'image/jpeg', qualite));
 }

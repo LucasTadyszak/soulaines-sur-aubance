@@ -596,6 +596,7 @@ document.addEventListener('click', ev => {
     case 'compte-retirer': ouvrirRetrait(id); break;
     case 'deroule-ajouter': ajouterLigneDeroule(el.closest('form')); break;
     case 'deroule-retirer': retirerLigneDeroule(el); break;
+    case 'image-retirer': retirerImage(el.closest('form')); break;
     case 'as-retour': assistantPrecedent(el.closest('form')); break;
     case 'evenement-supprimer': confirmerSuppressionEvenement(id); break;
     case 'traiter': traiterBoite(el.dataset.type, id, el.dataset.traite === 'oui'); break;
@@ -632,7 +633,7 @@ document.addEventListener('submit', ev => {
 
 document.addEventListener('change', ev => {
   const t = ev.target;
-  if (t.type === 'file') {
+  if (t.type === 'file' && t.id !== 'ev-image-fichier') {
     const ul = t.closest('.champ').querySelector('.fichiers');
     ul.innerHTML = Array.from(t.files).map(f => `<li>${ICO.photo.replace('class="ico"', 'class="ico" style="width:18px;height:18px;display:inline-block;vertical-align:-3px"')} ${f.name.replace(/[<>&"]/g, '')}</li>`).join('');
   }

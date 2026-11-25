@@ -1186,3 +1186,14 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
 @media (min-width: 640px) {
   .ligne-deroule { grid-template-columns: 170px 130px minmax(0, 1fr) 48px; grid-template-areas: "jour heure texte suppr"; }
 }
+
+/* Illustration d'une fête : image envoyée par le bureau, zone de dépôt et aperçu */
+.illu-perso { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r); background: var(--doux); }
+.depot { display: grid; gap: 16px; justify-items: center; padding: 18px; border: 2px dashed var(--trait-doux, #c9c9ce); border-radius: var(--r); background: var(--doux); text-align: center; transition: background-color .2s var(--courbe), border-color .2s var(--courbe); }
+.depot--survol { background: var(--menthe); border-color: var(--vert); }
+.depot[aria-busy="true"] { opacity: .6; }
+.depot__apercu { width: min(60%, 200px); }
+.depot__texte { display: grid; gap: 6px; justify-items: center; }
+.depot__titre { margin: 0; font-weight: 600; color: var(--nuit); }
+.depot__choix:focus-within { outline: 3px solid var(--vert); outline-offset: 2px; }
+@media (min-width: 560px) { .depot { grid-template-columns: 200px 1fr; justify-items: start; text-align: left; } .depot__apercu { width: 100%; } .depot__texte { justify-items: start; } }

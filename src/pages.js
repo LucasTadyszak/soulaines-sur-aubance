@@ -22,6 +22,9 @@ const evt = id => EVENEMENTS.find(e => e.id === id);
 // Public ou privé (le bureau gère les deux)
 const evtTous = id => evt(id) || PRIVES.find(e => e.id === id);
 const estPrive = e => !!e.visibilite && e.visibilite !== 'public';
+// Illustration d'une fête : l'image envoyée par le bureau, sinon le dessin du village
+const imagePerso = id => `<img class="illu-perso" src="/api/evenement-image/${echapper(id)}" alt="" loading="lazy" decoding="async">`;
+const illuEvt = (e, cls = '') => (e.image ? imagePerso(e.image) : illu(e.illu, cls));
 const badgeVisibilite = e => (estPrive(e) ? ` <span class="badge badge--gris">Privé : ${e.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'}</span>` : '');
 const membre = id => MEMBRES.find(m => m.id === id);
 const prenomDe = id => (membre(id) || { prenom: 'Ancien bénévole' }).prenom;
@@ -182,7 +185,7 @@ function vedette(e) {
       ${boutonResa(e)}
       <button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>
     </div>
-    <div class="vedette__illu">${illu(e.illu, 'illu--vivant')}</div>
+    <div class="vedette__illu">${illuEvt(e, 'illu--vivant')}</div>
   </article>`;
 }
 
@@ -298,7 +301,7 @@ function pageEvenement(id) {
         </div>
         ${statutDe(e) === 'ouvert' && !passee ? `<p class="aide">Ou par téléphone : <a href="${CONTACT.telHref}">${CONTACT.tel}</a></p>` : ''}
       </div>
-      <div class="affiche__illu">${illu(e.illu, 'illu--vivant')}</div>
+      <div class="affiche__illu">${illuEvt(e, 'illu--vivant')}</div>
     </article>
   </div></section>
 
@@ -1395,7 +1398,6 @@ function pageEquipe() {
 }
 
 /* ---------- Bureau : les fêtes du site ---------- */
-const ILLUS_FETES = [['cartes', 'Cartes'], ['rando', 'Randonnée'], ['boules', 'Pétanque'], ['guitare', 'Musique'], ['lampions', 'Guinguette'], ['livre', 'Conte'], ['village', 'Village']];
 
 function pageEvenements() {
   if (!API_ACTIVE) return null;
@@ -1476,6 +1478,22 @@ function pageEvenementPrive(id) {
   </div></section>`;
 }
 
+// Illustration : une zone où l'on dépose une image, avec l'aperçu de son rendu sur la fiche de la fête (voir assistant.js)
+const champImage = (image = '') => `<div class="champ champ--image" data-public>
+  <span class="etiquette" id="ev-image-titre">Illustration <span class="facultatif">(facultatif)</span></span>
+  <div class="depot" id="ev-depot" role="group" aria-labelledby="ev-image-titre" aria-describedby="ev-image-aide ev-image-err">
+    <div class="depot__apercu" id="ev-apercu">${image ? imagePerso(image) : illu('village', 'illu--vivant')}</div>
+    <div class="depot__texte">
+      <p class="depot__titre">Glissez une image ici</p>
+      <p class="meta">ou</p>
+      <label class="btn btn--contour btn--petit depot__choix"><input type="file" id="ev-image-fichier" accept="image/*" class="sr-only"> ${ICO.photo} Choisir une image</label>
+      <button class="lien-ico" type="button" id="ev-image-retirer" data-action="image-retirer"${image ? '' : ' hidden'}>${ICO.corbeille} Retirer l’image</button>
+    </div>
+  </div>
+  <input type="hidden" id="ev-image" value="${val(image)}">
+  <p class="aide" id="ev-image-aide">Aperçu de l’illustration sur la fiche de la fête. Sans image, le dessin du village est utilisé ; une image est recadrée en carré.</p>
+  <p class="erreur" id="ev-image-err" hidden>Cette image n’a pas pu être lue ou envoyée : essayez-en une autre.</p></div>`;
+
 const aLignes = l => (l || []).join('\n');
 function pageEvenementForm(id) {
   if (!API_ACTIVE) return null;
@@ -1515,7 +1533,7 @@ function pageEvenementForm(id) {
           ${champ('fin', 'Heure de fin', { type: 'time', erreur: 'Indiquez l’heure de fin, après le début.' })}
         </div>
         <div class="champ"><label for="ev-resume">Description</label><textarea id="ev-resume" maxlength="300" required aria-describedby="ev-resume-aide ev-resume-err">${val(e.resume)}</textarea><p class="aide" id="ev-resume-aide">${prive ? 'Pourquoi on se réunit, en deux phrases.' : 'Affichée sur l’affiche, sur le site.'}</p><p class="erreur" id="ev-resume-err" hidden>Écrivez une courte description.</p></div>
-        <div class="champ" data-public${pub}><label for="ev-illu">Illustration</label><select id="ev-illu">${ILLUS_FETES.map(([k, l]) => `<option value="${k}"${e.illu === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div data-public${pub}>${champImage(e.image)}</div>
       </fieldset>
       <fieldset class="groupe" data-public${pub}><legend class="legende h-moyen">2. Tarif et réservation</legend>
         <label class="case"><input type="checkbox" id="ev-gratuit"${e.gratuit ? ' checked' : ''}> <span>Gratuit</span></label>

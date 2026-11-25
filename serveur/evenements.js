@@ -14,6 +14,7 @@ const texte = (v, min, max) => { const x = texteBrut(v, min, max); return x === 
 export const ILLUSTRATIONS = ['cartes', 'rando', 'boules', 'guitare', 'lampions', 'livre', 'village'];
 export const COULEURS = ['terre', 'vert', 'creme'];
 export const MAX_EVENEMENTS = 80;
+export const IMAGE_ID = /^[\w-]{8,40}$/;
 
 /* Qui voit une fête : « public » (le site, par défaut quand rien n'est indiqué), « benevoles » (bureau et bénévoles
    connectés à l'espace) ou « bureau » (le bureau seul). Les deux derniers ne sortent jamais sur le site public. */
@@ -150,6 +151,13 @@ export function fabriquerFiche(d, existante = null) {
       ouvertureHeure = d.ouvertureHeure;
     }
   }
+  // Illustration personnalisée : l'identifiant d'une image déjà envoyée ; sans précision on garde celle de la fiche
+  let image = existante && existante.image ? existante.image : null;
+  if (d.image !== undefined) {
+    if (d.image === null || d.image === '') image = null;
+    else if (typeof d.image === 'string' && IMAGE_ID.test(d.image)) image = d.image;
+    else return ko('image');
+  }
   const illu = ILLUSTRATIONS.includes(d.illu) ? d.illu : (existante && existante.illu) || 'village';
   const couleur = COULEURS.includes(d.couleur) ? d.couleur : (existante && existante.couleur) || 'creme';
   return {
@@ -157,7 +165,7 @@ export function fabriquerFiche(d, existante = null) {
       ...base, type, gratuit, prix, prixDetail, tarifs,
       cta: gratuit ? 'Je participe' : 'Je réserve ma place',
       statut: d.statut, ...(ouverture ? { ouverture } : {}), ...(ouvertureHeure ? { ouvertureHeure } : {}),
-      couleur, illu, pourQui, acces, helloasso: ha.valeur,
+      couleur, illu, ...(image ? { image } : {}), pourQui, acces, helloasso: ha.valeur,
     },
   };
 }

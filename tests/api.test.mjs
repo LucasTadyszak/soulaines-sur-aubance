@@ -523,6 +523,34 @@ test('événements privés : même modèle que les fêtes, visibles selon la vis
   assert.equal(fin.donnees.etat.prives.length, 0);
 });
 
+test('illustration d’une fête : envoi par le bureau, lecture publique, nettoyage', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  const nadia = await entrer(api, 'ABCD-2345', 'nadia');
+  const envoyer = (cookie, octets = JPEG) => { const fd = new FormData(); fd.append('fichier', new Blob([octets], { type: 'image/jpeg' }), 'x.jpg'); return api.appel('POST', 'espace/evenement-image', { formData: fd, cookie }); };
+  assert.equal((await envoyer(nadia)).statut, 403, 'un bénévole ne peut pas envoyer');
+  assert.equal((await envoyer(undefined)).statut, 401);
+  assert.equal((await envoyer(pres, Buffer.from('pas une image du tout, juste du texte assez long pour passer la taille minimale de cent octets ......'))).statut, 400);
+  const up = await envoyer(pres);
+  assert.equal(up.statut, 200);
+  const { image } = up.donnees;
+  const lu = await api.appel('GET', `evenement-image/${image}`);
+  assert.equal(lu.statut, 200, 'lisible sans connexion : c’est l’affiche d’une fête publique');
+  assert.equal(lu.entetes.get('content-type'), 'image/jpeg');
+  assert.equal((await api.appel('GET', 'evenement-image/inconnu-12345')).statut, 404);
+
+  const c = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: ficheType({ image }) }, cookie: pres });
+  assert.equal(c.statut, 200);
+  assert.equal(c.donnees.evenements.find(e => e.id === 'soiree-crepes').image, image);
+  assert.equal((await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: ficheType({ titre: 'Autre', image: '../../x' }) }, cookie: pres })).donnees.champ, 'image');
+  // une modification sans précision garde l'image ; « null » la retire et efface le fichier
+  const garde = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'soiree-crepes', donnees: ficheType() }, cookie: pres });
+  assert.equal(garde.donnees.evenements.find(e => e.id === 'soiree-crepes').image, image);
+  const retire = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'soiree-crepes', donnees: ficheType({ image: null }) }, cookie: pres });
+  assert.equal(retire.donnees.evenements.find(e => e.id === 'soiree-crepes').image, undefined);
+  assert.equal((await api.appel('GET', `evenement-image/${image}`)).statut, 404, 'fichier effacé');
+});
+
 test('fêtes publiques : la catégorie et la ligne de description deviennent facultatives', async () => {
   const api = nouveau();
   const pres = await presidente(api);

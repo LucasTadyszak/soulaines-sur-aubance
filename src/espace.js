@@ -667,7 +667,7 @@ function lireFormEvenement(f) {
   const statut = $('input[name=ev-statut]:checked', f);
   return {
     visibilite: visibiliteDe(f) || undefined,
-    titre: v('titre'), categorie: v('categorie'), type: v('type'), lieu: v('lieu'), date: v('date'), dateFin: v('dateFin') || null, debut: v('debut'), fin: v('fin'), resume: v('resume'), illu: v('illu'),
+    titre: v('titre'), categorie: v('categorie'), type: v('type'), lieu: v('lieu'), date: v('date'), dateFin: v('dateFin') || null, debut: v('debut'), fin: v('fin'), resume: v('resume'), illu: v('illu'), image: v('image') || null,
     gratuit, prix: gratuit ? undefined : v('prix'), prixDetail: v('prixDetail'), tarifs: lignes('tarifs'), helloasso: v('helloasso') || null,
     statut: statut ? statut.value : 'ouvert', ouverture: v('ouverture') || null, ouvertureHeure: v('ouvertureHeure') || null,
     pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'), lien: v('lien') || null, ...(f.dataset.couleur ? { couleur: f.dataset.couleur } : {}),

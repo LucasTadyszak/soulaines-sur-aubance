@@ -13,7 +13,7 @@ import {
   hacherMdp, mdpCorrect, mdpValide, emailNormalise, empreinteCompte, compteParId, compteParEmail, bureauPublic, MDP_MIN,
 } from './comptes.js';
 import { creerJournal, MOIS, nomMois } from './journal.js';
-import { FICHIER_EVENEMENTS, documentInitial, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, MAX_EVENEMENTS } from './evenements.js';
+import { FICHIER_EVENEMENTS, documentInitial, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
 
 const FICHIER_ETAT = 'espace/etat.json';
 const FICHIER_BOITE = 'espace/boite.json';
@@ -405,6 +405,29 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     return reponse(200, { evenements: publiques(doc.liste), bureau: bureauPublic(e) });   // jamais les événements privés
   }
 
+  // Illustration d'une fête : une image carrée, déjà réduite par le navigateur (JPEG), envoyée avant l'enregistrement de la fête
+  async function evenementImage(request) {
+    const s = await session(request);
+    if (!s || !s.membre) return reponse(401, { erreur: 'session' });
+    if (s.role !== 'bureau') return erreur('interdit');
+    let f;
+    try { f = await request.formData(); } catch (e) { return erreur('invalide'); }
+    const fichier = f.get('fichier');
+    if (!fichier || typeof fichier === 'string') return erreur('invalide');
+    const octets = Buffer.from(await fichier.arrayBuffer());
+    if (octets.length < 100 || octets.length > 1.5 * 1024 * 1024 || octets[0] !== 0xff || octets[1] !== 0xd8 || octets[2] !== 0xff) return erreur('invalide');
+    const image = `img-${aleatoire(6)}${aleatoire(6)}`;
+    await stockage.ecrireOctets(`evenements/${image}.jpg`, octets, 'image/jpeg');
+    return reponse(200, { image });
+  }
+  // Public : l'illustration d'une fête du site (l'identifiant est aléatoire et ne change jamais pour une image donnée)
+  async function lireImageEvenement(id) {
+    if (!IMAGE_ID.test(id)) return erreur('introuvable');
+    const p = await stockage.lireOctets(`evenements/${id}.jpg`);
+    if (!p) return erreur('introuvable');
+    return new Response(p.octets, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' } });
+  }
+
   async function evenementOperation(request, action) {
     const s = await session(request);
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
@@ -415,6 +438,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     let acteur = null;
     let fait = null;
     let champ = null;
+    const aEffacer = [];   // images devenues inutiles
     const r = await modifier(FICHIER_EVENEMENTS, documentInitial, async doc => {
       acteur = { id: s.membre, prenom: s.compte.prenom, role: 'bureau', fonction: s.compte.fonction };
       const k = typeof b.id === 'string' ? doc.liste.findIndex(x => x.id === b.id) : -1;
@@ -430,6 +454,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
         const f = fabriquerFiche(b.donnees, doc.liste[k]);
         if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
         const champs = champsModifies(doc.liste[k], f.fiche);
+        if (doc.liste[k].image && doc.liste[k].image !== f.fiche.image) aEffacer.push(doc.liste[k].image);
         doc.liste[k] = f.fiche;
         fait = { action: 'evenement.modifier', cible: { type: 'evenement', id: f.fiche.id, nom: f.fiche.titre }, detail: champs.length ? `modifié : ${champs.join(', ')}` : 'aucun changement' };
       } else {
@@ -437,6 +462,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
         const present = (await lireEtat()).orga[doc.liste[k].id];
         if (present && b.avecPlanning !== true) return { erreur: 'planning' };
         const [sup] = doc.liste.splice(k, 1);
+        if (sup.image) aEffacer.push(sup.image);
         fait = { action: 'evenement.supprimer', cible: { type: 'evenement', id: sup.id, nom: sup.titre }, detail: `prévue le ${sup.date.split('-').reverse().join('/')}` };
       }
       doc.liste.sort((x, y) => x.date.localeCompare(y.date));
@@ -447,6 +473,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     });
     if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(champ ? { champ } : {}) });
     await journal.noter({ qui: acteur, ...fait });
+    if (aEffacer.length) { try { await stockage.supprimer(aEffacer.map(i => `evenements/${i}.jpg`)); } catch (e) { /* une image orpheline est sans conséquence */ } }
     if (action === 'supprimer' && b.avecPlanning === true) {
       // Le planning des bénévoles disparaît avec la fête (ce que la personne a confirmé)
       const p = await modifier(FICHIER_ETAT, etatInitial, e => (e.orga[b.id] ? OPERATIONS['manifestation-supprimer'](e, { eid: b.id }) : {}));
@@ -498,6 +525,9 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       }
 
       if (chemin === 'evenements' && methode === 'GET') return await evenementsPublics();
+      let im;
+      if ((im = chemin.match(/^evenement-image\/([\w-]+)$/)) && methode === 'GET') return await lireImageEvenement(im[1]);
+      if (chemin === 'espace/evenement-image' && methode === 'POST') return await evenementImage(request);
       if (chemin === 'bureau/connexion' && methode === 'POST') return await connexionBureau(request);
       if (chemin === 'bureau/inscription' && methode === 'POST') return await inscriptionBureau(request);
       if (chemin === 'bureau/mot-de-passe' && methode === 'POST') return await changerMotDePasse(request);

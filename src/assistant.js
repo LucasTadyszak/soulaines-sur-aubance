@@ -136,7 +136,7 @@ function pageAssistantFete() {
       <section class="assistant__etape" data-etape="5" aria-labelledby="as-t5" hidden>
         <h2 class="h-moyen" id="as-t5" tabindex="-1">${ETAPES_EVT[4].nom}</h2>
         <dl class="as-recap" id="as-recap"></dl>
-        <div class="champ" data-public><label for="as-illu">Illustration</label><select id="as-illu">${ILLUS_FETES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
+        ${champImage()}
       </section>
 
       <p class="erreur erreur-envoi" id="ev-err" role="alert" hidden></p>
@@ -180,12 +180,12 @@ function assistantRecap(f) {
       ? `Du ${dateLongue(v('date'))} à ${heureTexte(minutesDe(v('debut')))} au ${dateLongue(v('dateFin'))} à ${heureTexte(minutesDe(v('fin')))}`
       : `${dateLongue(v('date'))}, de ${heureTexte(minutesDe(v('debut')))} à ${heureTexte(minutesDe(v('fin')))}`],
     ['Où', v('lieu')],
+    public_ ? ['Illustration', v('image') ? 'Votre image' : 'Le dessin du village'] : null,
     public_ ? ['Tarif', gratuit ? 'Gratuit' : `${v('prix')}${v('prixDetail') ? ` (${v('prixDetail')})` : ''}`] : null,
     public_ ? ['Réservation', `${v('helloasso') ? 'En ligne (HelloAsso)' : 'Par téléphone'}${bientot ? `, ouverte le ${dateLongue(v('ouverture'))}${v('ouvertureHeure') ? ` à ${heureTexte(minutesDe(v('ouvertureHeure')))}` : ''}` : ''}`] : null,
     ['Programme', programme ? `${programme} moment${programme > 1 ? 's' : ''}` : 'Pas de programme'],
   ].filter(Boolean);
   $('#as-recap', f).innerHTML = lignes.map(([k, t]) => `<div><dt>${k}</dt><dd>${echapper(t)}</dd></div>`).join('');
-  $('#ev-illu', f).value = public_ ? $('#as-illu', f).value : 'village';
 }
 
 // Contrôle les champs d'une étape ; renvoie vrai si tout est bon
@@ -224,7 +224,6 @@ document.addEventListener('change', ev => {
   if (!f) return;
   const t = ev.target;
   if (t.name === 'ev-visibilite') { $('#as-genre-err', f).hidden = true; appliquerVisibilite(f); return; }
-  if (t.id === 'as-illu') { $('#ev-illu', f).value = t.value; return; }
   if (t.id === 'ev-date') { assistantAlerteDate(f); assistantSuivreFin(f); }
   if (t.id === 'ev-dateFin') t.dataset.perso = '1';
   if (t.id === 'ev-date' || t.id === 'ev-dateFin') majJoursDeroule(f);
@@ -260,3 +259,68 @@ function assistantAlerteDate(f) {
   el.hidden = !memes.length;
   el.textContent = memes.length ? `Attention : ${enListe(memes.map(e => `« ${e.titre} »`))} ${memes.length > 1 ? 'ont' : 'a'} déjà lieu ce jour-là.` : '';
 }
+
+/* ---------- Illustration : dépôt d'une image, aperçu, envoi (création et modification) ---------- */
+const formImage = el => el.closest && el.closest('form[data-form="evenement"]');
+
+// L'aperçu suit l'image enregistrée dans le champ caché (ou le dessin du village)
+function apercuImage(f, locale) {
+  const id = $('#ev-image', f).value;
+  $('#ev-apercu', f).innerHTML = locale ? `<img class="illu-perso" src="${locale}" alt="">` : id ? imagePerso(id) : illu('village', 'illu--vivant');
+  $('#ev-image-retirer', f).hidden = !id;
+}
+
+// Aperçu en données (la politique de sécurité du site n'autorise pas les adresses « blob: »)
+const blobEnDonnees = blob => new Promise((ok, ko) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = ko; l.readAsDataURL(blob); });
+
+async function deposerImage(f, fichier) {
+  const depot = $('#ev-depot', f);
+  const echec = () => { marquer(null, $('#ev-image-err', f), true); apercuImage(f); };
+  marquer(null, $('#ev-image-err', f), false);
+  if (!fichier || !/^image\//.test(fichier.type)) { echec(); return; }
+  depot.setAttribute('aria-busy', 'true');
+  try {
+    const blob = await reduirePhoto(fichier, 800, 0.85, true);
+    const apercu = await blobEnDonnees(blob);
+    apercuImage(f, apercu);   // l'aperçu s'affiche tout de suite, avant l'envoi
+    const fd = new FormData();
+    fd.append('fichier', blob, 'illustration.jpg');
+    const r = await appelApi('POST', '/api/espace/evenement-image', fd);
+    if (r.statut === 401) { sessionExpiree(); return; }
+    if (!r.ok) { echec(); return; }
+    $('#ev-image', f).value = r.donnees.image;
+    apercuImage(f, apercu);
+    if (assistantDerniere(f)) assistantRecap(f);
+  } catch (e) { echec(); } finally { depot.removeAttribute('aria-busy'); }
+}
+
+function retirerImage(f) {
+  $('#ev-image', f).value = '';
+  marquer(null, $('#ev-image-err', f), false);
+  apercuImage(f);
+  if (f.classList.contains('assistant') && assistantDerniere(f)) assistantRecap(f);
+}
+
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'ev-image-fichier') return;
+  const f = formImage(ev.target);
+  if (f) deposerImage(f, ev.target.files[0]).then(() => { ev.target.value = ''; });
+});
+['dragenter', 'dragover'].forEach(nom => document.addEventListener(nom, ev => {
+  const d = ev.target.closest && ev.target.closest('#ev-depot');
+  if (!d) return;
+  ev.preventDefault();
+  d.classList.add('depot--survol');
+}));
+document.addEventListener('dragleave', ev => {
+  const d = ev.target.closest && ev.target.closest('#ev-depot');
+  if (d && !d.contains(ev.relatedTarget)) d.classList.remove('depot--survol');
+});
+document.addEventListener('drop', ev => {
+  const d = ev.target.closest && ev.target.closest('#ev-depot');
+  if (!d) return;
+  ev.preventDefault();
+  d.classList.remove('depot--survol');
+  const f = formImage(d);
+  if (f && ev.dataTransfer.files[0]) deposerImage(f, ev.dataTransfer.files[0]);
+});

@@ -1414,9 +1414,9 @@ function pageEvenements() {
         <p class="meta">${cap(dateCourte(e.date))} ${d(e.date).getFullYear()}, ${e.heure} / ${e.lieu}${estPrive(e) ? '' : ` / ${e.gratuit ? 'Gratuit' : e.prix}`}</p>
       </div>
       <div class="boite__actions">
-        <a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon} Modifier<span class="sr-only"> : ${e.titre}</span></a>
-        ${estPrive(e) ? `<a class="lien-ico" href="#/benevoles/evenement/${e.id}">Voir<span class="sr-only"> : ${e.titre}</span></a>` : `<a class="lien-ico" href="#/evenement/${e.id}">Voir sur le site<span class="sr-only"> : ${e.titre}</span></a>`}
-        <button class="lien-ico lien-ico--rouge" type="button" data-action="evenement-supprimer" data-id="${e.id}">${ICO.corbeille} Supprimer<span class="sr-only"> : ${e.titre}</span></button>
+        <a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon}<span class="lib-texte"> Modifier</span><span class="sr-only"><span class="lib-mobile">Modifier</span> : ${e.titre}</span></a>
+        ${estPrive(e) ? `<a class="lien-ico" href="#/benevoles/evenement/${e.id}">${ICO.suivant}<span class="lib-texte">Voir</span><span class="sr-only"><span class="lib-mobile">Voir</span> : ${e.titre}</span></a>` : `<a class="lien-ico" href="#/evenement/${e.id}">${ICO.externe}<span class="lib-texte">Voir sur le site</span><span class="sr-only"><span class="lib-mobile">Voir sur le site</span> : ${e.titre}</span></a>`}
+        <button class="lien-ico lien-ico--rouge" type="button" data-action="evenement-supprimer" data-id="${e.id}">${ICO.corbeille}<span class="lib-texte">Supprimer</span><span class="sr-only"><span class="lib-mobile">Supprimer</span> : ${e.titre}</span></button>
       </div></li>`;
   return `${bandeCoulisses('evenements')}
   <section class="bloc bloc--serre"><div class="wrap colonne">

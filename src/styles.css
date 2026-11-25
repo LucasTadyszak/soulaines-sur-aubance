@@ -749,7 +749,7 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
   .onglets-espace__plus button[data-actif="1"], .onglets-espace[data-ouvert="1"] .onglets-espace__plus button { color: var(--vert); }
   .onglets-espace__plus .pastille-n { height: 14px; min-width: 14px; padding: 0 4px; font-size: .5625rem; margin-left: 2px; }
   /* Menu « Plus » : petit menu contextuel iOS, ancré au bouton, sans fond opaque envahissant */
-  .onglets-espace__feuille {
+  .onglets-espace ul.onglets-espace__feuille {
     display: none; position: absolute; right: 8px; bottom: calc(100% + 8px);
     width: min(230px, calc(100vw - 16px)); padding: 0; margin: 0; list-style: none; overflow: hidden;
     border-radius: 14px; background: rgba(250, 250, 250, .92);
@@ -757,7 +757,7 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
     box-shadow: 0 8px 30px rgba(0, 0, 0, .16), 0 0 0 .5px rgba(0, 0, 0, .08);
     transform-origin: bottom right;
   }
-  .onglets-espace[data-ouvert="1"] .onglets-espace__feuille { display: block; animation: feuille-onglets .16s ease-out; }
+  .onglets-espace[data-ouvert="1"] ul.onglets-espace__feuille { display: block; animation: feuille-onglets .16s ease-out; }
   .onglets-espace__feuille li + li { border-top: .5px solid rgba(0, 0, 0, .12); }
   .onglets-espace__feuille a { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 0 16px; font-size: 1.0625rem; font-weight: 400; color: var(--nuit); }
   .onglets-espace__feuille a:active { background: rgba(0, 0, 0, .06); }

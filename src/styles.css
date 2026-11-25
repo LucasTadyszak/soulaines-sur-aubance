@@ -1139,7 +1139,8 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
   .boite__actions .lien-ico { min-height: 44px; }
   /* Liste des événements : trois icônes sur une ligne, sans texte */
   .boite__actions:has(.lib-texte) { flex-wrap: nowrap; gap: 8px; }
-  .boite__actions .lib-texte, .boite__actions .lien-voir { display: none !important; }
+  .boite__actions .lib-texte { display: none; }
+  .boite__actions:has(.lib-texte) > .lien-voir { order: 3; margin-left: auto; }
   .boite__actions:has(.lib-texte) > * { display: grid; place-items: center; width: 48px; min-height: 48px; padding: 0; border-radius: 50%; }
   .boite__actions:has(.lib-texte) > .btn { background: var(--menthe); border-color: transparent; }
 }

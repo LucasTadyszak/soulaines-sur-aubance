@@ -868,7 +868,8 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
 @media (min-width: 1024px) { .orga { grid-template-columns: 290px minmax(0, 1fr); gap: 28px; align-items: start; } .orga__liste { position: sticky; top: calc(var(--entete-h) + 28px); } }
 @media (max-width: 1023px) {
   .orga__liste .manifs { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding: 2px 2px 12px; scrollbar-width: thin; }
-  .orga__liste .manifs > li { flex: 0 0 min(80%, 290px); scroll-snap-align: start; }
+  .orga__liste .manifs > li { flex: 0 0 min(80%, 290px); display: flex; scroll-snap-align: start; }
+  .orga__liste .manifs > li > .manif-carte { flex: 1 1 auto; min-width: 0; min-height: 96px; }
 }
 .orga__panneau { overflow: hidden; }
 .orga__entete { display: grid; gap: 16px; padding: clamp(20px, 4vw, 28px); border-bottom: 1px solid var(--trait-doux); }

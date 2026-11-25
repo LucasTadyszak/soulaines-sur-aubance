@@ -1415,7 +1415,7 @@ function pageEvenements() {
       </div>
       <div class="boite__actions">
         <a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon}<span class="lib-texte"> Modifier</span><span class="sr-only"><span class="lib-mobile">Modifier</span> : ${e.titre}</span></a>
-        ${estPrive(e) ? `<a class="lien-ico lien-voir" href="#/benevoles/evenement/${e.id}">${ICO.suivant}<span class="lib-texte">Voir</span><span class="sr-only"><span class="lib-mobile">Voir</span> : ${e.titre}</span></a>` : `<a class="lien-ico lien-voir" href="#/evenement/${e.id}">${ICO.externe}<span class="lib-texte">Voir sur le site</span><span class="sr-only"><span class="lib-mobile">Voir sur le site</span> : ${e.titre}</span></a>`}
+        ${estPrive(e) ? `<a class="lien-ico lien-voir" href="#/benevoles/evenement/${e.id}">${ICO.suivant}<span class="lib-texte">Voir</span><span class="sr-only"><span class="lib-mobile">Voir</span> : ${e.titre}</span></a>` : `<a class="lien-ico lien-voir" href="#/evenement/${e.id}">${ICO.externe}<span class="lib-texte">Voir le site</span><span class="sr-only"><span class="lib-mobile">Voir sur le site</span> : ${e.titre}</span></a>`}
         <button class="lien-ico lien-ico--rouge" type="button" data-action="evenement-supprimer" data-id="${e.id}">${ICO.corbeille}<span class="lib-texte">Supprimer</span><span class="sr-only"><span class="lib-mobile">Supprimer</span> : ${e.titre}</span></button>
       </div></li>`;
   return `${bandeCoulisses('evenements')}

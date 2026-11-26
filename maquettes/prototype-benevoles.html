@@ -5073,7 +5073,6 @@ body:not(.dans-espace) .titre-bloc {
   }
 }
 #lettre {
-  padding-top: 12px;
   padding-bottom: 32px;
 }
 .bandeau {
@@ -5681,6 +5680,160 @@ body:not(.dans-espace) .titre-bloc {
 .bandeau__photo {
   object-position: center 40%;
 }
+.lettre--fete {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      110deg,
+      #FFFFFF 45%,
+      #FFF6DD 100%);
+  border: 2px solid #CFE6D3;
+  border-radius: var(--r-l);
+  box-shadow: var(--carte-ombre);
+}
+@media (min-width: 720px) {
+  .lettre--fete {
+    grid-template-columns: 240px minmax(0, 1fr);
+    align-items: stretch;
+  }
+}
+@media (min-width: 1024px) {
+  .lettre--fete {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+}
+.lettre__illu {
+  display: grid;
+  place-items: center;
+  min-height: 170px;
+  padding: 22px;
+}
+.lettre__illu .illu {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+}
+.lettre__corps {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  padding: 22px 20px 24px;
+}
+@media (min-width: 720px) {
+  .lettre__corps {
+    padding: 28px 36px;
+  }
+}
+@media (min-width: 1024px) {
+  .lettre__corps {
+    padding: 30px 48px;
+  }
+}
+.lettre--fete .titre-bloc {
+  margin: 0;
+}
+.lettre__chapo {
+  max-width: 52ch;
+  color: var(--gris);
+}
+.lettre--fete .formulaire {
+  max-width: 600px;
+  margin-top: 8px;
+}
+.lettre--fete label {
+  font-size: .9375rem;
+  font-weight: 600;
+  color: var(--vert-nuit);
+}
+.champ-pilule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px;
+  background: #FFFFFF;
+  border: 1.5px solid #BFDCC5;
+  border-radius: 999px;
+  transition: border-color .2s var(--courbe), box-shadow .2s var(--courbe);
+}
+.champ-pilule:focus-within {
+  border-color: var(--vert);
+  box-shadow: 0 0 0 3px rgba(30, 107, 74, .18);
+}
+.champ-pilule:has(input[aria-invalid=true]) {
+  border-color: var(--rouge);
+  box-shadow: 0 0 0 1px var(--rouge);
+}
+.champ-pilule input {
+  flex: 1 1 180px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  font-size: 1.0625rem;
+}
+.champ-pilule input:focus {
+  outline: none;
+}
+.champ-pilule input[aria-invalid=true] {
+  box-shadow: none;
+}
+.champ-pilule .btn {
+  flex: 0 0 auto;
+}
+@media (max-width: 559px) {
+  .champ-pilule {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  .champ-pilule:focus-within,
+  .champ-pilule:has(input[aria-invalid=true]) {
+    box-shadow: none;
+  }
+  .champ-pilule input {
+    flex: none;
+    min-height: 50px;
+    padding: 0 18px;
+    background: #FFFFFF;
+    border: 1.5px solid #BFDCC5;
+    border-radius: 999px;
+  }
+  .champ-pilule input:focus {
+    border-color: var(--vert);
+    box-shadow: 0 0 0 3px rgba(30, 107, 74, .18);
+  }
+  .champ-pilule input[aria-invalid=true] {
+    border-color: var(--rouge);
+    box-shadow: 0 0 0 1px var(--rouge);
+  }
+  .champ-pilule .btn {
+    width: 100%;
+  }
+}
+.lettre__note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .875rem;
+  color: var(--gris);
+}
+.lettre__note .ico {
+  width: 16px;
+  height: 16px;
+  color: var(--vert);
+}
+.lettre--fete .message-ok {
+  margin-top: 6px;
+}
 </style>
 </head>
 <body>
@@ -6044,22 +6197,40 @@ function plan() {
     </g>
   </svg>`;
 }
+function illuLettre() {
+  const etincelle = (x, y, t) => `<path class="i1" transform="translate(${x} ${y}) scale(${t})" d="M0-10L2.4-2.4 10 0 2.4 2.4 0 10-2.4 2.4-10 0-2.4-2.4Z"/>`;
+  return `<svg class="illu" viewBox="0 0 200 160" aria-hidden="true" focusable="false">
+    <path class="i1" opacity=".7" d="M40 70L100 30L160 70Z"/>
+    <rect x="62" y="24" width="76" height="72" rx="6" fill="#FFFFFF"/>
+    <path d="M76 42h48M76 54h48M76 66h30" stroke="#C9D3E6" stroke-width="5" stroke-linecap="round"/>
+    <path class="i1" d="M40 70L100 108L160 70V128a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8Z"/>
+    <path d="M42 134L88 100M158 134L112 100" stroke="rgba(0,0,0,.14)" stroke-width="4" stroke-linecap="round"/>
+    <path class="i2" transform="translate(100 104) scale(.85)" d="${COEUR}"/>
+    ${etincelle(28, 34, 1)}${etincelle(176, 46, 0.8)}${etincelle(160, 16, 0.55)}${etincelle(22, 116, 0.5)}
+  </svg>`;
+}
 function bandeLettre() {
-  return `<section class="bloc sans-haut ne-pas-imprimer" id="lettre" aria-labelledby="t-lettre">
-    <div class="wrap"><div class="lettre carte-blanche">
-      <h2 class="titre-bloc" id="t-lettre">La lettre du comit\xE9</h2>
-      <form class="formulaire" data-form="lettre" novalidate>
-        <div class="champ">
-          <label for="lettre-email">Votre e-mail</label>
-          <div class="champ-ligne">
-            <input id="lettre-email" name="email" type="email" autocomplete="email" required placeholder="prenom.nom@exemple.fr" aria-describedby="lettre-err">
-            <button class="btn" type="submit">Je m\u2019abonne</button>
+  return `<section class="bloc bloc--fete ne-pas-imprimer" id="lettre" aria-labelledby="t-lettre">
+    <div class="wrap"><div class="lettre lettre--fete">
+      <div class="lettre__illu fond-fete fond-fete--3">${illuLettre()}</div>
+      <div class="lettre__corps">
+        <p class="une__etiquette">Restez inform\xE9s</p>
+        <h2 class="titre-bloc" id="t-lettre">La lettre du comit\xE9</h2>
+        <p class="lettre__chapo">Les dates des f\xEAtes et l\u2019ouverture des r\xE9servations, directement dans votre bo\xEEte mail.</p>
+        <form class="formulaire" data-form="lettre" novalidate>
+          <div class="champ">
+            <label for="lettre-email">Votre e-mail</label>
+            <div class="champ-pilule">
+              <input id="lettre-email" name="email" type="email" autocomplete="email" required placeholder="prenom.nom@exemple.fr" aria-describedby="lettre-err">
+              <button class="btn" type="submit">${ICO.lettre} Je m\u2019abonne</button>
+            </div>
+            <p class="erreur" id="lettre-err" hidden>V\xE9rifiez l\u2019adresse : il manque peut-\xEAtre le @ ou le point.</p>
+            ${piegeHtml()}
           </div>
-          <p class="erreur" id="lettre-err" hidden>V\xE9rifiez l\u2019adresse : il manque peut-\xEAtre le @ ou le point.</p>
-          ${piegeHtml()}
-        </div>
-        <p class="message-ok" role="status" hidden>${ICO.ok}<span>C\u2019est not\xE9 : la prochaine lettre arrivera \xE0 <b data-email></b>.</span></p>
-      </form>
+          <p class="message-ok" role="status" hidden>${ICO.ok}<span>C\u2019est not\xE9 : la prochaine lettre arrivera \xE0 <b data-email></b>.</span></p>
+        </form>
+        <p class="lettre__note">${ICO.cadenas}<span>Votre adresse ne sert qu\u2019\xE0 la lettre, et nous la retirons sur simple demande.</span></p>
+      </div>
     </div></div>
   </section>`;
 }

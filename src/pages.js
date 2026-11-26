@@ -142,22 +142,42 @@ function plan() {
   </svg>`;
 }
 
+// Dessin de la lettre : enveloppe ouverte, lettre qui dépasse, cœur et étincelles
+function illuLettre() {
+  const etincelle = (x, y, t) => `<path class="i1" transform="translate(${x} ${y}) scale(${t})" d="M0-10L2.4-2.4 10 0 2.4 2.4 0 10-2.4 2.4-10 0-2.4-2.4Z"/>`;
+  return `<svg class="illu" viewBox="0 0 200 160" aria-hidden="true" focusable="false">
+    <path class="i1" opacity=".7" d="M40 70L100 30L160 70Z"/>
+    <rect x="62" y="24" width="76" height="72" rx="6" fill="#FFFFFF"/>
+    <path d="M76 42h48M76 54h48M76 66h30" stroke="#C9D3E6" stroke-width="5" stroke-linecap="round"/>
+    <path class="i1" d="M40 70L100 108L160 70V128a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8Z"/>
+    <path d="M42 134L88 100M158 134L112 100" stroke="rgba(0,0,0,.14)" stroke-width="4" stroke-linecap="round"/>
+    <path class="i2" transform="translate(100 104) scale(.85)" d="${COEUR}"/>
+    ${etincelle(28, 34, 1)}${etincelle(176, 46, .8)}${etincelle(160, 16, .55)}${etincelle(22, 116, .5)}
+  </svg>`;
+}
+
 function bandeLettre() {
-  return `<section class="bloc sans-haut ne-pas-imprimer" id="lettre" aria-labelledby="t-lettre">
-    <div class="wrap"><div class="lettre carte-blanche">
-      <h2 class="titre-bloc" id="t-lettre">La lettre du comité</h2>
-      <form class="formulaire" data-form="lettre" novalidate>
-        <div class="champ">
-          <label for="lettre-email">Votre e-mail</label>
-          <div class="champ-ligne">
-            <input id="lettre-email" name="email" type="email" autocomplete="email" required placeholder="prenom.nom@exemple.fr" aria-describedby="lettre-err">
-            <button class="btn" type="submit">Je m’abonne</button>
+  return `<section class="bloc bloc--fete ne-pas-imprimer" id="lettre" aria-labelledby="t-lettre">
+    <div class="wrap"><div class="lettre lettre--fete">
+      <div class="lettre__illu fond-fete fond-fete--3">${illuLettre()}</div>
+      <div class="lettre__corps">
+        <p class="une__etiquette">Restez informés</p>
+        <h2 class="titre-bloc" id="t-lettre">La lettre du comité</h2>
+        <p class="lettre__chapo">Les dates des fêtes et l’ouverture des réservations, directement dans votre boîte mail.</p>
+        <form class="formulaire" data-form="lettre" novalidate>
+          <div class="champ">
+            <label for="lettre-email">Votre e-mail</label>
+            <div class="champ-pilule">
+              <input id="lettre-email" name="email" type="email" autocomplete="email" required placeholder="prenom.nom@exemple.fr" aria-describedby="lettre-err">
+              <button class="btn" type="submit">${ICO.lettre} Je m’abonne</button>
+            </div>
+            <p class="erreur" id="lettre-err" hidden>Vérifiez l’adresse : il manque peut-être le @ ou le point.</p>
+            ${piegeHtml()}
           </div>
-          <p class="erreur" id="lettre-err" hidden>Vérifiez l’adresse : il manque peut-être le @ ou le point.</p>
-          ${piegeHtml()}
-        </div>
-        <p class="message-ok" role="status" hidden>${ICO.ok}<span>C’est noté : la prochaine lettre arrivera à <b data-email></b>.</span></p>
-      </form>
+          <p class="message-ok" role="status" hidden>${ICO.ok}<span>C’est noté : la prochaine lettre arrivera à <b data-email></b>.</span></p>
+        </form>
+        <p class="lettre__note">${ICO.cadenas}<span>Votre adresse ne sert qu’à la lettre, et nous la retirons sur simple demande.</span></p>
+      </div>
     </div></div>
   </section>`;
 }

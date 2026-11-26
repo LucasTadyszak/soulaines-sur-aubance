@@ -71,16 +71,20 @@ function enteteHtml() {
       </a>
     </div>`;
   }
+  /* Sur ordinateur : le logo, le nom et le slogan, puis la ligne du menu (seule à rester en haut au défilement) */
   return `<div class="wrap entete-site__barre">
-        <a class="marque" href="#/">
-          <img src="${LOGO}" alt="" width="46" height="46">
-          <span><span class="marque__nom">Comité des Fêtes</span><span class="marque__lieu">Soulaines-sur-Aubance</span></span>
+        <a class="marque marque--fete" href="#/">
+          <img src="${LOGO}" alt="" width="84" height="84">
+          <span><span class="marque__nom">Comité des Fêtes</span><span class="marque__lieu">de Soulaines-sur-Aubance</span></span>
           <span class="sr-only">, accueil</span>
         </a>
+        <p class="slogan" aria-hidden="true">Faisons vivre notre village !</p>
+        <button class="btn-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="menu">${ICO.menu} Menu</button>
+      </div>
+      <div class="entete-site__nav"><div class="wrap">
         <nav class="nav-site" aria-label="Principale"><ul>${NAV.map(([k, h, l]) => `<li><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
         <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace collaboratif</span></a>
-        <button class="btn-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="menu">${ICO.menu} Menu</button>
-      </div>`;
+      </div></div>`;
 }
 
 function menuHtml() {
@@ -173,7 +177,7 @@ function metaDe(chemin) {
     reservations: { titre: 'Réservations', description: 'Réservez votre place pour les fêtes de Soulaines-sur-Aubance, adhérez au comité ou faites un don : paiement sécurisé avec HelloAsso.' },
     'retour-en-images': { titre: 'Retour en images', description: 'Les photos des fêtes de Soulaines-sur-Aubance, année après année.' },
     'partager-mes-photos': { titre: 'Partagez vos photos', description: 'Vous étiez à la fête ? Envoyez vos photos : le bureau les publie après les avoir regardées.' },
-    'le-comite': { titre: 'Le comité', description: 'Le Comité des Fêtes de Soulaines-sur-Aubance : des habitants bénévoles qui font vivre le village. Le bureau, les bénévoles et les documents de l’association.' },
+    'le-comite': { titre: 'Le comité', description: 'Le Comité des Fêtes de Soulaines-sur-Aubance, une association engagée pour son village : des bénévoles qui resserrent les liens entre les générations. Le bureau, les bénévoles et les documents de l’association.' },
     'mentions-legales': { titre: 'Mentions légales', description: 'Éditeur, hébergeur et protection de vos informations : mentions légales du site du Comité des Fêtes de Soulaines-sur-Aubance.' },
     accessibilite: { titre: 'Accessibilité', description: 'L’accessibilité du site du Comité des Fêtes de Soulaines-sur-Aubance : ce qui est prévu et comment signaler une difficulté.' },
     contact: { titre: 'Nous contacter', description: 'Contactez le Comité des Fêtes de Soulaines-sur-Aubance : téléphone, e-mail, formulaire, devenir bénévole ou partenaire.' },

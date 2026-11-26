@@ -1,9 +1,8 @@
 /* =====================================================================
-   Comité des Fêtes de Soulaines-sur-Aubance — version 4
-   Sobre et nette, dans l'esprit des sites et applications Apple :
-   police d'interface (SF Pro sur les appareils Apple, Inter ailleurs),
-   fond gris très clair, cartes blanches, texte presque noir,
-   le vert du comité comme seule couleur d'action.
+   Comité des Fêtes de Soulaines-sur-Aubance — version 5 « Guinguette chatoyante »
+   La base reste nette (police d'interface, cartes blanches, le vert du comité pour agir),
+   habillée de fête : titres manuscrits, photo du village, fond menthe aux taches colorées,
+   drapeaux de date, tuiles de raccourcis. L'habillage est regroupé en fin de fichier.
    ===================================================================== */
 
 @font-face {
@@ -13,12 +12,15 @@
   font-style: normal;
   font-display: swap;
 }
+@font-face { font-family: "Caveat Brush"; src: url("fonts/caveat-brush-latin.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Kalam"; src: url("fonts/kalam-latin-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Kalam"; src: url("fonts/kalam-latin-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
 
 /* ---------- Jetons ---------- */
 :root {
-  --papier: #F5F5F7;      /* fond des pages */
+  --papier: #F4FAF3;      /* fond des pages : menthe très pâle */
   --blanc: #FFFFFF;       /* cartes */
-  --doux: #F5F5F7;        /* zones discrètes dans les cartes */
+  --doux: #F1F7F0;        /* zones discrètes dans les cartes */
   --creme: #E8E8ED;       /* pistes, contrôles segmentés */
   --trait: #D2D2D7;       /* filets */
   --trait-doux: #E8E8ED;  /* séparateurs des listes */
@@ -27,10 +29,14 @@
   --nuit: #1D1D1F;        /* texte */
   --lien-gris: #424245;
   --gris: #6E6E73;        /* texte secondaire */
-  --vert: #17734F;        /* la couleur d'action */
-  --vert-fonce: #0F6B4A;
-  --menthe: #E6F2EC;      /* fond teinté de vert */
-  --menthe-fonce: #D7EBE1;
+  --vert: #1E6B4A;        /* la couleur d'action */
+  --vert-fonce: #155238;
+  --menthe: #E6F4E2;      /* fond teinté de vert */
+  --menthe-fonce: #D3EBCD;
+  --vert-nuit: #123C36;   /* titres manuscrits, pied de page */
+  --olive: #4F7F1C;       /* drapeaux de date (texte blanc : contraste 4,7:1) */
+  --soleil: #F2A93B;      /* soulignés, étincelles */
+  --soleil-pale: #FFF0CF;
   --beige: #FFF3E0;       /* « Bureau », brouillon */
   --beige-texte: #8A4B00;
   --rouge: #D70015;       /* dates (comme l'app Calendrier), comptes à rebours, erreurs, suppression */
@@ -55,6 +61,8 @@
 
   --police: -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --display: var(--police);
+  --manuscrit: "Caveat Brush", "Segoe Print", "Bradley Hand", cursive;
+  --cursive: Kalam, "Segoe Print", "Bradley Hand", cursive;
   --texte: var(--police);
 
   /* dessins : vert du comité, orange doux, réserve blanche */
@@ -1229,3 +1237,188 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
 .fo-ligne__texte { flex: 1 1 100%; font-weight: 500; overflow-wrap: anywhere; }
 .fo-ajout { margin-top: 16px; }
 .fo-ajout .btn-icone { background: var(--menthe); }
+
+/* =====================================================================
+   Habillage festif (version 5, « Guinguette chatoyante »)
+   ===================================================================== */
+body {
+  background:
+    radial-gradient(circle at 10% 14%, rgba(242, 169, 59, .16) 0 120px, transparent 280px),
+    radial-gradient(circle at 94% 38%, rgba(230, 82, 140, .10) 0 140px, transparent 320px),
+    radial-gradient(circle at 6% 72%, rgba(64, 170, 190, .12) 0 120px, transparent 300px),
+    linear-gradient(180deg, #FFFFFF 0, var(--papier) 640px) no-repeat,
+    var(--papier);
+}
+
+/* Titres manuscrits (l'espace bénévoles garde ses titres d'application) */
+body:not(.dans-espace) .titre-page,
+body:not(.dans-espace) .titre-bloc,
+.titre-orne {
+  font-family: var(--manuscrit); font-weight: 400; letter-spacing: 0; line-height: 1.05; color: var(--vert-nuit);
+}
+body:not(.dans-espace) .titre-page { font-size: clamp(2.75rem, 10vw, 4.5rem); }
+body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
+
+/* ---------- En-tête : logo, nom et slogan, puis la ligne du menu ---------- */
+.entete-site { background: rgba(255, 255, 255, .96); border-bottom: 1px solid #DDEEDF; }
+.marque--fete img { width: 46px; height: 46px; border-radius: 50%; box-shadow: 0 2px 8px rgba(18, 60, 54, .14); }
+.marque--fete .marque__nom { font-family: var(--manuscrit); font-weight: 400; font-size: 1.5rem; line-height: 1; letter-spacing: 0; color: var(--vert-nuit); }
+.marque--fete .marque__lieu { margin-top: 2px; font-family: var(--manuscrit); font-size: 1.0625rem; line-height: 1.1; color: var(--olive); }
+.slogan, .entete-site__nav { display: none; }
+@media (min-width: 1024px) {
+  :root { --marque-h: 104px; --entete-h: 56px; }
+  /* l'en-tête remonte de la hauteur du logo : seule la ligne du menu reste visible au défilement */
+  .entete-site { top: calc(-1 * var(--marque-h)); }
+  .entete-site__barre { min-height: var(--marque-h); }
+  .marque--fete { gap: 14px; }
+  .marque--fete img { width: 84px; height: 84px; }
+  .marque--fete .marque__nom { font-size: 2.125rem; }
+  .marque--fete .marque__lieu { display: block; font-size: 1.375rem; }
+  .slogan { display: block; position: relative; padding-bottom: 8px; font-family: var(--manuscrit); font-size: 1.875rem; line-height: 1.1; color: var(--vert-nuit); }
+  .slogan::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; border-radius: 6px; background: linear-gradient(90deg, var(--soleil), #F6C453); }
+  .entete-site__nav { display: block; border-top: 1px solid #DDEEDF; }
+  .entete-site__nav .wrap { display: flex; align-items: center; justify-content: center; gap: 18px; min-height: var(--entete-h); }
+  .nav-site { margin-right: 0; }
+  .nav-site ul { gap: 8px; }
+  .nav-site a { min-height: 40px; padding: 6px 18px; border-radius: 12px; color: #2E3F38; }
+  .nav-site a[aria-current="page"] { background: var(--vert); color: #fff; }
+  .nav-site a[aria-current="page"]:hover { background: var(--vert-fonce); color: #fff; }
+  .lien-coulisses { height: 40px; background: var(--soleil-pale); color: #8A5300; }
+  .lien-coulisses:hover, .lien-coulisses[aria-current="page"] { background: #FFE3A6; color: #6B3F00; }
+}
+@media (min-width: 1024px) and (max-width: 1239px) {
+  .lien-coulisses { width: auto; padding: 0 16px; }
+  .lien-coulisses span { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+}
+
+/* ---------- Accueil ---------- */
+.bloc--fete { padding-block: 12px; }
+.bloc--premier { padding-top: 20px; }
+@media (min-width: 1024px) { .bloc--fete { padding-block: 10px; } .bloc--premier { padding-top: 22px; } }
+#lettre { padding-top: 12px; padding-bottom: 32px; }
+
+/* Bandeau : la photo du village et sa bulle */
+.bandeau { position: relative; overflow: hidden; height: 230px; background: var(--menthe); }
+@media (min-width: 720px) { .bandeau { height: 280px; } }
+@media (min-width: 1024px) { .bandeau { height: 300px; } }
+.bandeau__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
+.bandeau__contenu { position: relative; display: flex; align-items: center; justify-content: center; height: 100%; }
+@media (min-width: 720px) { .bandeau__contenu { justify-content: flex-end; } }
+.bandeau__bulle {
+  padding: 14px 22px 16px; border-radius: 22px; text-align: center;
+  background: rgba(255, 255, 255, .84); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .15);
+}
+@media (min-width: 1024px) { .bandeau__bulle { padding: 18px 32px 20px; } }
+.bandeau__titre { font-family: var(--manuscrit); font-weight: 400; font-size: clamp(1.875rem, 6.5vw, 3rem); line-height: 1.05; letter-spacing: 0; color: var(--vert-nuit); }
+.bandeau__titre::after { content: ''; display: block; width: 70%; height: 6px; margin: 10px auto 0; border-radius: 6px; background: linear-gradient(90deg, var(--soleil), #F6C453); }
+
+.bloc--fete .vedette { border: 2px solid #CFE6D3; }
+
+/* Titre entre deux filets, avec ses étincelles */
+.titre-orne { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: clamp(2rem, 6.5vw, 2.875rem); text-align: center; }
+.titre-orne::before, .titre-orne::after {
+  content: '✦'; flex: 1; font-family: var(--police); font-size: 1.5rem; color: var(--soleil);
+  background: linear-gradient(#BFDCC5, #BFDCC5) no-repeat;
+  background-size: calc(100% - 36px) 2px;
+}
+.titre-orne::before { text-align: right; background-position: left center; }
+.titre-orne::after { text-align: left; background-position: right center; }
+
+/* Prochains évènements : cartes à drapeau (défilement horizontal sur téléphone) */
+.evts {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 70%); gap: 14px;
+  margin-inline: calc(-1 * var(--gout)); padding: 8px var(--gout) 14px; scroll-padding-inline: var(--gout);
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.evts::-webkit-scrollbar { display: none; }
+.evts > li { scroll-snap-align: start; }
+@media (min-width: 720px) { .evts { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-inline: 0; padding: 8px 0 0; overflow: visible; } }
+@media (min-width: 1240px) { .evts { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; } }
+.evt-carte { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 8px 8px 16px; text-align: center; background: var(--carte); border-radius: var(--r); box-shadow: var(--carte-ombre); }
+.evt-carte__img { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; margin-bottom: 12px; padding: 12px 24%; border-radius: calc(var(--r) - 6px); }
+.evt-carte__img .illu { width: 100%; height: 100%; }
+.evt-carte__img .illu-perso { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: inherit; }
+.drapeau {
+  position: absolute; left: -6px; top: -6px; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 64px; height: 62px; padding: 0 8px;
+  border-radius: 12px 12px 12px 4px; background: var(--olive); color: #fff; font-size: .9375rem; font-weight: 700; line-height: 1;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .18);
+}
+.drapeau b { font-size: 1.625rem; font-weight: 700; }
+.evt-carte__titre { display: flex; align-items: center; justify-content: center; min-height: 2.5em; padding: 0 6px; font-family: var(--police); font-size: 1.0625rem; line-height: 1.2; letter-spacing: -.012em; }
+.evt-carte__titre a { color: var(--vert-nuit); }
+.evt-carte__genre { margin: 2px 0 12px; font-size: .9375rem; color: var(--gris); }
+.evt-carte .btn { margin-top: auto; }
+.lien-suite { margin-top: 10px; text-align: center; }
+
+/* Fonds colorés des cartes et des albums */
+.fond-fete { --ik: transparent; --ip: transparent; }
+.fond-fete--0 { background: linear-gradient(160deg, #D8F0D0, #A9D99B); }
+.fond-fete--1 { background: linear-gradient(160deg, #FFF0C9, #F5D37F); }
+.fond-fete--2 { background: linear-gradient(160deg, #FFD2E6, #C8A2FF 60%, #8FD3FF); }
+.fond-fete--3 { background: linear-gradient(160deg, #28385C, #5A3C7A); --i1: #FFD166; --i2: #FF8FB1; }
+.fond-fete--4 { background: linear-gradient(160deg, #CFEBD7, #7FC29A); }
+
+/* Raccourcis */
+.raccourcis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px; border-radius: var(--r-l); background: var(--menthe); }
+.raccourcis > li:last-child { grid-column: 1 / -1; }
+@media (min-width: 720px) { .raccourcis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .raccourcis > li:last-child { grid-column: auto; } }
+@media (min-width: 1024px) { .raccourcis { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; padding: 16px; } }
+.raccourci {
+  display: flex; flex-direction: column; align-items: center; height: 100%; padding: 16px 12px; text-align: center;
+  background: #FFFDF6; border-radius: 20px; box-shadow: 0 4px 14px rgba(30, 107, 74, .08); color: var(--vert-nuit);
+  transition: transform .2s var(--courbe), box-shadow .2s var(--courbe);
+}
+.raccourci:hover { text-decoration: none; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(30, 107, 74, .14); }
+.raccourci .ico { width: 34px; height: 34px; stroke-width: 1.6; color: var(--vert); }
+.raccourci--coeur .ico { color: #D63B54; }
+.raccourci__titre { margin: 6px 0 2px; font-family: var(--cursive); font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
+.raccourci__texte { font-family: var(--cursive); font-size: 1rem; line-height: 1.25; color: #3E4F48; }
+.raccourci__texte::after { content: ''; display: block; width: 60%; height: 4px; margin: 10px auto 0; border-radius: 4px; background: var(--soleil); }
+
+/* Coup de main et albums */
+.panneau-fete { background: linear-gradient(110deg, #FFF6DD 0%, #FDE7F1 50%, #E3F4EE 100%); }
+@media (min-width: 1024px) { .bloc--fete .coupdemain { padding: 26px 40px; } .bloc--fete .coupdemain__illu { max-width: 200px; } }
+.bloc--fete .entete-bloc { margin-bottom: 12px; }
+.albums--fete { gap: 16px 14px; }
+.albums--fete .album__couv { aspect-ratio: 16 / 10; }
+.albums--fete .photo { --ik: transparent; --ip: transparent; }
+.albums--fete > li:nth-child(4n+1) .photo { background: linear-gradient(160deg, #D8F0D0, #A9D99B); }
+.albums--fete > li:nth-child(4n+2) .photo { background: linear-gradient(160deg, #FFF0C9, #F5D37F); }
+.albums--fete > li:nth-child(4n+3) .photo { background: linear-gradient(160deg, #FFD2E6, #C8A2FF 60%, #8FD3FF); }
+.albums--fete > li:nth-child(4n+4) .photo { background: linear-gradient(160deg, #28385C, #5A3C7A); --i1: #FFD166; --i2: #FF8FB1; }
+
+/* ---------- Le comité : présentation et photo ---------- */
+.entete-page--photo { padding-block: 28px 8px; }
+@media (min-width: 1024px) { .entete-page--photo { padding-block: 36px 8px; } }
+.intro-comite { display: grid; gap: 24px; align-items: center; }
+@media (min-width: 900px) { .intro-comite { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; } }
+.intro-comite__titre { margin: 8px 0 12px; font-family: var(--manuscrit); font-size: clamp(1.75rem, 4.5vw, 2.25rem); font-weight: 400; letter-spacing: 0; color: var(--vert); }
+.intro-comite__texte { max-width: 62ch; font-size: 1.0625rem; line-height: 1.65; color: #33413B; }
+.intro-comite__photo { overflow: hidden; aspect-ratio: 16 / 10; border-radius: var(--r-l); box-shadow: var(--ombre); }
+.intro-comite__photo img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- Pied de page vert nuit ---------- */
+.pied { background: var(--vert-nuit); color: #BFD9CC; border-top: 0; }
+.pied a, .pied .pied__aide { color: #E3F4EE; }
+.pied a:hover { color: #fff; }
+.pied__marque strong { font-family: var(--manuscrit); font-weight: 400; font-size: 1.75rem; letter-spacing: 0; color: #fff; }
+.pied__marque p { font-family: var(--manuscrit); font-size: 1.125rem; color: #BFD9CC; }
+.pied__marque img { border-radius: 50%; background: #fff; }
+.pied__titre { color: #fff; }
+.pied__qr .qr { background: #fff; }
+.pied__bas { border-top-color: rgba(255, 255, 255, .16); color: #BFD9CC; }
+.pied .pied__espace .pied__tel { color: var(--nuit); }
+
+/* Ajustements : contenu presque pleine largeur sur ordinateur, accueil compact */
+@media (min-width: 1240px) { :root { --max: 1320px; --gout: 40px; } }
+.evt-carte__titre a { text-decoration: none; }
+.evt-carte__titre a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+@media (min-width: 720px) {
+  .bloc--fete .vedette { padding: 24px 32px; grid-template-columns: minmax(0, 1fr) 150px; }
+  .bloc--fete .vedette__illu { max-width: 150px; }
+}
+@media (min-width: 1240px) { .bloc--fete .vedette { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 150px; } }
+.albums--fete .album__couv { aspect-ratio: 4 / 3; }
+@media (max-width: 1023px) { .pied__marque strong { font-size: 1.5rem; } }

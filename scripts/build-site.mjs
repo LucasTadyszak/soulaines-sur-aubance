@@ -8,7 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
 import QRCode from 'qrcode';
-import { chemin, contenu, prelude, assembler, js, css, lireSource, gabarit, remplir } from './lib.mjs';
+import { chemin, POLICES, contenu, prelude, assembler, js, css, lireSource, gabarit, remplir } from './lib.mjs';
 
 const DIST = chemin('dist');
 const J = v => JSON.stringify(v);
@@ -29,8 +29,10 @@ function deposer(nom, ext, donnees) {
   fs.writeFileSync(path.join(DIST, 'assets', fichier), donnees);
   return `/assets/${fichier}`;
 }
-const police = deposer('inter', 'woff2', fs.readFileSync(chemin('src/fonts/inter-latin-opsz-normal.woff2')));
+const polices = Object.fromEntries(POLICES.map(nom => [nom, deposer(nom, 'woff2', fs.readFileSync(chemin(`src/fonts/${nom}.woff2`)))]));
+const police = polices['inter-latin-opsz-normal'];
 const logo = deposer('logo-comite', 'webp', fs.readFileSync(chemin('src/assets/logo-comite.webp')));
+const village = deposer('village', 'webp', fs.readFileSync(chemin('src/assets/village.webp')));
 
 /* ---------- QR code vers le site (sinon : le QR d'exemple) ---------- */
 let qr = fs.readFileSync(chemin('src/assets/qr-comite.svg'), 'utf8');
@@ -38,8 +40,8 @@ if (siteUrl) qr = await QRCode.toString(siteUrl, { type: 'svg', margin: 0, error
 qr = qr.replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
 
 /* ---------- Style et script ---------- */
-const feuille = deposer('site', 'css', css(police, { minifier: true }));
-const cfg = { mode: 'production', urls: 'chemin', api: true, siteUrl, logo, qr };
+const feuille = deposer('site', 'css', css(polices, { minifier: true }));
+const cfg = { mode: 'production', urls: 'chemin', api: true, siteUrl, logo, village, qr };
 const script = deposer('app', 'js', js(assembler(cfg), { minifier: true }));
 
 /* ---------- Pré-rendu : les mêmes fonctions que dans le navigateur, exécutées à la construction ---------- */
@@ -65,7 +67,7 @@ function pageHtml(route, { html, section, meta, titre, ld, indexer = !meta.prive
   const tete = [
     `<title>${attr(titre)}</title>`,
     `<meta name="description" content="${attr(meta.description)}">`,
-    '<meta name="theme-color" content="#F5F5F7">',
+    '<meta name="theme-color" content="#FFFFFF">',
     indexer ? '' : '<meta name="robots" content="noindex">',
     siteUrl && indexer ? `<link rel="canonical" href="${attr(url)}">` : '',
     '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">',
@@ -83,6 +85,7 @@ function pageHtml(route, { html, section, meta, titre, ld, indexer = !meta.prive
     siteUrl ? '<meta property="og:image:alt" content="Logo du Comité des Fêtes de Soulaines-sur-Aubance">' : '',
     '<meta name="twitter:card" content="summary_large_image">',
     `<link rel="preload" href="${police}" as="font" type="font/woff2" crossorigin>`,
+    `<link rel="preload" href="${polices['caveat-brush-latin']}" as="font" type="font/woff2" crossorigin>`,
     `<link rel="stylesheet" href="${feuille}">`,
     ld ? `<script type="application/ld+json">${J(ld).replaceAll('<', '\\u003c')}</script>` : '',
   ].filter(Boolean).join('\n');
@@ -137,7 +140,7 @@ if (siteUrl) {
 ecrire('robots.txt', ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /benevoles', siteUrl ? `Sitemap: ${siteUrl}/sitemap.xml` : ''].filter(Boolean).join('\n') + '\n');
 ecrire('manifest.webmanifest', J({
   name: 'Comité des Fêtes de Soulaines-sur-Aubance', short_name: 'Comité des Fêtes', lang: 'fr', start_url: '/', scope: '/', display: 'standalone',
-  background_color: '#F5F5F7', theme_color: '#F5F5F7',
+  background_color: '#F4FAF3', theme_color: '#FFFFFF',
   icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }],
 }) + '\n');
 

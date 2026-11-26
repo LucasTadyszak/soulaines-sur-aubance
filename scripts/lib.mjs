@@ -26,6 +26,7 @@ export function prelude(cfg) {
     `const AUJOURDHUI = ${cfg.maintenant ? `new Date(${J(cfg.maintenant)})` : 'new Date()'};`,
     `const SITE_URL = ${J(cfg.siteUrl || '')};`,
     `const LOGO = ${J(cfg.logo)};`,
+    `const VILLAGE = ${J(cfg.village || '')};`,
     `const QR_SVG = ${J(cfg.qr)};`,
     `const CONTACT = ${J(site.contact)};`,
     `const ASSEMBLEE = ${J(site.assemblee || null)};`,
@@ -61,9 +62,13 @@ export function js(code, { minifier }) {
   return esbuild.transformSync(code, o).code;
 }
 
-/* CSS : polices en données (maquettes) ou en fichiers (site) */
-export function css(police, { minifier }) {
-  const src = fs.readFileSync(chemin('src', 'styles.css'), 'utf8').replaceAll('url("fonts/inter-latin-opsz-normal.woff2")', `url("${police}")`);
+/* Polices du site, dans src/fonts : Inter pour le texte, Caveat Brush et Kalam pour les titres manuscrits */
+export const POLICES = ['inter-latin-opsz-normal', 'caveat-brush-latin', 'kalam-latin-400', 'kalam-latin-700'];
+
+/* CSS : polices en données (maquettes) ou en fichiers (site). polices : { nom du fichier sans extension: adresse } */
+export function css(polices, { minifier }) {
+  let src = fs.readFileSync(chemin('src', 'styles.css'), 'utf8');
+  for (const [nom, url] of Object.entries(polices)) src = src.replaceAll(`url("fonts/${nom}.woff2")`, `url("${url}")`);
   return esbuild.transformSync(src, { loader: 'css', minify: !!minifier, legalComments: 'none' }).code;
 }
 

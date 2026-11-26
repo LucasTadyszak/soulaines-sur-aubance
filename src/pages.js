@@ -110,15 +110,6 @@ function entete({ titre, chapo, retour, actions, illuNom, extra = '' }) {
   </header>`;
 }
 
-function carteRdv(e) {
-  return `<li><a class="rdv-carte" href="#/evenement/${e.id}">
-    ${tuile(e.date)}
-    <span class="rdv-carte__texte"><span class="rdv-carte__titre">${e.titre}</span><span class="rdv-carte__date">${cap(JOURS[d(e.date).getDay()])} à ${e.heure}<span class="sr-only">, ${dateCourte(e.date)} ${d(e.date).getFullYear()}</span></span></span>
-    ${prixPastille(e)}
-    <span class="chevron" aria-hidden="true">${ICO.suivant}</span>
-  </a></li>`;
-}
-
 function carteAlbum(a) {
   return `<li><a class="album" href="#/album/${a.id}">
     <span class="album__couv">${photo(a.illu, 'doux', 0, false)}</span>
@@ -193,24 +184,60 @@ function aucuneDate() {
   return `<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><p>Les prochaines dates arrivent bientôt.</p><a class="btn btn--petit" href="#lettre">${ICO.lettre} Être prévenu</a></div>`;
 }
 
+// Mois sur le drapeau des cartes : en entier quand il est court
+const MOIS_DRAPEAU = ['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+// Carte d'un prochain évènement : image colorée, drapeau de date, titre, genre, bouton
+function carteEvt(e, k) {
+  const x = d(e.date);
+  const bientot = statutDe(e) === 'bientot';
+  return `<li class="evt-carte">
+    <a class="evt-carte__img fond-fete fond-fete--${k % 5}" href="#/evenement/${e.id}" tabindex="-1" aria-hidden="true">${illuEvt(e)}
+      <span class="drapeau"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span></a>
+    <h3 class="evt-carte__titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h3>
+    <p class="evt-carte__genre">${e.categorie || e.lieu}</p>
+    ${bientot
+    ? `<a class="btn btn--petit btn--contour" href="#lettre">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a>`
+    : `<a class="btn btn--petit" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a>`}
+  </li>`;
+}
+
+// Raccourcis du bas de l'accueil
+function tuilesAccueil() {
+  const t = [
+    [versReservations()[0], ICO.agenda, 'Toute l’année', 'un programme festif et convivial !'],
+    ['#/retour-en-images', ICO.photo, 'Retour en images', 'Revivez nos plus beaux moments'],
+    ['#/contact?sujet=benevole&ancre=t-form', ICO.coeur, 'Rejoignez-nous !', 'Devenez bénévole ou adhérent', ' raccourci--coeur'],
+    ['#/contact', ICO.lieu, 'Infos pratiques', 'Accès, contact, partenaires…'],
+    ['#lettre', ICO.lettre, 'Newsletter', 'Restez informés en vous inscrivant !'],
+  ];
+  return `<section class="bloc bloc--fete" aria-label="Raccourcis"><div class="wrap"><ul class="raccourcis">${t.map(([h, ico, titre, txt, cls = '']) =>
+    `<li><a class="raccourci${cls}" href="${h}">${ico}<span class="raccourci__titre">${titre}</span><span class="raccourci__texte">${txt}</span></a></li>`).join('')}</ul></div></section>`;
+}
+
 function pageAccueil() {
   const prochains = prochainsEvenements();
-  const annee = anneeDe(prochains);
   const albums = ALBUMS.filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
+  const suite = prochains.slice(1, 6);
   return `
-  <section class="accroche"><div class="wrap">
-    <h1 class="accroche__titre" id="titre-page" tabindex="-1"><span class="sr-only">Comité des Fêtes de Soulaines-sur-Aubance : </span><span>Faisons vivre</span> <span class="decale">notre village.</span></h1>
-  </div></section>
+  <section class="bandeau">
+    ${VILLAGE ? `<img class="bandeau__photo" src="${VILLAGE}" alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes" width="972" height="667" fetchpriority="high">` : ''}
+    <div class="wrap bandeau__contenu"><div class="bandeau__bulle">
+      <h1 class="bandeau__titre" id="titre-page" tabindex="-1"><span class="sr-only">Comité des Fêtes de Soulaines-sur-Aubance : </span>Ensemble,<br> animons notre commune !</h1>
+    </div></div>
+  </section>
 
-  <section class="bloc bloc--serre sans-haut"><div class="wrap">${prochains[0] ? vedette(prochains[0]) : aucuneDate()}
-    ${AGENDA_RESERVE && prochains.length > 1 ? `<p class="lien-suite"><a class="lien-ico" href="#/reservations">Toutes les fêtes à réserver ${ICO.suivant}</a></p>` : ''}</div></section>
+  <section class="bloc bloc--fete bloc--premier"><div class="wrap">${prochains[0] ? vedette(prochains[0]) : aucuneDate()}</div></section>
 
-  ${prochains.length > 1 && !AGENDA_RESERVE ? `<section class="bloc" aria-labelledby="t-programme"><div class="wrap">
-    <div class="entete-bloc"><h2 class="titre-bloc" id="t-programme">Les rendez-vous ${annee}</h2><a class="lien-ico" href="#/agenda">Tout l’agenda</a></div>
-    <ul class="rdv-liste">${prochains.slice(1).map(carteRdv).join('')}</ul>
+  ${suite.length ? `<section class="bloc bloc--fete" aria-labelledby="t-prochains"><div class="wrap">
+    <h2 class="titre-orne" id="t-prochains">Prochains évènements</h2>
+    <ul class="evts">${suite.map(carteEvt).join('')}</ul>
+    <p class="lien-suite"><a class="lien-ico" href="${versReservations()[0]}">Tous nos évènements à venir ${ICO.suivant}</a></p>
   </div></section>` : ''}
 
-  <section class="bloc sans-haut" aria-labelledby="t-aide"><div class="wrap"><div class="coupdemain panneau-doux">
+  ${tuilesAccueil()}
+
+  <section class="bloc bloc--fete" aria-labelledby="t-aide"><div class="wrap"><div class="coupdemain panneau-doux panneau-fete">
     <div class="flux">
       <h2 class="titre-bloc" id="t-aide">Envie de donner un coup de main ?</h2>
       <p class="chapo">Même deux heures, ça compte.</p>
@@ -222,9 +249,9 @@ function pageAccueil() {
     <div class="coupdemain__illu">${illu('foule', 'illu--vivant')}</div>
   </div></div></section>
 
-  ${albums.length ? `<section class="bloc sans-haut" aria-labelledby="t-souvenirs"><div class="wrap">
+  ${albums.length ? `<section class="bloc bloc--fete" aria-labelledby="t-souvenirs"><div class="wrap">
     <div class="entete-bloc"><h2 class="titre-bloc" id="t-souvenirs">Retour en images</h2><a class="lien-ico" href="#/retour-en-images">Tous les albums</a></div>
-    <ul class="albums">${albums.map(carteAlbum).join('')}</ul>
+    <ul class="albums albums--fete">${albums.map(carteAlbum).join('')}</ul>
   </div></section>` : ''}`;
 }
 
@@ -582,7 +609,16 @@ function pageComite() {
   const docs = DOCUMENTS.filter(x => x.url || MODE !== 'production');
   const ag = ASSEMBLEE && joursAvant(ASSEMBLEE.date) >= 0 ? ASSEMBLEE : null;
   return `
-  ${entete({ titre: 'Le comité', chapo: 'Des habitants bénévoles qui font vivre Soulaines.', illuNom: 'village' })}
+  <header class="entete-page entete-page--photo">
+    <div class="wrap intro-comite">
+      <div>
+        <h1 class="titre-page" id="titre-page" tabindex="-1">Le comité</h1>
+        <h2 class="intro-comite__titre">Une association engagée pour son village</h2>
+        <p class="intro-comite__texte">Porté par l’énergie de bénévoles passionnés, le Comité des fêtes de Soulaines-sur-Aubance a pour vocation première de resserrer les liens entre toutes les générations. À travers l’organisation d’événements culturels, sportifs et festifs, nous mettons à l’honneur notre patrimoine historique et nos magnifiques espaces naturels. Chaque rencontre est une invitation au partage, au rire et à la convivialité.</p>
+      </div>
+      ${VILLAGE ? `<div class="intro-comite__photo"><img src="${VILLAGE}" alt="Le bourg de Soulaines-sur-Aubance et ses vignes" width="972" height="667" loading="lazy" decoding="async"></div>` : ''}
+    </div>
+  </header>
   <section class="bloc bloc--serre" aria-labelledby="t-valeurs"><div class="wrap">
     <h2 class="sr-only" id="t-valeurs">Ce qui nous tient à cœur</h2>
     <ul class="valeurs">

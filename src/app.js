@@ -49,7 +49,7 @@ function aller(h, forcer = false) {
 }
 
 /* ---------- Apparition en douceur au défilement ---------- */
-const APPARITIONS = '.vedette, .rdv-liste > li, .coupdemain, .albums > li, .lettre, .saison, .ticket-cont, .affiche, .infos > div, .deroule, .cote, .valeur, .portrait, .deux-col > *, .joindre > li, .voie, .partenaire, .suivre, .prochaine, .cartes-tdb > section, .manifs--grille > li, .missions, .faites, .orga__panneau, .entree, .noms > li, .modeles, .editeur';
+const APPARITIONS = '.vedette, .evts > li, .raccourcis > li, .coupdemain, .albums > li, .lettre, .saison, .ticket-cont, .affiche, .infos > div, .deroule, .cote, .valeur, .portrait, .deux-col > *, .joindre > li, .voie, .partenaire, .suivre, .prochaine, .cartes-tdb > section, .manifs--grille > li, .missions, .faites, .orga__panneau, .entree, .noms > li, .modeles, .editeur';
 const PRERENDU = document.documentElement.dataset.pre === '1';
 let obsApparitions = null;
 function animerApparitions(racine) {
@@ -140,6 +140,7 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
   main.innerHTML = finaliser(page.html);
   document.body.classList.toggle('avec-barre', !!$('.barre-resa', main));
   document.body.classList.toggle('avec-onglets', !!$('.onglets-espace', main));
+  document.body.classList.toggle('dans-espace', SECTION === 'benevoles');   // l'espace bénévoles garde ses titres d'application
   if (!premier && !garderScroll && animationsPermises()) {
     // La bande de l'espace bénévoles (et ses onglets) reste immobile d'une page à l'autre
     Array.from(main.children).filter(x => !x.classList.contains('coulisses-bande') && x.animate).forEach(x => {

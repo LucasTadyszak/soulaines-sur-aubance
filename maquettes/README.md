@@ -1,10 +1,10 @@
-# Maquettes du site (version 4)
+# Maquettes du site (version 5, « Guinguette chatoyante »)
 
-Sobre et nette, dans l'esprit des sites et applications Apple : fond gris très clair, cartes blanches,
-grands titres nets, texte presque noir et une seule couleur pour agir, le vert du comité.
-La police est celle des appareils Apple (SF Pro) sur iPhone, iPad et Mac, et Inter, très proche, ailleurs.
-L'espace bénévoles reprend les codes d'une application iOS : barre d'onglets, listes groupées,
-feuille de saisie avec « Annuler » et « Enregistrer ».
+Variante C retenue (voir `variantes/`) : photo du village en bandeau, titres manuscrits (Caveat Brush, Kalam),
+fond menthe aux taches colorées, cartes des prochains évènements avec drapeau de date, tuiles de raccourcis,
+pied de page vert nuit. La base reste celle de la version 4 : cartes blanches, Inter pour le texte, le vert du
+comité pour agir. L'espace bénévoles garde ses codes d'application iOS (barre d'onglets, listes groupées,
+feuille de saisie avec « Annuler » et « Enregistrer »). Les planches (`planches/`, `planches.pdf`) datent de la version 4.
 
 ## Fichiers à ouvrir
 

@@ -1444,3 +1444,20 @@ body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
 .une__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 6px; padding-top: 14px; border-top: 1px dashed #CFE6D3; }
 .une__actions .resa-ligne { flex: 1 1 100%; }
 @media (min-width: 560px) { .une__actions .resa-ligne { flex: 0 1 auto; } .une__actions .resa-ligne .btn { flex: 0 0 auto; min-width: 200px; } }
+
+/* ---------- En-tête translucide : la photo du bandeau passe dessous ---------- */
+:root { --entete-total: calc(var(--entete-h) + 1px); }   /* hauteur de l'en-tête, filet compris */
+@media (min-width: 1024px) { :root { --entete-total: calc(var(--marque-h) + var(--entete-h) + 2px); } }
+.entete-site {
+  background: rgba(255, 255, 255, .62);
+  -webkit-backdrop-filter: saturate(160%) blur(6px);
+  backdrop-filter: saturate(160%) blur(6px);
+  border-bottom-color: rgba(255, 255, 255, .5);
+}
+@media (min-width: 1024px) { .entete-site__nav { border-top-color: rgba(255, 255, 255, .55); } }
+/* le bandeau remonte sous l'en-tête ; sa partie visible grandit (260 / 320 / 380 px) */
+.bandeau { margin-top: calc(-1 * var(--entete-total)); height: calc(260px + var(--entete-total)); }
+.bandeau__contenu { padding-top: var(--entete-total); }
+@media (min-width: 720px) { .bandeau { height: calc(320px + var(--entete-total)); } }
+@media (min-width: 1024px) { .bandeau { height: calc(380px + var(--entete-total)); } }
+.bandeau__photo { object-position: center 40%; }

@@ -5632,6 +5632,45 @@ body:not(.dans-espace) .titre-bloc {
     min-width: 200px;
   }
 }
+:root {
+  --entete-total: calc(var(--entete-h) + 1px);
+}
+@media (min-width: 1024px) {
+  :root {
+    --entete-total: calc(var(--marque-h) + var(--entete-h) + 2px);
+  }
+}
+.entete-site {
+  background: rgba(255, 255, 255, .62);
+  -webkit-backdrop-filter: saturate(160%) blur(6px);
+  backdrop-filter: saturate(160%) blur(6px);
+  border-bottom-color: rgba(255, 255, 255, .5);
+}
+@media (min-width: 1024px) {
+  .entete-site__nav {
+    border-top-color: rgba(255, 255, 255, .55);
+  }
+}
+.bandeau {
+  margin-top: calc(-1 * var(--entete-total));
+  height: calc(260px + var(--entete-total));
+}
+.bandeau__contenu {
+  padding-top: var(--entete-total);
+}
+@media (min-width: 720px) {
+  .bandeau {
+    height: calc(320px + var(--entete-total));
+  }
+}
+@media (min-width: 1024px) {
+  .bandeau {
+    height: calc(380px + var(--entete-total));
+  }
+}
+.bandeau__photo {
+  object-position: center 40%;
+}
 </style>
 </head>
 <body>

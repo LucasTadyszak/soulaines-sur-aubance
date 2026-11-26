@@ -138,9 +138,9 @@ async function connecter(f) {
     bouton.disabled = false;
     if (!r.ok) {
       $('#code-err').textContent = r.statut === 0 ? 'Pas de connexion : réessayez dans un instant.'
-        : r.erreur === 'configuration' ? `L’espace bénévoles n’est pas encore ouvert. Pour tout renseignement : ${CONTACT.tel}.`
+        : r.erreur === 'configuration' ? `L’espace bénévoles n’est pas encore ouvert. Pour tout renseignement : ${CONTACT.email}.`
         : r.statut === 429 ? 'Trop d’essais : patientez quelques minutes, puis réessayez.'
-        : `Ce code ne fonctionne pas. Demandez-le à ${CONTACT.telNom}, au ${CONTACT.tel}.`;
+        : `Ce code ne fonctionne pas. Demandez-le à ${CONTACT.responsable}.`;
       marquer(i, $('#code-err'), true); i.focus(); return;
     }
     role = r.donnees.role;
@@ -439,7 +439,7 @@ async function connecterBureau(f) {
   bouton.disabled = false;
   if (!r.ok) {
     messageForm(f, '#bc-err', r.statut === 0 ? MESSAGES_ERREUR.reseau
-      : r.erreur === 'configuration' ? `L’espace n’est pas encore ouvert. Pour tout renseignement : ${CONTACT.tel}.`
+      : r.erreur === 'configuration' ? `L’espace n’est pas encore ouvert. Pour tout renseignement : ${CONTACT.email}.`
       : r.statut === 429 ? 'Trop d’essais : patientez quelques minutes, puis réessayez.'
       : r.erreur === 'attente' ? 'Votre demande n’a pas encore été acceptée par la présidence.'
       : 'Adresse e-mail ou mot de passe incorrect.');
@@ -470,7 +470,7 @@ async function inscrireBureauForm(f) {
     }
     if (r.erreur === 'code') { erreurChamp(code, '#bi-code-err', 'Ce code ne fonctionne pas. Demandez-le au bureau.'); code.focus(); return; }
     messageForm(f, '#bi-err', r.statut === 0 ? MESSAGES_ERREUR.reseau
-      : r.erreur === 'configuration' ? `L’espace n’est pas encore ouvert. Pour tout renseignement : ${CONTACT.tel}.`
+      : r.erreur === 'configuration' ? `L’espace n’est pas encore ouvert. Pour tout renseignement : ${CONTACT.email}.`
       : r.statut === 429 ? 'Trop d’essais : patientez quelques minutes, puis réessayez.'
       : r.erreur === 'plein' ? 'Trop de demandes en attente : prévenez la présidence.'
       : 'La demande n’a pas abouti : vérifiez les champs et réessayez.');

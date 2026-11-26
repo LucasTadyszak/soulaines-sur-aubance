@@ -94,7 +94,7 @@ function menuHtml() {
       <div class="wrap menu__bas">
         <a class="btn btn--contour" href="#/benevoles">${ICO.cadenas} Espace collaboratif</a>
         <div class="menu__contact">
-          <a class="lien-ico" href="${CONTACT.telHref}">${ICO.tel} ${CONTACT.tel}</a>
+          <a class="lien-ico" href="mailto:${CONTACT.email}">${ICO.email} E-mail</a>
           <a class="lien-ico" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook} Facebook</a>
           <a class="lien-ico" href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram} Instagram</a>
         </div>
@@ -109,7 +109,7 @@ function piedHtml() {
         <img src="${LOGO}" alt="Logo du Comité des Fêtes de Soulaines-sur-Aubance" width="84" height="84">
         <p><strong>Comité des Fêtes</strong>Soulaines-sur-Aubance</p>
       </div>
-      <p class="pied__aide"><span>Besoin d’aide ?</span> <a class="pied__tel" href="${CONTACT.telHref}">${ICO.tel}<span>${CONTACT.tel}</span></a></p>
+      <p class="pied__aide"><span>Besoin d’aide ?</span> <a class="pied__tel" href="mailto:${CONTACT.email}">${ICO.email}<span>${CONTACT.email}</span></a></p>
       <ul class="pied__liens"><li><a href="#" data-action="doc">Accessibilité</a></li><li><a href="#" data-action="doc">Mentions légales</a></li></ul>
     </div>
     <div class="wrap"><p class="pied__bas">© ${annee} ${NOM_SITE}</p></div>`;
@@ -120,7 +120,6 @@ function piedHtml() {
           <p><strong>Comité des Fêtes</strong>Soulaines-sur-Aubance</p>
         </div>
         <div class="pied__col pied__col--contact"><h2 class="pied__titre">Nous joindre</h2><ul class="pied__icones">
-          <li><a class="pied__tel" href="${CONTACT.telHref}">${ICO.tel}<span>${CONTACT.tel}</span></a></li>
           <li><a href="mailto:${CONTACT.email}">${ICO.email}<span class="pied__libelle">${CONTACT.email}</span></a></li></ul></div>
         <div class="pied__col pied__col--contact"><h2 class="pied__titre">Nous suivre</h2><ul class="pied__icones">
           <li><a href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook}<span class="pied__libelle">Facebook</span></a></li>
@@ -180,7 +179,7 @@ function metaDe(chemin) {
     'le-comite': { titre: 'Le comité', description: 'Le Comité des Fêtes de Soulaines-sur-Aubance, une association engagée pour son village : des bénévoles qui resserrent les liens entre les générations. Le bureau, les bénévoles et les documents de l’association.' },
     'mentions-legales': { titre: 'Mentions légales', description: 'Éditeur, hébergeur et protection de vos informations : mentions légales du site du Comité des Fêtes de Soulaines-sur-Aubance.' },
     accessibilite: { titre: 'Accessibilité', description: 'L’accessibilité du site du Comité des Fêtes de Soulaines-sur-Aubance : ce qui est prévu et comment signaler une difficulté.' },
-    contact: { titre: 'Nous contacter', description: 'Contactez le Comité des Fêtes de Soulaines-sur-Aubance : téléphone, e-mail, formulaire, devenir bénévole ou partenaire.' },
+    contact: { titre: 'Nous contacter', description: 'Contactez le Comité des Fêtes de Soulaines-sur-Aubance : e-mail, formulaire, devenir bénévole ou partenaire.' },
     benevoles: { titre: 'Espace bénévoles', description: 'Espace réservé aux bénévoles du Comité des Fêtes : missions et planning des fêtes.' },
   };
   const f = fixes[chemin] || (chemin.startsWith('benevoles') ? fixes.benevoles : null);
@@ -195,7 +194,7 @@ function donneesStructurees(chemin) {
   const base = SITE_URL;
   const organisation = {
     '@type': 'Organization', name: NOM_SITE, url: base || undefined, logo: base ? `${base}/logo-comite.webp` : undefined,
-    telephone: CONTACT.telHref.replace('tel:', ''), email: CONTACT.email,
+    email: CONTACT.email,
     address: { '@type': 'PostalAddress', streetAddress: CONTACT.adresse, postalCode: CONTACT.ville.slice(0, 5), addressLocality: CONTACT.ville.slice(6), addressCountry: 'FR' },
     sameAs: [CONTACT.facebook, CONTACT.instagram],
   };

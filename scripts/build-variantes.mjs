@@ -58,7 +58,7 @@ const lettre = `<section class="bloc"><div class="wrap"><div class="lettre"><h2>
 
 const pied = `<footer class="pied"><div class="wrap pied__in">
   <div class="marque"><img src="logo.webp" alt=""><span><b>Comité des Fêtes</b><small>Soulaines-sur-Aubance</small></span></div>
-  <div><h3>Nous joindre</h3><p>${ICO.tel || ''} 02 41 00 00 00</p><p>${ICO.lettre} contact@exemple.fr</p></div>
+  <div><h3>Nous joindre</h3><p>${ICO.lettre} contact@exemple.fr</p></div>
   <div><h3>Nous suivre</h3><p>Facebook</p><p>Instagram</p></div>
   <div><h3>Le site</h3><p>Espace bénévoles</p><p>Accessibilité</p><p>Mentions légales</p></div>
 </div><p class="wrap pied__bas">© 2026 Comité des Fêtes de Soulaines-sur-Aubance</p></footer>`;

@@ -275,7 +275,7 @@ function pageAgenda() {
     titre: `Agenda ${annee}`,
     actions: prochains.length ? `<button class="btn btn--contour btn--petit" type="button" data-action="imprimer-agenda">${ICO.imprimer} Imprimer</button>
       <button class="btn btn--contour btn--petit" type="button" data-action="agenda-tout">${ICO.agenda} Tout ajouter à mon agenda</button>` : '',
-    extra: `<p class="impression-seule">Comité des Fêtes de Soulaines-sur-Aubance. Réservations : ${CONTACT.tel}</p>`,
+    extra: `<p class="impression-seule">Comité des Fêtes de Soulaines-sur-Aubance. Réservations : ${CONTACT.email}</p>`,
   })}
   <section class="bloc bloc--serre"><div class="wrap">
     ${saisons.length ? saisons.map((s, k) => `<section class="saison" aria-labelledby="saison-${k}">
@@ -318,7 +318,6 @@ function pageEvenement(id) {
           ${passee ? '' : `<button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>`}
           <button class="lien-ico" type="button" data-action="partager" data-id="${e.id}">${ICO.partage} Partager</button>
         </div>
-        ${statutDe(e) === 'ouvert' && !passee ? `<p class="aide">Ou par téléphone : <a href="${CONTACT.telHref}">${CONTACT.tel}</a></p>` : ''}
       </div>
       <div class="affiche__illu">${illuEvt(e, 'illu--vivant')}</div>
     </article>
@@ -413,7 +412,7 @@ function pageReservations() {
   const prochains = prochainsEvenements();
   const enligne = MODE !== 'production' || [...prochains, ...Object.values(SOUTIENS)].some(e => e.helloasso);
   return `
-  ${entete({ titre: 'Réservations', chapo: enligne ? `Paiement sécurisé avec HelloAsso. Par téléphone : <a href="${CONTACT.telHref}">${CONTACT.tel}</a>.` : `Réservez par téléphone : <a href="${CONTACT.telHref}">${CONTACT.tel}</a>.` })}
+  ${entete({ titre: 'Réservations', chapo: enligne ? 'Paiement sécurisé avec HelloAsso.' : `Pour réserver, écrivez-nous : <a href="mailto:${CONTACT.email}">${CONTACT.email}</a>.` })}
   <section class="bloc bloc--serre" aria-labelledby="t-billets"><div class="wrap">
     <h2 class="sr-only" id="t-billets">Les fêtes à réserver</h2>
     ${prochains.length ? `<ul class="tickets">${prochains.map((e, k) => ticket(e, k)).join('')}</ul>` : aucuneDate()}
@@ -472,10 +471,10 @@ function pageReserver(id) {
     </div>`;
   } else {
     cadre = `<div class="cadre-helloasso carte-blanche" role="region" aria-labelledby="t-ha">
-      <h2 id="t-ha">${s ? (id === 'don' ? 'Faire un don' : 'Adhérer') : 'Réserver par téléphone'}</h2>
-      <p>${s ? 'Le paiement en ligne n’est pas encore ouvert. Appelez-nous ou écrivez-nous : nous vous répondons rapidement.' : 'La réservation en ligne n’est pas encore ouverte. Appelez-nous : nous notons votre place.'}</p>
-      <a class="btn btn--large" href="${CONTACT.telHref}">${ICO.tel} ${CONTACT.tel}</a>
-      <a class="lien-ico" href="#/contact?sujet=info&ancre=t-form">${ICO.email} Ou écrivez-nous</a>
+      <h2 id="t-ha">${s ? (id === 'don' ? 'Faire un don' : 'Adhérer') : 'Réserver par e-mail'}</h2>
+      <p>${s ? 'Le paiement en ligne n’est pas encore ouvert. Écrivez-nous : nous vous répondons rapidement.' : 'La réservation en ligne n’est pas encore ouverte. Écrivez-nous : nous notons votre place.'}</p>
+      <a class="btn btn--large" href="mailto:${CONTACT.email}">${ICO.email} ${CONTACT.email}</a>
+      <a class="lien-ico" href="#/contact?sujet=info&ancre=t-form">${ICO.lettre} Ou par le formulaire de contact</a>
     </div>`;
   }
   return `
@@ -488,7 +487,7 @@ function pageReserver(id) {
         <li>${ICO.cadenas}<span>Paiement sécurisé par HelloAsso.</span></li>
         <li>${ICO.info}<span>La contribution à HelloAsso est facultative : vous pouvez la mettre à 0 €.</span></li>
       </ul>` : ''}
-      <p class="aide">Besoin d’aide ? <a href="${CONTACT.telHref}">${CONTACT.tel}</a></p>
+      <p class="aide">Besoin d’aide ? <a href="mailto:${CONTACT.email}">${CONTACT.email}</a></p>
     </div>
   </div></section>`;
 }
@@ -660,7 +659,6 @@ function pageContact(params) {
   <section class="bloc bloc--serre" aria-labelledby="t-joindre"><div class="wrap">
     <h2 class="sr-only" id="t-joindre">Nous joindre directement</h2>
     <ul class="joindre">
-      <li><a class="carte-blanche" href="${CONTACT.telHref}">${ICO.tel}<b>${CONTACT.tel}</b><span>${CONTACT.telNote}</span></a></li>
       <li><a class="carte-blanche" href="mailto:${CONTACT.email}">${ICO.email}<b>E-mail</b><span>${CONTACT.email}</span></a></li>
       <li><div class="carte-blanche">${ICO.courrier}<b>Courrier</b><span>${CONTACT.adresse}</span></div></li>
       <li><a class="carte-blanche" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook}<b>Facebook</b><span>Les nouvelles du comité</span></a></li>
@@ -794,11 +792,11 @@ function pageCode() {
         <div class="champ code-champ">
           <label for="code">Code donné par le bureau</label>
           <input id="code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="code-err">
-          <p class="erreur" id="code-err" hidden>Ce code ne fonctionne pas. Demandez-le à ${CONTACT.telNom}, au ${CONTACT.tel}.</p>
+          <p class="erreur" id="code-err" hidden>Ce code ne fonctionne pas. Demandez-le à ${CONTACT.responsable}.</p>
         </div>
         <button class="btn btn--large" type="submit">Entrer</button>
       </form>
-      <p class="aide">Code oublié ? <a href="${CONTACT.telHref}">${CONTACT.tel}</a></p>
+      <p class="aide">Code oublié ? <a href="mailto:${CONTACT.email}">${CONTACT.email}</a></p>
       ${API_ACTIVE ? `<div class="entree__bureau"><p class="meta">Vous êtes membre du bureau ?</p><a class="btn btn--contour" href="#/benevoles/bureau">${ICO.cadenas} Accès du bureau</a></div>` : ''}
     </div>
   </div></section>`;
@@ -812,7 +810,7 @@ function pageQui() {
     <h1 class="titre-page" id="titre-page" tabindex="-1">Qui êtes-vous ?</h1>
     <ul class="noms espace-haut">${liste.map(m => `<li><button class="nom-btn" type="button" data-action="choisir" data-id="${m.id}"><span class="initiale" aria-hidden="true">${m.prenom[0]}</span>${m.prenom}</button></li>`).join('')}</ul>
     <label class="case espace-haut"><input type="checkbox" id="souvenir" checked> <span>Se souvenir de moi sur cet appareil</span></label>
-    <p class="aide espace-haut-s">${ESPACE ? `Prénom absent ? Appelez le bureau au <a href="${CONTACT.telHref}">${CONTACT.tel}</a>.` : 'Prénom absent ? <a href="#/contact?sujet=benevole&ancre=t-form">Prévenez le bureau</a>.'}</p>
+    <p class="aide espace-haut-s">${ESPACE ? `Prénom absent ? Écrivez au bureau : <a href="mailto:${CONTACT.email}">${CONTACT.email}</a>.` : 'Prénom absent ? <a href="#/contact?sujet=benevole&ancre=t-form">Prévenez le bureau</a>.'}</p>
   </div></section>`;
 }
 
@@ -1628,8 +1626,8 @@ function pageMentions() {
   ${entete({ titre: 'Mentions légales', chapo: 'Qui édite ce site, qui l’héberge, et ce que devient ce que vous nous envoyez.' })}
   <section class="bloc bloc--serre"><div class="wrap--etroit texte-long">
     <h2>Éditeur du site</h2>
-    <p>${NOM_SITE}, association de bénévoles.<br>${CONTACT.adresse}, ${CONTACT.ville}<br>Téléphone : <a href="${CONTACT.telHref}">${CONTACT.tel}</a><br>E-mail : <a href="mailto:${CONTACT.email}">${CONTACT.email}</a></p>
-    <p>Responsable de la publication : ${CONTACT.telNom}.</p>
+    <p>${NOM_SITE}, association de bénévoles.<br>${CONTACT.adresse}, ${CONTACT.ville}<br>E-mail : <a href="mailto:${CONTACT.email}">${CONTACT.email}</a></p>
+    <p>Responsable de la publication : ${CONTACT.responsable}.</p>
     <h2>Hébergement</h2>
     <p>Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (vercel.com).</p>
     <h2>Billetterie en ligne</h2>
@@ -1641,7 +1639,7 @@ function pageMentions() {
       <li><b>La lettre du comité</b> : votre adresse e-mail, pour vous envoyer les nouvelles des fêtes. Gardée jusqu’à votre demande de retrait.</li>
       <li><b>Vos photos</b> : vos photos, votre nom et votre e-mail, pour que le bureau les regarde et les publie. Gardés jusqu’à la publication ou à votre demande de retrait.</li>
     </ul>
-    <p>Ces informations ne sont ni vendues ni transmises. Seul le bureau y a accès. Pour les consulter, les corriger ou les faire effacer, écrivez à <a href="mailto:${CONTACT.email}">${CONTACT.email}</a> ou appelez le ${CONTACT.tel}.</p>
+    <p>Ces informations ne sont ni vendues ni transmises. Seul le bureau y a accès. Pour les consulter, les corriger ou les faire effacer, écrivez à <a href="mailto:${CONTACT.email}">${CONTACT.email}</a>.</p>
     <h2>Cookies et mesure d’audience</h2>
     <p>Le site n’utilise ni cookie publicitaire ni outil de mesure d’audience. Un seul cookie technique, nécessaire au fonctionnement, est déposé quand un bénévole entre dans son espace.</p>
     <h2>Photos et illustrations</h2>
@@ -1662,7 +1660,7 @@ function pageAccessibilite() {
       <li>Une structure claire (titres, listes, libellés) pour les lecteurs d’écran.</li>
     </ul>
     <h2>Une difficulté ?</h2>
-    <p>Si vous n’arrivez pas à lire une page ou à utiliser une fonction, dites-le-nous au <a href="${CONTACT.telHref}">${CONTACT.tel}</a> ou à <a href="mailto:${CONTACT.email}">${CONTACT.email}</a> : nous cherchons une solution et nous corrigeons le site. Vous pouvez aussi réserver une place par téléphone.</p>
+    <p>Si vous n’arrivez pas à lire une page ou à utiliser une fonction, dites-le-nous à <a href="mailto:${CONTACT.email}">${CONTACT.email}</a> : nous cherchons une solution et nous corrigeons le site. Vous pouvez aussi réserver une place par téléphone.</p>
     <p>Si notre réponse ne vous convient pas, vous pouvez écrire au Défenseur des droits (defenseurdesdroits.fr).</p>
   </div></section>`;
 }

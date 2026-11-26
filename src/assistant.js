@@ -122,7 +122,7 @@ function pageAssistantFete() {
         <div class="champ"><label for="ev-tarifs">Détail des tarifs <span class="facultatif">(une ligne par tarif, facultatif)</span></label><textarea id="ev-tarifs" rows="3" aria-describedby="ev-tarifs-err"></textarea><p class="erreur" id="ev-tarifs-err" hidden>Huit tarifs au plus, de 120 caractères chacun.</p></div>
         <div class="champ"><label for="ev-helloasso">Lien de la billetterie HelloAsso <span class="facultatif">(facultatif)</span></label>
           <input id="ev-helloasso" type="url" value="" maxlength="300" placeholder="https://www.helloasso.com/associations/…" aria-describedby="ev-helloasso-aide ev-helloasso-err">
-          <p class="aide" id="ev-helloasso-aide">Copiez l’adresse de la page publique de la campagne HelloAsso. Sans lien, on réserve par téléphone.</p>
+          <p class="aide" id="ev-helloasso-aide">Copiez l’adresse de la page publique de la campagne HelloAsso. Sans lien, on réserve par e-mail.</p>
           <p class="erreur" id="ev-helloasso-err" hidden>Ce lien doit commencer par https://www.helloasso.com/</p></div>
         <fieldset class="groupe"><legend class="legende">Réservations</legend>
           <div class="choix choix--2"><label><input type="radio" name="ev-statut" value="ouvert" checked> Ouvertes dès maintenant</label><label><input type="radio" name="ev-statut" value="bientot"> Bientôt (s’ouvrent à une date)</label></div></fieldset>
@@ -182,7 +182,7 @@ function assistantRecap(f) {
     ['Où', v('lieu')],
     public_ ? ['Illustration', v('image') ? 'Votre image' : 'Le dessin du village'] : null,
     public_ ? ['Tarif', gratuit ? 'Gratuit' : `${v('prix')}${v('prixDetail') ? ` (${v('prixDetail')})` : ''}`] : null,
-    public_ ? ['Réservation', `${v('helloasso') ? 'En ligne (HelloAsso)' : 'Par téléphone'}${bientot ? `, ouverte le ${dateLongue(v('ouverture'))}${v('ouvertureHeure') ? ` à ${heureTexte(minutesDe(v('ouvertureHeure')))}` : ''}` : ''}`] : null,
+    public_ ? ['Réservation', `${v('helloasso') ? 'En ligne (HelloAsso)' : 'Par e-mail'}${bientot ? `, ouverte le ${dateLongue(v('ouverture'))}${v('ouvertureHeure') ? ` à ${heureTexte(minutesDe(v('ouvertureHeure')))}` : ''}` : ''}`] : null,
     ['Programme', programme ? `${programme} moment${programme > 1 ? 's' : ''}` : 'Pas de programme'],
   ].filter(Boolean);
   $('#as-recap', f).innerHTML = lignes.map(([k, t]) => `<div><dt>${k}</dt><dd>${echapper(t)}</dd></div>`).join('');

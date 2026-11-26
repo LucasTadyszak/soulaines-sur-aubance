@@ -1,14 +1,11 @@
 {
   "contact": {
-    "tel": "02 41 00 00 00",
-    "telHref": "tel:+33241000000",
-    "telNom": "Martine, présidente",
+    "responsable": "Martine, présidente",
     "email": "contact@exemple.fr",
     "adresse": "Mairie de Soulaines-sur-Aubance",
     "ville": "49610 Soulaines-sur-Aubance",
     "facebook": "https://www.facebook.com/",
-    "instagram": "https://www.instagram.com/",
-    "telNote": "Martine, en soirée"
+    "instagram": "https://www.instagram.com/"
   },
   "assemblee": {
     "date": "2027-02-05",

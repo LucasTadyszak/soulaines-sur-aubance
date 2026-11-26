@@ -356,9 +356,9 @@ async function envoyer(f, url, corps) {
 // Ce qu'on dit à la personne quand un envoi n'a pas abouti
 function messageEnvoi(r) {
   if (r.statut === 0) return 'Pas de connexion : vérifiez votre réseau et réessayez.';
-  if (r.erreur === 'configuration') return `Ce formulaire n’est pas encore ouvert. Appelez le ${CONTACT.tel} ou écrivez à ${CONTACT.email}.`;
+  if (r.erreur === 'configuration') return `Ce formulaire n’est pas encore ouvert. Écrivez à ${CONTACT.email}.`;
   if (r.statut === 429) return 'Trop d’envois d’un coup : patientez quelques minutes, puis réessayez.';
-  return `L’envoi n’a pas abouti. Réessayez dans un instant ou appelez le ${CONTACT.tel}.`;
+  return `L’envoi n’a pas abouti. Réessayez dans un instant ou écrivez à ${CONTACT.email}.`;
 }
 const piege = f => ($('input[name=site]', f) || { value: '' }).value;
 

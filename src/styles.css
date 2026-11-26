@@ -1277,7 +1277,8 @@ body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
   .slogan { display: block; position: relative; padding-bottom: 8px; font-family: var(--manuscrit); font-size: 1.875rem; line-height: 1.1; color: var(--vert-nuit); }
   .slogan::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; border-radius: 6px; background: linear-gradient(90deg, var(--soleil), #F6C453); }
   .entete-site__nav { display: block; border-top: 1px solid #DDEEDF; }
-  .entete-site__nav .wrap { display: flex; align-items: center; justify-content: center; gap: 18px; min-height: var(--entete-h); }
+  /* les onglets partent du bord du logo, « Espace collaboratif » s'aligne sur le slogan */
+  .entete-site__nav .wrap { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: var(--entete-h); }
   .nav-site { margin-right: 0; }
   .nav-site ul { gap: 8px; }
   .nav-site a { min-height: 40px; padding: 6px 18px; border-radius: 12px; color: #2E3F38; }

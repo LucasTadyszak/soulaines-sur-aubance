@@ -1508,3 +1508,13 @@ body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
 .lettre__note { display: flex; align-items: center; gap: 8px; font-size: .875rem; color: var(--gris); }
 .lettre__note .ico { width: 16px; height: 16px; color: var(--vert); }
 .lettre--fete .message-ok { margin-top: 6px; }
+
+/* Pages autres que l'accueil : en haut de page, l'en-tête est transparent et prolonge le fond ;
+   le voile revient dès que le contenu défile sous le menu */
+body:not(:has(.bandeau)) .entete-site { transition: background-color .25s var(--courbe), border-color .25s var(--courbe); }
+html:not(.defile) body:not(:has(.bandeau)) .entete-site {
+  background: transparent; border-bottom-color: transparent;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+@media (min-width: 1024px) { html:not(.defile) body:not(:has(.bandeau)) .entete-site__nav { border-top-color: transparent; } }
+html.defile body:not(:has(.bandeau)) .entete-site { background: rgba(255, 255, 255, .82); border-bottom-color: #DDEEDF; }

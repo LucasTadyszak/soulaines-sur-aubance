@@ -682,6 +682,10 @@ document.addEventListener('keydown', ev => {
 });
 
 // Retour arrière du navigateur, ou adresse modifiée à la main
+// En-tête : transparent en haut des pages, voilé dès que le contenu défile dessous
+function majDefile() { document.documentElement.classList.toggle('defile', window.scrollY > 8); }
+window.addEventListener('scroll', majDefile, { passive: true });
+majDefile();
 window.addEventListener('hashchange', () => { if (!URLS_CHEMIN && location.hash !== ROUTE) { ROUTE = location.hash; rendre(); } });
 window.addEventListener('popstate', ev => {
   if (!URLS_CHEMIN) return;

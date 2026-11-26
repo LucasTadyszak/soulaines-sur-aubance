@@ -5834,6 +5834,24 @@ body:not(.dans-espace) .titre-bloc {
 .lettre--fete .message-ok {
   margin-top: 6px;
 }
+body:not(:has(.bandeau)) .entete-site {
+  transition: background-color .25s var(--courbe), border-color .25s var(--courbe);
+}
+html:not(.defile) body:not(:has(.bandeau)) .entete-site {
+  background: transparent;
+  border-bottom-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (min-width: 1024px) {
+  html:not(.defile) body:not(:has(.bandeau)) .entete-site__nav {
+    border-top-color: transparent;
+  }
+}
+html.defile body:not(:has(.bandeau)) .entete-site {
+  background: rgba(255, 255, 255, .82);
+  border-bottom-color: #DDEEDF;
+}
 </style>
 </head>
 <body>
@@ -10249,6 +10267,11 @@ document.addEventListener("keydown", (ev) => {
     }
   }
 });
+function majDefile() {
+  document.documentElement.classList.toggle("defile", window.scrollY > 8);
+}
+window.addEventListener("scroll", majDefile, { passive: true });
+majDefile();
 window.addEventListener("hashchange", () => {
   if (!URLS_CHEMIN && location.hash !== ROUTE) {
     ROUTE = location.hash;

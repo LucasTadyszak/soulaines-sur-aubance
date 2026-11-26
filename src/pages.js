@@ -44,6 +44,8 @@ const anneesAlbums = () => [...new Set(ALBUMS.map(a => a.annee))].sort((a, b) =>
 const anneeDe = liste => (liste[0] ? d(liste[0].date) : AUJOURDHUI).getFullYear();
 // Site en ligne : l'agenda (programmation annuelle) est réservé aux membres du bureau et aux bénévoles
 const AGENDA_RESERVE = MODE === 'production';
+// La lettre du comité n'est que sur l'accueil : « Être prévenu » y mène, jusqu'au formulaire
+const LIEN_LETTRE = '#/?ancre=lettre';
 const versReservations = () => (AGENDA_RESERVE ? ['#/reservations', 'Voir les réservations'] : ['#/agenda', 'Voir l’agenda']);
 const jTxt = j => (j === 0 ? 'Aujourd’hui' : `J-${j}`);
 // « Bientôt » devient « ouvert » à la date d'ouverture, sans rien modifier dans les contenus
@@ -89,7 +91,7 @@ function boutonResa(e, petit = false) {
   const taille = petit ? ' btn--petit' : '';
   if (statutDe(e) === 'bientot') {
     return `<div class="resa-ligne"><p class="prix prix--attente">${ICO.heure}<span>Ouverture le ${ouvertureTexte(e)}</span></p>
-      <a class="btn btn--contour${taille}" href="#lettre">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`;
+      <a class="btn btn--contour${taille}" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`;
   }
   return `<div class="resa-ligne">${prixBloc(e)}<a class="btn${taille}" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
 }
@@ -186,7 +188,7 @@ function vedette(e) {
 }
 
 function aucuneDate() {
-  return `<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><p>Les prochaines dates arrivent bientôt.</p><a class="btn btn--petit" href="#lettre">${ICO.lettre} Être prévenu</a></div>`;
+  return `<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><p>Les prochaines dates arrivent bientôt.</p><a class="btn btn--petit" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu</a></div>`;
 }
 
 // Mois sur le drapeau des cartes : en entier quand il est court
@@ -202,7 +204,7 @@ function carteEvt(e, k) {
     <h3 class="evt-carte__titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h3>
     <p class="evt-carte__genre">${e.categorie || e.lieu}</p>
     ${bientot
-    ? `<a class="btn btn--petit btn--contour" href="#lettre">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a>`
+    ? `<a class="btn btn--petit btn--contour" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a>`
     : `<a class="btn btn--petit" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a>`}
   </li>`;
 }
@@ -375,7 +377,7 @@ function ticket(e, k = 0) {
   const x = d(e.date);
   const talon = statutDe(e) === 'bientot'
     ? `<p class="prix prix--attente ticket__prix">${ICO.heure}<span>Ouverture le ${ouvertureTexte(e)}</span></p>
-       <div class="ticket__action"><a class="btn btn--contour btn--petit" href="#lettre">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`
+       <div class="ticket__action"><a class="btn btn--contour btn--petit" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`
     : `${prixBloc(e, 'ticket__prix')}
        <div class="ticket__action"><a class="btn btn--petit" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
   return `<li class="ticket-cont"><article class="ticket">

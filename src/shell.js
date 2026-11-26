@@ -148,7 +148,7 @@ function pageDe(chemin, params) {
   const arg = m[1] !== undefined ? m[1] : params;
   let html = fn(arg, params);
   if (html === null || html === undefined) return introuvable();
-  if (section !== 'benevoles') html += bandeLettre();
+  if (section === 'accueil' && !chemin) html += bandeLettre();   // la lettre du comité : seulement sur l'accueil
   return { html, section, titre, inconnue: false };
 }
 

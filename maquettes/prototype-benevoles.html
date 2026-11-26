@@ -2163,7 +2163,8 @@ fieldset.groupe legend {
 .merci .chapo {
   margin-inline: auto;
 }
-.merci .ticket-cont {
+.merci .recap {
+  width: min(100%, 440px);
   text-align: left;
 }
 .merci .boutons {
@@ -5852,6 +5853,90 @@ html.defile body:not(:has(.bandeau)) .entete-site {
   background: rgba(255, 255, 255, .82);
   border-bottom-color: #DDEEDF;
 }
+.recap {
+  overflow: hidden;
+  background: var(--carte);
+  border: 2px solid #CFE6D3;
+  border-radius: var(--r-l);
+  box-shadow: var(--carte-ombre);
+}
+.recap__img {
+  position: relative;
+  display: block;
+  height: 170px;
+  padding: 20px 26%;
+}
+.recap__img .illu {
+  width: 100%;
+  height: 100%;
+}
+.recap__img .illu-perso {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.recap__img .drapeau {
+  left: 14px;
+  top: 14px;
+}
+.recap__corps {
+  display: grid;
+  gap: 8px;
+  padding: 18px 22px 22px;
+}
+.recap__titre {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  color: var(--vert-nuit);
+}
+.recap__infos {
+  flex-direction: column;
+  gap: 6px;
+}
+.recap__texte {
+  font-size: .9375rem;
+  color: var(--gris);
+}
+.recap__prix {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px dashed #CFE6D3;
+}
+.cadre-helloasso {
+  background:
+    linear-gradient(
+      110deg,
+      #FFFFFF 50%,
+      #FFF6DD 100%);
+  border: 2px solid #CFE6D3;
+  border-radius: var(--r-l);
+}
+.cadre-helloasso h2 {
+  font-family: var(--manuscrit);
+  font-weight: 400;
+  font-size: clamp(1.875rem, 5vw, 2.375rem);
+  letter-spacing: 0;
+  line-height: 1.05;
+  color: var(--vert-nuit);
+}
+.cadre-helloasso > p:not(.aide) {
+  color: #33413B;
+}
+.cadre-helloasso .puces li {
+  background: #FFFFFF;
+  border: 1px solid #DDEEDF;
+}
+.cadre-helloasso .lien-ico {
+  justify-self: start;
+}
+.resa__aide .aide {
+  font-size: .9375rem;
+}
 </style>
 </head>
 <body>
@@ -6485,14 +6570,23 @@ function pageReservations() {
   </div></section>`;
 }
 function recapBillet(e) {
-  if (SOUTIENS[e.id]) {
-    return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date" aria-hidden="true">${icone(e.illu)}</div>
-      <div class="ticket__corps"><p class="ticket__titre">${e.titre}</p><p class="meta">${e.texte}</p></div>
-      <div class="ticket__talon">${prixBloc(e, "ticket__prix")}</div></div></div>`;
-  }
-  return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date" aria-hidden="true">${tuile(e.date)}</div>
-    <div class="ticket__corps"><p class="ticket__titre">${e.titre}</p><p class="meta">${cap(dateCourte(e.date))}, ${e.heure}<br>${e.lieu}</p></div>
-    <div class="ticket__talon">${prixBloc(e, "ticket__prix")}</div></div></div>`;
+  const soutien = !!SOUTIENS[e.id];
+  const x = soutien ? null : d(e.date);
+  const image = soutien ? illu(e.illu) : illuEvt(e);
+  return `<div class="recap">
+    <div class="recap__img fond-fete fond-fete--${soutien ? e.id === "don" ? 2 : 4 : 1}" aria-hidden="true">${image}
+      ${soutien ? "" : `<span class="drapeau"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span>`}</div>
+    <div class="recap__corps">
+      <p class="une__etiquette">${soutien ? "Votre soutien" : "Votre f\xEAte"}</p>
+      <p class="recap__titre">${e.titre}</p>
+      ${soutien ? `<p class="recap__texte">${e.texte}</p>` : `<ul class="ticket__infos recap__infos">
+        <li>${ICO.date}<span>${cap(dateLongue(e.date))}</span></li>
+        ${e.heure ? `<li>${ICO.heure}<span>${e.heure}</span></li>` : ""}
+        ${e.lieu ? `<li>${ICO.lieu}<span>${e.lieu}</span></li>` : ""}
+      </ul>`}
+      <div class="recap__prix">${prixBloc(e)}</div>
+    </div>
+  </div>`;
 }
 function pageReserver(id) {
   const s = SOUTIENS[id];

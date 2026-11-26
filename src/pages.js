@@ -443,15 +443,25 @@ function pageReservations() {
   </div></section>`;
 }
 
+// Récapitulatif (Réserver, Merci) : image colorée à drapeau, titre, infos pratiques, prix
 function recapBillet(e) {
-  if (SOUTIENS[e.id]) {
-    return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date" aria-hidden="true">${icone(e.illu)}</div>
-      <div class="ticket__corps"><p class="ticket__titre">${e.titre}</p><p class="meta">${e.texte}</p></div>
-      <div class="ticket__talon">${prixBloc(e, 'ticket__prix')}</div></div></div>`;
-  }
-  return `<div class="ticket-cont"><div class="ticket ticket--recap"><div class="ticket__date" aria-hidden="true">${tuile(e.date)}</div>
-    <div class="ticket__corps"><p class="ticket__titre">${e.titre}</p><p class="meta">${cap(dateCourte(e.date))}, ${e.heure}<br>${e.lieu}</p></div>
-    <div class="ticket__talon">${prixBloc(e, 'ticket__prix')}</div></div></div>`;
+  const soutien = !!SOUTIENS[e.id];
+  const x = soutien ? null : d(e.date);
+  const image = soutien ? illu(e.illu) : illuEvt(e);
+  return `<div class="recap">
+    <div class="recap__img fond-fete fond-fete--${soutien ? (e.id === 'don' ? 2 : 4) : 1}" aria-hidden="true">${image}
+      ${soutien ? '' : `<span class="drapeau"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span>`}</div>
+    <div class="recap__corps">
+      <p class="une__etiquette">${soutien ? 'Votre soutien' : 'Votre fête'}</p>
+      <p class="recap__titre">${e.titre}</p>
+      ${soutien ? `<p class="recap__texte">${e.texte}</p>` : `<ul class="ticket__infos recap__infos">
+        <li>${ICO.date}<span>${cap(dateLongue(e.date))}</span></li>
+        ${e.heure ? `<li>${ICO.heure}<span>${e.heure}</span></li>` : ''}
+        ${e.lieu ? `<li>${ICO.lieu}<span>${e.lieu}</span></li>` : ''}
+      </ul>`}
+      <div class="recap__prix">${prixBloc(e)}</div>
+    </div>
+  </div>`;
 }
 
 function pageReserver(id) {

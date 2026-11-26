@@ -612,7 +612,7 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 .garanties .ico { color: var(--vert); }
 .merci { display: grid; gap: 20px; justify-items: center; text-align: center; }
 .merci .chapo { margin-inline: auto; }
-.merci .ticket-cont { text-align: left; }
+.merci .recap { width: min(100%, 440px); text-align: left; }
 .merci .boutons { justify-content: center; }
 
 /* ---------- Retour en images ---------- */
@@ -1518,3 +1518,25 @@ html:not(.defile) body:not(:has(.bandeau)) .entete-site {
 }
 @media (min-width: 1024px) { html:not(.defile) body:not(:has(.bandeau)) .entete-site__nav { border-top-color: transparent; } }
 html.defile body:not(:has(.bandeau)) .entete-site { background: rgba(255, 255, 255, .82); border-bottom-color: #DDEEDF; }
+
+/* ---------- Réserver : récapitulatif de la fête et cadre de réservation ---------- */
+.recap { overflow: hidden; background: var(--carte); border: 2px solid #CFE6D3; border-radius: var(--r-l); box-shadow: var(--carte-ombre); }
+.recap__img { position: relative; display: block; height: 170px; padding: 20px 26%; }
+.recap__img .illu { width: 100%; height: 100%; }
+.recap__img .illu-perso { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.recap__img .drapeau { left: 14px; top: 14px; }
+.recap__corps { display: grid; gap: 8px; padding: 18px 22px 22px; }
+.recap__titre { font-size: 1.375rem; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; color: var(--vert-nuit); }
+.recap__infos { flex-direction: column; gap: 6px; }
+.recap__texte { font-size: .9375rem; color: var(--gris); }
+.recap__prix { margin-top: 6px; padding-top: 12px; border-top: 1px dashed #CFE6D3; }
+
+.cadre-helloasso {
+  background: linear-gradient(110deg, #FFFFFF 50%, #FFF6DD 100%);
+  border: 2px solid #CFE6D3; border-radius: var(--r-l);
+}
+.cadre-helloasso h2 { font-family: var(--manuscrit); font-weight: 400; font-size: clamp(1.875rem, 5vw, 2.375rem); letter-spacing: 0; line-height: 1.05; color: var(--vert-nuit); }
+.cadre-helloasso > p:not(.aide) { color: #33413B; }
+.cadre-helloasso .puces li { background: #FFFFFF; border: 1px solid #DDEEDF; }
+.cadre-helloasso .lien-ico { justify-self: start; }
+.resa__aide .aide { font-size: .9375rem; }

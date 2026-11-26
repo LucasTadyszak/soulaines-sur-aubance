@@ -255,11 +255,41 @@ const VARIANTES = [
   },
 ];
 
+
+/* ---------- Espacements serrés, calqués sur le visuel de référence ----------
+   contenu presque pleine largeur, bandeau bas, 14-20 px entre les blocs et les cartes */
+const SERRE = `
+.wrap{max-width:1400px;padding:0 20px}
+.entete__in{height:84px}.marque img{width:64px;height:64px}
+.bandeau{height:300px}.bandeau__txt{padding-bottom:34px}.bandeau h1{font-size:58px}.bandeau p{font-size:18px;margin-top:8px}
+.bloc{padding:10px 0}.bandeau+.bloc{padding-top:22px}
+.vedette{padding:22px 28px;gap:24px;grid-template-columns:auto 1.2fr 1fr 150px}.vedette h2{font-size:34px;margin:4px 0 6px}.vedette__illu{height:110px}
+.lien-suite{margin-top:10px}
+.coupdemain{padding:24px 36px;gap:28px;grid-template-columns:1fr 200px}.coupdemain h2{font-size:32px}.chapo{margin:6px 0 14px;font-size:17px}.coupdemain__illu{height:150px}
+.entete-bloc{margin-bottom:12px}.entete-bloc h2{font-size:32px}
+.albums{gap:16px}.album__img{aspect-ratio:16/10;margin-bottom:8px;padding:12px}
+.lettre{padding:20px 32px}.lettre h2{font-size:30px}
+.pied{margin-top:16px;padding:28px 0 16px}.pied__bas{margin-top:16px;padding-top:12px}
+.intro{padding:26px 0 12px}.intro__grille{gap:36px;grid-template-columns:1.3fr 1fr}.intro h1{font-size:52px;margin:0 0 10px}.intro h2{font-size:30px;margin-bottom:10px}
+.intro p.texte{font-size:17px;line-height:1.6}.intro__photo{aspect-ratio:16/10}
+.valeurs{gap:16px}.valeurs li{padding:18px}.titre-bloc{font-size:32px;margin-bottom:14px}
+.bureau .visage{width:84px;height:84px;font-size:32px}
+/* A */ .var-a .bandeau{height:320px}.var-a .bandeau__txt{padding-bottom:78px}.var-a .bandeau+.bloc{margin-top:-46px;position:relative;z-index:2;padding-top:0}
+/* B */ .var-b .bandeau{height:320px;margin:14px auto 0;max-width:1360px;border-radius:22px}
+/* C */ .var-c .entete__in{height:100px}.var-c .marque img{width:84px;height:84px}
+.var-c .nav-ligne .nav{height:52px}.var-c .bandeau{height:300px}.var-c .bandeau__txt{padding:0 20px}
+.var-c .bulle{padding:18px 30px}.var-c .bulle h1{font-size:48px}
+.var-c .sep{margin:0 0 12px}.var-c .sep h2{font-size:46px}.var-c .evts{gap:16px}.var-c .carte-evt__img{height:160px}
+.var-c .tuiles{gap:16px;padding:16px;border-radius:24px}.var-c .tuiles li{padding:16px 12px}
+.var-c .coupdemain h2{font-size:42px}.var-c .entete-bloc h2,.var-c .lettre h2{font-size:40px}
+.var-c .intro h1{font-size:68px}.var-c .titre-bloc{font-size:42px}
+`;
+
 function page(v, corps, titre) {
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=1440">
 <title>${titre} – variante ${v.id.toUpperCase()} ${v.nom}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${v.fonts}&display=swap">
-<style>${BASE}${v.css}</style></head><body class="var-${v.id}">${corps}</body></html>`;
+<style>${BASE}${v.css}${SERRE}</style></head><body class="var-${v.id}">${corps}</body></html>`;
 }
 
 function accueil(v) {
@@ -271,7 +301,7 @@ function accueil(v) {
     <section class="bandeau"><img src="village.jpg" alt="Soulaines-sur-Aubance, son église et ses vignes"><div class="bandeau__voile"></div>
       <div class="wrap bandeau__txt"><div class="bulle"><h1>Ensemble,<br>animons notre commune !</h1><i></i></div></div></section>
     <section class="bloc"><div class="wrap">${vedette(EVTS[0])}</div></section>
-    <section class="bloc" style="padding-top:10px"><div class="wrap">
+    <section class="bloc"><div class="wrap">
       <div class="sep"><span class="eclat">✦</span><h2>Prochains évènements</h2><span class="eclat">✦</span></div>
       <ul class="evts">${EVTS.slice(1).map(carteEvt).join('')}</ul>${lienSuite}</div></section>
     <section class="bloc"><div class="wrap"><ul class="tuiles">
@@ -283,7 +313,7 @@ function accueil(v) {
     ${coupDeMain}${albums}${lettre}${pied}`;
   }
   return `${entete('Accueil')}${bandeau(v.titre, v.sous)}
-    <section class="bloc" style="${v.id === 'a' ? 'margin-top:-90px;position:relative;z-index:2' : ''}"><div class="wrap">${vedette(EVTS[0])}${lienSuite}</div></section>
+    <section class="bloc"><div class="wrap">${vedette(EVTS[0])}${lienSuite}</div></section>
     ${coupDeMain}${albums}${lettre}${pied}`;
 }
 
@@ -297,7 +327,7 @@ function comite(v) {
     <div><h1>Le comité</h1>
       <h2>${COMITE_TITRE}</h2><p class="texte">${COMITE_TEXTE}</p></div>
     <div class="intro__photo"><img src="village.jpg" alt=""></div></div></section>
-  <section class="bloc" style="padding-top:20px"><div class="wrap">${valeurs}</div></section>${bureau}${pied}`;
+  <section class="bloc"><div class="wrap">${valeurs}</div></section>${bureau}${pied}`;
 }
 
 for (const v of VARIANTES) {

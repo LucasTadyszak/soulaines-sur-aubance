@@ -534,20 +534,28 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 .barre-resa .prix--attente { flex: 1 1 auto; }
 @media (min-width: 1024px) { .barre-resa { display: none; } }
 
-/* ---------- Réservations : une carte par fête ---------- */
-.tickets { display: grid; gap: 14px; max-width: 920px; }
+/* ---------- Réservations : une ligne par fête, dans l'esprit de l'accueil ---------- */
+.tickets { display: grid; gap: 14px; }
 .ticket-cont { container-type: inline-size; width: 100%; }
 .ticket {
-  display: grid; grid-template-columns: 76px minmax(0, 1fr);
-  grid-template-areas: "date corps" "talon talon";
-  background: var(--carte); border: 1px solid var(--bord-carte); border-radius: var(--r); box-shadow: var(--carte-ombre);
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "img" "corps" "talon";
+  background: var(--carte); border: 2px solid #CFE6D3; border-radius: var(--r-l); box-shadow: var(--carte-ombre);
   color: var(--nuit); overflow: hidden;
 }
-.ticket__date { grid-area: date; display: grid; place-items: start center; padding: 18px 0 8px 16px; }
-.ticket__corps { grid-area: corps; padding: 16px 18px 8px 4px; display: grid; gap: 2px; align-content: start; }
-.ticket__titre { font-size: 1.25rem; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; color: var(--nuit); }
-/* Prix puis bouton. Téléphone : sous le titre, le prix à gauche et le bouton à droite. */
-.ticket__talon { grid-area: talon; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 6px 18px 18px; }
+.ticket__img { grid-area: img; position: relative; display: block; height: 120px; padding: 14px 30%; }
+.ticket__img .illu { width: 100%; height: 100%; }
+.ticket__img .illu-perso { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.ticket__img .drapeau { left: 12px; top: 12px; }
+.ticket__corps { grid-area: corps; display: grid; gap: 6px; align-content: start; padding: 16px 18px 4px; }
+.ticket__titre { font-size: 1.25rem; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; color: var(--vert-nuit); }
+.ticket__titre a { color: inherit; text-decoration: none; }
+.ticket__titre a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+.ticket__infos { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .9375rem; color: #33413B; }
+.ticket__infos li { display: inline-flex; align-items: center; gap: 6px; }
+.ticket__infos .ico { width: 18px; height: 18px; color: var(--vert); }
+.ticket__texte { font-size: .9375rem; color: var(--gris); }
+/* Prix puis bouton. Téléphone : sous les infos, le prix à gauche et le bouton à droite. */
+.ticket__talon { grid-area: talon; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 18px 18px; }
 .ticket__action { flex: 1 1 auto; margin-left: auto; display: flex; justify-content: flex-end; }
 .ticket__action .btn { padding-inline: 20px; }
 /* Pas encore ouvert : la date d'ouverture peut passer sur deux lignes ; si la place manque, le bouton passe dessous */
@@ -557,16 +565,22 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
   .ticket__action { flex-basis: 100%; }
   .ticket__action .btn { width: 100%; }
 }
-/* Large : une seule ligne, le prix puis le bouton à droite, alignés d'une fête à l'autre */
+/* Large : une seule ligne, l'image à gauche, le prix puis le bouton à droite, alignés d'une fête à l'autre */
 @container (min-width: 600px) {
-  .ticket { grid-template-columns: 92px minmax(0, 1fr) auto auto; grid-template-areas: "date corps prix action"; align-items: center; }
+  .ticket { grid-template-columns: 180px minmax(0, 1fr) auto auto; grid-template-areas: "img corps prix action"; align-items: center; }
+  .ticket__img { align-self: stretch; height: auto; min-height: 112px; padding: 20px 34px; }
   .ticket__talon { display: contents; }
-  .ticket__date { padding: 20px 0 20px 22px; }
-  .ticket__corps { padding: 20px 16px 20px 6px; align-content: center; }
+  .ticket__corps { padding: 18px 20px; align-content: center; }
+  .ticket__titre { font-size: 1.375rem; }
   .ticket__prix { grid-area: prix; min-width: 112px; padding: 0 20px; justify-items: end; text-align: right; }
   .ticket .prix--attente { justify-content: flex-end; }
-  .ticket__action { grid-area: action; padding: 0 22px 0 0; }
+  .ticket__action { grid-area: action; padding: 0 24px 0 0; }
   .ticket__action .btn { min-width: 212px; }
+}
+@container (min-width: 960px) {
+  .ticket { grid-template-columns: 240px minmax(0, 1fr) auto auto; }
+  .ticket__img { padding: 20px 56px; }
+  .ticket__corps { padding: 20px 28px; }
 }
 
 /* ---------- Réserver ---------- */

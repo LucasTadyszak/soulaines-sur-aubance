@@ -370,7 +370,8 @@ function prixBloc(e, extra = '') {
   return `<p class="prix${extra ? ' ' + extra : ''}"><span class="prix-gros${e.gratuit ? ' prix-gros--gratuit' : ''}">${e.gratuit ? 'Gratuit' : prixAffiche(e.prix)}</span>${e.prixDetail ? ` <span class="prix-detail">${e.prixDetail}</span>` : ''}</p>`;
 }
 
-function ticket(e) {
+// Ligne de réservation, dans l'esprit de l'accueil : image colorée à drapeau, infos pratiques, prix et bouton
+function ticket(e, k = 0) {
   const x = d(e.date);
   const talon = statutDe(e) === 'bientot'
     ? `<p class="prix prix--attente ticket__prix">${ICO.heure}<span>Ouverture le ${ouvertureTexte(e)}</span></p>
@@ -378,21 +379,26 @@ function ticket(e) {
     : `${prixBloc(e, 'ticket__prix')}
        <div class="ticket__action"><a class="btn btn--petit" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
   return `<li class="ticket-cont"><article class="ticket">
-    <div class="ticket__date" aria-hidden="true">${tuile(e.date)}</div>
+    <a class="ticket__img fond-fete fond-fete--${k % 5}" href="#/evenement/${e.id}" tabindex="-1" aria-hidden="true">${illuEvt(e)}
+      <span class="drapeau"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span></a>
     <div class="ticket__corps">
-      <h3 class="ticket__titre">${e.titre}</h3>
-      <p class="meta">${cap(dateCourte(e.date))}, ${e.heure}<span class="sr-only"> ${x.getFullYear()}</span><br>${e.lieu}</p>
+      <h3 class="ticket__titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h3>
+      <ul class="ticket__infos">
+        <li>${ICO.date}<span>${cap(dateCourte(e.date))}</span></li>
+        ${e.heure ? `<li>${ICO.heure}<span>${e.heure}</span></li>` : ''}
+        ${e.lieu ? `<li>${ICO.lieu}<span>${e.lieu}</span></li>` : ''}
+      </ul>
     </div>
     <div class="ticket__talon">${talon}</div>
   </article></li>`;
 }
 
-function ticketSoutien(s) {
+function ticketSoutien(s, k = 0) {
   return `<li class="ticket-cont"><article class="ticket">
-    <div class="ticket__date" aria-hidden="true">${icone(s.illu)}</div>
+    <span class="ticket__img fond-fete fond-fete--${k % 5}" aria-hidden="true">${illu(s.illu)}</span>
     <div class="ticket__corps">
       <h3 class="ticket__titre">${s.titre}</h3>
-      <p class="meta">${s.texte}</p>
+      <p class="ticket__texte">${s.texte}</p>
     </div>
     <div class="ticket__talon">
       ${prixBloc(s, 'ticket__prix')}
@@ -408,11 +414,11 @@ function pageReservations() {
   ${entete({ titre: 'Réservations', chapo: enligne ? `Paiement sécurisé avec HelloAsso. Par téléphone : <a href="${CONTACT.telHref}">${CONTACT.tel}</a>.` : `Réservez par téléphone : <a href="${CONTACT.telHref}">${CONTACT.tel}</a>.` })}
   <section class="bloc bloc--serre" aria-labelledby="t-billets"><div class="wrap">
     <h2 class="sr-only" id="t-billets">Les fêtes à réserver</h2>
-    ${prochains.length ? `<ul class="tickets">${prochains.map(ticket).join('')}</ul>` : aucuneDate()}
+    ${prochains.length ? `<ul class="tickets">${prochains.map((e, k) => ticket(e, k)).join('')}</ul>` : aucuneDate()}
   </div></section>
   <section class="bloc sans-haut" id="soutenir" aria-labelledby="t-soutenir"><div class="wrap">
     <h2 class="titre-bloc espace-bas" id="t-soutenir">Soutenir le comité</h2>
-    <ul class="tickets">${ticketSoutien(SOUTIENS.adhesion)}${ticketSoutien(SOUTIENS.don)}</ul>
+    <ul class="tickets">${ticketSoutien(SOUTIENS.adhesion, 4)}${ticketSoutien(SOUTIENS.don, 2)}</ul>
   </div></section>`;
 }
 

@@ -2038,6 +2038,48 @@ fieldset.groupe legend {
     padding: 20px 28px;
   }
 }
+@media (min-width: 900px) {
+  .tickets--duo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tickets--duo .ticket-cont,
+  .tickets--duo .ticket {
+    height: 100%;
+  }
+}
+@container (min-width: 480px) {
+  .tickets--duo .ticket {
+    grid-template-columns: 170px minmax(0, 1fr);
+    grid-template-areas: "img corps" "img talon";
+    align-items: stretch;
+  }
+  .tickets--duo .ticket__img {
+    height: auto;
+    min-height: 150px;
+    padding: 22px 30px;
+  }
+  .tickets--duo .ticket__talon {
+    display: flex;
+    align-self: end;
+    padding: 4px 22px 20px;
+  }
+  .tickets--duo .ticket__corps {
+    padding: 20px 22px 4px;
+    align-content: end;
+  }
+  .tickets--duo .ticket__prix {
+    min-width: 0;
+    padding: 0;
+    justify-items: start;
+    text-align: left;
+  }
+  .tickets--duo .ticket__action {
+    padding: 0;
+  }
+  .tickets--duo .ticket__action .btn {
+    min-width: 0;
+  }
+}
 .resa {
   display: grid;
   gap: 24px;
@@ -6251,7 +6293,7 @@ function pageReservations() {
   </div></section>
   <section class="bloc sans-haut" id="soutenir" aria-labelledby="t-soutenir"><div class="wrap">
     <h2 class="titre-bloc espace-bas" id="t-soutenir">Soutenir le comit\xE9</h2>
-    <ul class="tickets">${ticketSoutien(SOUTIENS.adhesion, 4)}${ticketSoutien(SOUTIENS.don, 2)}</ul>
+    <ul class="tickets tickets--duo">${ticketSoutien(SOUTIENS.adhesion, 4)}${ticketSoutien(SOUTIENS.don, 2)}</ul>
   </div></section>`;
 }
 function recapBillet(e) {

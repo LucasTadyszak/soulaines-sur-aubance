@@ -583,6 +583,18 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
   .ticket__corps { padding: 20px 28px; }
 }
 
+/* Soutenir le comité : les deux cartes côte à côte ; dans une demi-largeur, prix et bouton sous le texte */
+@media (min-width: 900px) { .tickets--duo { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tickets--duo .ticket-cont, .tickets--duo .ticket { height: 100%; } }
+@container (min-width: 480px) {
+  .tickets--duo .ticket { grid-template-columns: 170px minmax(0, 1fr); grid-template-areas: "img corps" "img talon"; align-items: stretch; }
+  .tickets--duo .ticket__img { height: auto; min-height: 150px; padding: 22px 30px; }
+  .tickets--duo .ticket__talon { display: flex; align-self: end; padding: 4px 22px 20px; }
+  .tickets--duo .ticket__corps { padding: 20px 22px 4px; align-content: end; }
+  .tickets--duo .ticket__prix { min-width: 0; padding: 0; justify-items: start; text-align: left; }
+  .tickets--duo .ticket__action { padding: 0; }
+  .tickets--duo .ticket__action .btn { min-width: 0; }
+}
+
 /* ---------- Réserver ---------- */
 .resa { display: grid; gap: 24px; grid-template-areas: "recap" "form" "aide"; }
 .resa__recap { grid-area: recap; }

@@ -418,7 +418,7 @@ function pageReservations() {
   </div></section>
   <section class="bloc sans-haut" id="soutenir" aria-labelledby="t-soutenir"><div class="wrap">
     <h2 class="titre-bloc espace-bas" id="t-soutenir">Soutenir le comité</h2>
-    <ul class="tickets">${ticketSoutien(SOUTIENS.adhesion, 4)}${ticketSoutien(SOUTIENS.don, 2)}</ul>
+    <ul class="tickets tickets--duo">${ticketSoutien(SOUTIENS.adhesion, 4)}${ticketSoutien(SOUTIENS.don, 2)}</ul>
   </div></section>`;
 }
 

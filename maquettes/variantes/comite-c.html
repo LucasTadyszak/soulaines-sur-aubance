@@ -1,0 +1,212 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=1440">
+<title>Le comité – variante C Guinguette chatoyante</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Kalam:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}html,body{margin:0}body{font-family:var(--texte);color:var(--encre);background:var(--fond);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}ul{list-style:none;margin:0;padding:0}h1,h2,h3,p{margin:0}
+.wrap{max-width:1160px;margin:0 auto;padding:0 40px}
+.ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+.illu{width:100%;height:100%;display:block;overflow:visible}
+.illu .i1{fill:var(--i1)}.illu .i2{fill:var(--i2)}.illu .ik{fill:var(--ik)}.illu .ip{fill:var(--ip)}
+.illu .t1{fill:none;stroke:var(--i1)}.illu .t2{fill:none;stroke:var(--i2)}.illu .tk{fill:none;stroke:var(--ik)}
+.illu text{font-family:var(--texte);font-weight:800}
+.cw{--i1:var(--vert);--i2:var(--accent);--ik:var(--carte);--ip:var(--carte)}
+/* en-tête : logo agrandi (32 px -> 64 px) */
+.entete{position:relative;z-index:5;background:var(--entete-fond);backdrop-filter:blur(12px);border-bottom:1px solid var(--entete-trait)}
+.entete__in{display:flex;align-items:center;justify-content:space-between;height:96px}
+.marque{display:flex;align-items:center;gap:14px}.marque img{width:68px;height:68px;border-radius:50%;box-shadow:0 2px 10px rgba(0,0,0,.12);background:#fff}
+.marque b{display:block;font-size:19px;letter-spacing:-.01em;color:var(--titre)}.marque small{font-size:13.5px;color:var(--doux-txt)}
+.nav{display:flex;align-items:center;gap:28px;font-size:15px;font-weight:500;color:var(--nav)}
+.nav a.actif{color:var(--titre);font-weight:700;box-shadow:inset 0 -3px 0 var(--accent);padding:6px 0}
+.nav__espace{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:var(--btn2-fond);color:var(--btn2-txt)!important;font-weight:700}
+/* bandeau photo */
+.bandeau{position:relative;height:460px;overflow:hidden}
+.bandeau img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 45%}
+.bandeau__voile{position:absolute;inset:0;background:var(--voile)}
+.bandeau__txt{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:64px}
+.bandeau h1{font-family:var(--titres);font-size:76px;line-height:.98;letter-spacing:-.03em;color:#fff;max-width:720px;text-shadow:0 2px 24px rgba(0,0,0,.25)}
+.bandeau p{color:#fff;font-size:20px;margin-top:14px;opacity:.95}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:999px;background:var(--btn-fond);color:var(--btn-txt);font-weight:700;font-size:15px;border:0;white-space:nowrap;box-shadow:var(--btn-ombre)}
+.btn--2{background:var(--btn2-fond);color:var(--btn2-txt);box-shadow:none}.btn--petit{padding:9px 16px;font-size:14px}
+.lien{display:inline-flex;align-items:center;gap:6px;color:var(--lien);font-weight:700;font-size:15px}
+.bloc{padding:44px 0}
+h2{font-family:var(--titres);color:var(--titre);letter-spacing:-.02em}
+.carte{background:var(--carte);border-radius:var(--r);box-shadow:var(--ombre)}
+.vedette{display:grid;grid-template-columns:auto 1.1fr 1fr 190px;gap:28px;align-items:center;padding:40px;background:var(--carte);border-radius:var(--r);box-shadow:var(--ombre);border:var(--carte-trait)}
+.tuile{width:66px;text-align:center;border-radius:14px;background:var(--tuile-fond);padding:8px 0;align-self:start;color:var(--tuile-txt)}
+.tuile small{display:block;text-transform:uppercase;font-size:11.5px;font-weight:800;color:var(--tuile-mois);letter-spacing:.04em}.tuile b{font-size:32px;font-weight:600;line-height:1.1}
+.vedette__sur{color:var(--rouge);font-weight:700;font-size:15px}.statut{background:var(--rouge-fond);padding:2px 9px;border-radius:999px;margin-left:6px;font-size:13px}
+.vedette h2{font-size:40px;line-height:1.05;margin:6px 0 10px}.meta{color:var(--doux-txt);font-size:15px}
+.vedette__act{display:grid;grid-template-columns:auto auto;gap:14px 16px;align-items:center;justify-content:start}
+.prix b{display:block;font-size:22px}.prix small{color:var(--doux-txt);font-size:12.5px}.vedette__act .lien{grid-column:1/-1}
+.vedette__illu{height:150px}
+.lien-suite{text-align:center;margin-top:22px}
+.coupdemain{display:grid;grid-template-columns:1fr 260px;align-items:center;gap:40px;padding:44px;border-radius:var(--r);background:var(--panneau);box-shadow:var(--ombre)}
+.coupdemain h2{font-size:38px;line-height:1.08}.chapo{font-size:19px;color:var(--doux-txt);margin:10px 0 22px}.boutons{display:flex;gap:12px}
+.coupdemain__illu{height:200px}
+.entete-bloc{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:22px}.entete-bloc h2{font-size:38px}
+.albums{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.album__img{aspect-ratio:4/5;border-radius:var(--r);overflow:hidden;margin-bottom:12px;padding:18px;box-shadow:var(--ombre)}
+.albums b{display:block;font-size:16px;color:var(--titre)}.albums small{color:var(--doux-txt);font-size:14px}
+.lettre{display:grid;grid-template-columns:1fr 1.1fr;align-items:center;gap:30px;padding:36px 44px;border-radius:var(--r);background:var(--carte);box-shadow:var(--ombre)}
+.lettre h2{font-size:34px}.lettre label{font-weight:700;font-size:15px}.lettre label span{display:flex;gap:10px;margin-top:8px}
+.lettre input{flex:1;font:inherit;font-weight:400;padding:13px 16px;border-radius:12px;border:1.5px solid var(--entete-trait);background:#fff}
+.pied{margin-top:30px;padding:50px 0 26px;background:var(--pied-fond);color:var(--pied-txt)}
+.pied__in{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:30px}.pied h3{font-size:13px;margin-bottom:12px}.pied p{font-size:14.5px;margin-bottom:10px}
+.pied .marque b{color:inherit}.pied .marque small{color:inherit;opacity:.75}
+.pied__bas{font-size:13px;opacity:.7;margin-top:30px;padding-top:20px;border-top:1px solid rgba(127,127,127,.25)}
+/* comité */
+.intro{padding:56px 0 30px}.intro__grille{display:grid;grid-template-columns:1.25fr .9fr;gap:56px;align-items:center}
+.surtitre{font-weight:800;text-transform:uppercase;letter-spacing:.1em;font-size:13px;color:var(--accent-fonce)}
+.intro h1{font-family:var(--titres);font-size:64px;letter-spacing:-.03em;color:var(--titre);margin:8px 0 18px;line-height:1}
+.intro h2{font-size:34px;line-height:1.1;color:var(--vert-titre);margin-bottom:16px}
+.intro p.texte{font-size:18px;line-height:1.65;color:var(--texte-c)}
+.intro__photo{border-radius:var(--r);overflow:hidden;box-shadow:var(--ombre);aspect-ratio:4/3.4}.intro__photo img{width:100%;height:100%;object-fit:cover}
+.valeurs{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.valeurs li{background:var(--carte);border-radius:var(--r);padding:22px;box-shadow:var(--ombre)}
+.valeurs .cw{display:block;width:56px;height:56px;border-radius:14px;background:var(--tuile-fond);padding:6px;margin-bottom:14px}
+.valeurs h3{font-size:17px;color:var(--titre);margin-bottom:4px}.valeurs p{font-size:14.5px;color:var(--doux-txt);line-height:1.45}
+.titre-bloc{font-size:36px;margin-bottom:24px}
+.bureau{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;text-align:center}
+.visage{display:grid;place-items:center;width:96px;height:96px;margin:0 auto 10px;border-radius:50%;font-size:38px;font-weight:700;color:#fff}
+.bureau b{display:block;color:var(--titre)}.bureau small{color:var(--doux-txt);font-size:14px}
+.carte-evt{background:var(--carte);border-radius:var(--r);box-shadow:var(--ombre);padding:10px 10px 18px;text-align:center}
+.carte-evt__img{position:relative;height:170px;border-radius:calc(var(--r) - 6px);padding:14px 30px;margin-bottom:14px}
+.drapeau{position:absolute;left:-6px;top:-6px;display:flex;flex-direction:column;align-items:center;justify-content:center;width:68px;height:66px;border-radius:12px 12px 12px 4px;background:var(--drapeau);color:#fff;font-weight:700;font-size:15px;line-height:1;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+.drapeau b{font-size:26px}
+.carte-evt h3{font-size:16.5px;color:var(--titre);min-height:42px;display:flex;align-items:center;justify-content:center;padding:0 6px}.carte-evt p{font-size:14px;color:var(--doux-txt);margin:4px 0 14px}
+:root{--texte:Inter,system-ui,sans-serif;--titres:'Caveat Brush',cursive;--r:22px;
+      --vert:#1E6B4A;--vert-titre:#1E6B4A;--accent:#F2A93B;--accent-fonce:#1E6B4A;--encre:#1F2D27;--titre:#123C36;--doux-txt:#55635D;--texte-c:#33413B;
+      --fond:#F4FAF3;--carte:#FFFFFF;--carte-trait:0;--ombre:0 10px 28px rgba(30,107,74,.12),0 1px 2px rgba(0,0,0,.05);
+      --entete-fond:rgba(255,255,255,.95);--entete-trait:#DDEEDF;--nav:#2E3F38;--lien:#1E6B4A;
+      --btn-fond:#1E6B4A;--btn-txt:#fff;--btn-ombre:0 6px 16px rgba(30,107,74,.3);--btn2-fond:#FFF0CF;--btn2-txt:#8A5300;
+      --tuile-fond:#EAF5E4;--tuile-txt:#123C36;--tuile-mois:#C7461F;--rouge:#C7461F;--rouge-fond:#FFE5D6;
+      --panneau:linear-gradient(110deg,#FFF6DD 0%,#FDE7F1 50%,#E3F4EE 100%);--pied-fond:#123C36;--pied-txt:#E3F4EE;
+      --voile:linear-gradient(90deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.05) 100%);--drapeau:#6E9B2F}
+      body{background:
+        radial-gradient(circle at 12% 18%,rgba(242,169,59,.18) 0 120px,transparent 260px),
+        radial-gradient(circle at 92% 40%,rgba(230,82,140,.12) 0 140px,transparent 300px),
+        radial-gradient(circle at 6% 70%,rgba(64,170,190,.14) 0 120px,transparent 280px),
+        linear-gradient(180deg,#FFFFFF 0,#F4FAF3 600px,#EEF7EE 100%)}
+      h2{font-weight:400;letter-spacing:0}
+      .entete__in{height:110px}.marque img{width:84px;height:84px}
+      .marque b{font-family:'Caveat Brush',cursive;font-size:34px;font-weight:400;color:#123C36;line-height:1}
+      .marque small{font-family:'Caveat Brush',cursive;font-size:22px;color:#6E9B2F}
+      .slogan{font-family:'Caveat Brush',cursive;font-size:30px;color:#123C36;position:relative}
+      .slogan:after{content:'';position:absolute;left:0;right:0;bottom:-6px;height:6px;border-radius:6px;background:linear-gradient(90deg,#F2A93B,#F6C453)}
+      .nav-ligne{background:#fff;border-bottom:1px solid #DDEEDF}
+      .nav-ligne .nav{justify-content:center;height:58px;gap:36px}
+      .nav-ligne .nav a.actif{background:#1E6B4A;color:#fff;box-shadow:none;padding:10px 20px;border-radius:12px}
+      .bandeau{height:420px}
+      .bandeau__txt{justify-content:center;align-items:flex-end;padding:0 40px}
+      .bulle{background:rgba(255,255,255,.82);backdrop-filter:blur(6px);border-radius:22px;padding:26px 36px;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.15)}
+      .bulle h1{font-family:'Caveat Brush',cursive;font-weight:400;font-size:58px;color:#123C36;text-shadow:none;letter-spacing:0;line-height:1.05}
+      .bulle i{display:block;height:6px;width:70%;margin:10px auto 0;border-radius:6px;background:linear-gradient(90deg,#F2A93B,#F6C453)}
+      .sep{display:flex;align-items:center;gap:22px;margin:0 0 26px}.sep:before,.sep:after{content:'';flex:1;height:2px;background:#BFDCC5}
+      .sep h2{font-size:52px;color:#123C36}.sep .eclat{color:#F2A93B;font-size:28px}
+      .evts{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+      .cw-0{background:linear-gradient(160deg,#D8F0D0,#A9D99B)}.cw-1{background:linear-gradient(160deg,#FFF0C9,#F5D37F)}
+      .cw-2{background:linear-gradient(160deg,#FFD2E6,#C8A2FF 60%,#8FD3FF)}.cw-3{background:linear-gradient(160deg,#28385C,#5A3C7A)}
+      .cw-4{background:linear-gradient(160deg,#CFEBD7,#7FC29A)}
+      .cw-0,.cw-1,.cw-2,.cw-4{--ik:transparent;--ip:transparent}
+      .cw-3{--i1:#FFD166;--i2:#FF8FB1;--ik:transparent;--ip:transparent}
+      .tuiles{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;padding:30px;border-radius:28px;background:#E6F4E2}
+      .tuiles li{background:#FFFDF6;border-radius:22px;padding:22px 16px;text-align:center;box-shadow:0 4px 14px rgba(30,107,74,.08)}
+      .tuiles .ico{width:34px;height:34px;color:#1E6B4A;stroke-width:1.6}.tuiles .coeur .ico{color:#E0475E}
+      .tuiles b{display:block;font-family:Kalam,cursive;font-size:21px;color:#123C36;margin:8px 0 4px}
+      .tuiles p{font-family:Kalam,cursive;font-size:16px;color:#3E4F48;line-height:1.25}
+      .tuiles p:after{content:'';display:block;width:60%;height:4px;border-radius:4px;margin:10px auto 0;background:#F2A93B}
+      .vedette{border:2px solid #CFE6D3}
+      .vedette h2{font-family:Inter;font-weight:800;font-size:34px;letter-spacing:-.02em}
+      .coupdemain h2{font-size:48px;line-height:1}
+      .entete-bloc h2,.lettre h2{font-size:46px}
+      .intro h1{font-family:'Caveat Brush',cursive;font-weight:400;font-size:80px;letter-spacing:0}
+      .titre-bloc{font-size:48px}
+      .v0{background:#1E6B4A}.v1{background:#F2A93B}.v2{background:#E6528C}.v3{background:#40AABE}.v4{background:#6E9B2F}.v5{background:#8E5CC2}</style></head><body class="var-c"><header class="entete"><div class="wrap entete__in"><a class="marque" href="#"><img src="logo.webp" alt=""><span><b>Comité des Fêtes</b><small>de Soulaines-sur-Aubance</small></span></a><p class="slogan">Faisons vivre notre village !</p></div></header>
+       <div class="nav-ligne"><nav class="nav wrap"><a href="#">Accueil</a><a href="#">Réservations</a><a href="#">Retour en images</a><a class="actif" href="#">Le comité</a><a href="#">Nous contacter</a><a class="nav__espace" href="#">Espace collaboratif</a></nav></div>
+  <section class="intro"><div class="wrap intro__grille">
+    <div><h1>Le comité</h1>
+      <h2>Une association engagée pour son village</h2><p class="texte">Porté par l’énergie de bénévoles passionnés, le Comité des fêtes de Soulaines-sur-Aubance a pour vocation première de resserrer les liens entre toutes les générations. À travers l’organisation d’événements culturels, sportifs et festifs, nous mettons à l’honneur notre patrimoine historique et nos magnifiques espaces naturels. Chaque rencontre est une invitation au partage, au rire et à la convivialité.</p></div>
+    <div class="intro__photo"><img src="village.jpg" alt=""></div></div></section>
+  <section class="bloc" style="padding-top:20px"><div class="wrap"><ul class="valeurs">
+  <li><span class="cw"><svg class="illu " viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+    <circle class="i2" cx="104" cy="92" r="58"/>
+    <path class="t1" d="M-4 20Q100 70 204 20" stroke-width="2.5"/>
+    <g class="i2"><circle class="a-ampoule" style="--d:0s" cx="22" cy="31" r="5"/><circle class="a-ampoule" style="--d:-0.5s" cx="52" cy="40" r="5"/><circle class="a-ampoule" style="--d:-1s" cx="82" cy="44" r="5"/><circle class="a-ampoule" style="--d:-1.5s" cx="118" cy="44" r="5"/><circle class="a-ampoule" style="--d:-2s" cx="148" cy="40" r="5"/><circle class="a-ampoule" style="--d:-2.5s" cx="178" cy="31" r="5"/></g>
+    <g class="enc1">
+      <g class="a-pers" style="--d:0.00s"><circle class="i1" cx="30" cy="89.66" r="9.66"/>
+    <rect class="i1" x="17.58" y="102.218" width="24.840000000000003" height="33.14200000000001" rx="7.452000000000001"/>
+    <path class="t1" stroke-width="7.82" stroke-linecap="round" d="M19.58 106.218L-0.8200000000000038 81.97800000000001M40.42 106.218L60.82000000000001 81.97800000000001M24.5352 133.36L22.548 172M35.464800000000004 133.36L37.452 172"/></g><g class="a-pers" style="--d:-1.10s"><circle class="i1" cx="70" cy="71.76" r="11.76"/>
+    <rect class="i1" x="54.879999999999995" y="87.048" width="30.240000000000002" height="39.912000000000006" rx="9.072000000000001"/>
+    <path class="t1" stroke-width="9.520000000000001" stroke-linecap="round" d="M56.879999999999995 91.048L32.47999999999999 62.408M83.12 91.048L107.52000000000001 62.408M63.3472 124.96000000000001L60.928 172M76.6528 124.96000000000001L79.072 172"/></g><g class="a-pers" style="--d:-2.20s"><circle class="i1" cx="104" cy="114.72" r="6.72"/>
+    <rect class="i1" x="95.36" y="123.456" width="17.28" height="23.664" rx="5.184"/>
+    <path class="t1" stroke-width="5.44" stroke-linecap="round" d="M97.36 127.456L82.56 109.376M110.64 127.456L125.44 109.376M100.1984 145.12L98.816 172M107.8016 145.12L109.184 172"/></g><g class="a-pers" style="--d:-0.55s"><circle class="i1" cx="134" cy="82.5" r="10.5"/>
+    <rect class="i1" x="120.5" y="96.15" width="27" height="35.849999999999994" rx="8.1"/>
+    <path class="t1" stroke-width="8.5" stroke-linecap="round" d="M122.5 100.15L100.5 74.15M145.5 100.15L167.5 74.15M128.06 130L125.9 172M139.94 130L142.1 172"/></g><g class="a-pers" style="--d:-1.65s"><circle class="i1" cx="172" cy="98.61" r="8.61"/>
+    <rect class="i1" x="160.93" y="109.803" width="22.14" height="29.757000000000005" rx="6.642"/>
+    <path class="t1" stroke-width="6.970000000000001" stroke-linecap="round" d="M162.93 113.803L144.53 91.763M181.07 113.803L199.47 91.763M167.1292 137.56L165.358 172M176.8708 137.56L178.642 172"/></g>
+      <rect class="i1" x="0" y="172" width="200" height="6"/>
+    </g></svg></span><h3>Se retrouver</h3><p>Entre voisins, anciens et nouveaux.</p></li>
+  <li><span class="cw"><svg class="illu " viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+    <rect class="i2" x="0" y="160" width="200" height="8" rx="4"/>
+    <circle class="i2" cx="114" cy="151" r="8"/>
+    <path class="t2 a-marche" d="M58 70C84 34 118 30 132 40" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12"/>
+    <g class="enc1">
+      <circle class="i1" cx="62" cy="132" r="28"/>
+      <circle class="i1" cx="156" cy="140" r="20"/>
+    </g>
+    <g class="tk" stroke-width="3.5" stroke-linecap="round">
+      <path d="M38 120C52 130 72 130 86 120"/><path d="M40 144C54 134 72 134 84 144"/>
+      <path d="M140 132C150 138 162 138 172 132"/>
+    </g>
+    <g class="a-rebond">
+      <g class="enc1"><circle class="i1" cx="156" cy="50" r="20"/></g>
+      <path class="tk" stroke-width="3.5" stroke-linecap="round" d="M140 42C150 48 162 48 172 42"/>
+    </g></svg></span><h3>Pour tous les âges</h3><p>Des tarifs doux, beaucoup de gratuit.</p></li>
+  <li><span class="cw"><svg class="illu " viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+    <circle class="i2 a-soleil" cx="150" cy="52" r="28"/>
+    <path class="i2" d="M0 142C34 118 70 116 104 134C134 150 166 130 200 122V200H0Z"/>
+    <path class="tk a-marche" d="M40 200C52 182 108 182 112 166C116 152 138 146 162 140" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
+    <g class="enc1">
+      <rect class="i1" x="62" y="56" width="9" height="112" rx="2"/>
+      <path class="i1" d="M71 62H130L143 75L130 88H71Z"/>
+      <path class="i1" d="M62 94H22L9 107L22 120H62Z"/>
+      <rect class="i1" x="48" y="164" width="37" height="7" rx="2"/>
+    </g>
+    <text class="ik" x="80" y="81" font-size="17">12 km</text>
+    <text class="ik" x="24" y="113" font-size="17">5 km</text></svg></span><h3>Avec les gens d’ici</h3><p>Producteurs et artistes du coin.</p></li>
+  <li><span class="cw"><svg class="illu " viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+    <path class="t1" d="M-4 36Q100 104 204 36" stroke-width="3.5"/>
+    <g class="a-lampion" style="transform-origin:28px 54px;--d:0.0s"><path class="t1" d="M28 54V63" stroke-width="2.5"/>
+    <rect class="i1" x="22" y="61" width="12" height="5" rx="1.5"/>
+    <ellipse class="i2" cx="28" cy="79" rx="11" ry="13"/>
+    <ellipse class="t1" cx="28" cy="79" rx="4.18" ry="13" stroke-width="2.4"/>
+    <rect class="i1" x="23" y="90" width="10" height="5" rx="1.5"/></g><g class="a-lampion" style="transform-origin:68px 67px;--d:-0.9s"><path class="t1" d="M68 67V76" stroke-width="2.5"/>
+    <rect class="i1" x="62" y="74" width="12" height="5" rx="1.5"/>
+    <ellipse class="i2" cx="68" cy="96" rx="14" ry="17"/>
+    <ellipse class="t1" cx="68" cy="96" rx="5.32" ry="17" stroke-width="2.4"/>
+    <rect class="i1" x="63" y="111" width="10" height="5" rx="1.5"/></g><g class="a-lampion" style="transform-origin:108px 70px;--d:-1.8s"><path class="t1" d="M108 70V79" stroke-width="2.5"/>
+    <rect class="i1" x="102" y="77" width="12" height="5" rx="1.5"/>
+    <ellipse class="i2" cx="108" cy="95" rx="11" ry="13"/>
+    <ellipse class="t1" cx="108" cy="95" rx="4.18" ry="13" stroke-width="2.4"/>
+    <rect class="i1" x="103" y="106" width="10" height="5" rx="1.5"/></g><g class="a-lampion" style="transform-origin:148px 63px;--d:-2.7s"><path class="t1" d="M148 63V72" stroke-width="2.5"/>
+    <rect class="i1" x="142" y="70" width="12" height="5" rx="1.5"/>
+    <ellipse class="i2" cx="148" cy="92" rx="14" ry="17"/>
+    <ellipse class="t1" cx="148" cy="92" rx="5.32" ry="17" stroke-width="2.4"/>
+    <rect class="i1" x="143" y="107" width="10" height="5" rx="1.5"/></g><g class="a-lampion" style="transform-origin:184px 48px;--d:-3.6s"><path class="t1" d="M184 48V57" stroke-width="2.5"/>
+    <rect class="i1" x="178" y="55" width="12" height="5" rx="1.5"/>
+    <ellipse class="i2" cx="184" cy="73" rx="11" ry="13"/>
+    <ellipse class="t1" cx="184" cy="73" rx="4.18" ry="13" stroke-width="2.4"/>
+    <rect class="i1" x="179" y="84" width="10" height="5" rx="1.5"/></g>
+    <g transform="rotate(-14 80 150)"><path class="i2" d="M65 132h30c-1 10-6 16-15 16s-14-6-15-16z"/></g>
+    <g transform="rotate(14 120 150)"><path class="i2" d="M105 132h30c-1 10-6 16-15 16s-14-6-15-16z"/></g>
+    <g class="enc1 t1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="rotate(-14 80 150)"><path d="M64 118h32c0 18-6 30-16 30s-16-12-16-30z"/><path d="M80 148v22M68 172h24"/></g>
+      <g transform="rotate(14 120 150)"><path d="M104 118h32c0 18-6 30-16 30s-16-12-16-30z"/><path d="M120 148v22M108 172h24"/></g>
+    </g>
+    <g class="t2 a-scintille" stroke-width="4" stroke-linecap="round"><path d="M100 110v-12M88 113l-7-9M112 113l7-9"/></g></svg></span><h3>Donner un coup de main</h3><p>Deux heures comptent déjà.</p></li></ul></div></section><section class="bloc"><div class="wrap"><h2 class="titre-bloc">Le bureau</h2><ul class="bureau"><li><span class="visage v0">M</span><b>Martine</b><small>Présidente</small></li><li><span class="visage v1">K</span><b>Karim</b><small>Vice-président</small></li><li><span class="visage v2">B</span><b>Bernard</b><small>Trésorier</small></li><li><span class="visage v3">S</span><b>Sophie</b><small>Secrétaire</small></li><li><span class="visage v4">H</span><b>Hélène</b><small>Secrétaire adjointe</small></li><li><span class="visage v5">J</span><b>Jean-Paul</b><small>Membre du bureau</small></li></ul></div></section><footer class="pied"><div class="wrap pied__in">
+  <div class="marque"><img src="logo.webp" alt=""><span><b>Comité des Fêtes</b><small>Soulaines-sur-Aubance</small></span></div>
+  <div><h3>Nous joindre</h3><p><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3.5h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.6 6.6l1.4-2.3 4.5 1.8V19a1.5 1.5 0 0 1-1.6 1.5C10.5 20 4 13.5 3.5 5.1A1.5 1.5 0 0 1 5 3.5z"/></svg> 02 41 00 00 00</p><p><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8.5L12 4l8 4.5V19H4z"/><path d="M4.5 9L12 14l7.5-5"/></svg> contact@exemple.fr</p></div>
+  <div><h3>Nous suivre</h3><p>Facebook</p><p>Instagram</p></div>
+  <div><h3>Le site</h3><p>Espace bénévoles</p><p>Accessibilité</p><p>Mentions légales</p></div>
+</div><p class="wrap pied__bas">© 2026 Comité des Fêtes de Soulaines-sur-Aubance</p></footer></body></html>

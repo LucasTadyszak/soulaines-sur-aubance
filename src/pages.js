@@ -207,19 +207,6 @@ function carteEvt(e, k) {
   </li>`;
 }
 
-// Raccourcis du bas de l'accueil
-function tuilesAccueil() {
-  const t = [
-    [versReservations()[0], ICO.agenda, 'Toute l’année', 'un programme festif et convivial !'],
-    ['#/retour-en-images', ICO.photo, 'Retour en images', 'Revivez nos plus beaux moments'],
-    ['#/contact?sujet=benevole&ancre=t-form', ICO.coeur, 'Rejoignez-nous !', 'Devenez bénévole ou adhérent', ' raccourci--coeur'],
-    ['#/contact', ICO.lieu, 'Infos pratiques', 'Accès, contact, partenaires…'],
-    ['#lettre', ICO.lettre, 'Newsletter', 'Restez informés en vous inscrivant !'],
-  ];
-  return `<section class="bloc bloc--fete" aria-label="Raccourcis"><div class="wrap"><ul class="raccourcis">${t.map(([h, ico, titre, txt, cls = '']) =>
-    `<li><a class="raccourci${cls}" href="${h}">${ico}<span class="raccourci__titre">${titre}</span><span class="raccourci__texte">${txt}</span></a></li>`).join('')}</ul></div></section>`;
-}
-
 function pageAccueil() {
   const prochains = prochainsEvenements();
   const albums = ALBUMS.filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
@@ -239,8 +226,6 @@ function pageAccueil() {
     <ul class="evts">${suite.map(carteEvt).join('')}</ul>
     <p class="lien-suite"><a class="lien-ico" href="${versReservations()[0]}">Tous nos évènements à venir ${ICO.suivant}</a></p>
   </div></section>` : ''}
-
-  ${tuilesAccueil()}
 
   <section class="bloc bloc--fete" aria-labelledby="t-aide"><div class="wrap"><div class="coupdemain panneau-doux panneau-fete">
     <div class="flux">

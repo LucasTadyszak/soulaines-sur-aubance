@@ -1,7 +1,7 @@
 # Maquettes du site (version 5, « Guinguette chatoyante »)
 
-Variante C retenue (voir `variantes/`) : photo du village en bandeau, titres manuscrits (Caveat Brush, Kalam),
-fond menthe aux taches colorées, cartes des prochains évènements avec drapeau de date, tuiles de raccourcis,
+Variante C retenue (voir `variantes/`) : photo du village en bandeau, titres manuscrits (Caveat Brush),
+fond menthe aux taches colorées, cartes des prochains évènements avec drapeau de date,
 pied de page vert nuit. La base reste celle de la version 4 : cartes blanches, Inter pour le texte, le vert du
 comité pour agir. L'espace bénévoles garde ses codes d'application iOS (barre d'onglets, listes groupées,
 feuille de saisie avec « Annuler » et « Enregistrer »). Les planches (`planches/`, `planches.pdf`) datent de la version 4.

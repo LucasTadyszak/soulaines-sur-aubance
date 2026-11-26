@@ -2,7 +2,7 @@
    Comité des Fêtes de Soulaines-sur-Aubance — version 5 « Guinguette chatoyante »
    La base reste nette (police d'interface, cartes blanches, le vert du comité pour agir),
    habillée de fête : titres manuscrits, photo du village, fond menthe aux taches colorées,
-   drapeaux de date, tuiles de raccourcis. L'habillage est regroupé en fin de fichier.
+   drapeaux de date. L'habillage est regroupé en fin de fichier.
    ===================================================================== */
 
 @font-face {
@@ -13,8 +13,6 @@
   font-display: swap;
 }
 @font-face { font-family: "Caveat Brush"; src: url("fonts/caveat-brush-latin.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Kalam"; src: url("fonts/kalam-latin-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Kalam"; src: url("fonts/kalam-latin-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
 
 /* ---------- Jetons ---------- */
 :root {
@@ -62,7 +60,6 @@
   --police: -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --display: var(--police);
   --manuscrit: "Caveat Brush", "Segoe Print", "Bradley Hand", cursive;
-  --cursive: Kalam, "Segoe Print", "Bradley Hand", cursive;
   --texte: var(--police);
 
   /* dessins : vert du comité, orange doux, réserve blanche */
@@ -1359,23 +1356,6 @@ body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
 .fond-fete--2 { background: linear-gradient(160deg, #FFD2E6, #C8A2FF 60%, #8FD3FF); }
 .fond-fete--3 { background: linear-gradient(160deg, #28385C, #5A3C7A); --i1: #FFD166; --i2: #FF8FB1; }
 .fond-fete--4 { background: linear-gradient(160deg, #CFEBD7, #7FC29A); }
-
-/* Raccourcis */
-.raccourcis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px; border-radius: var(--r-l); background: var(--menthe); }
-.raccourcis > li:last-child { grid-column: 1 / -1; }
-@media (min-width: 720px) { .raccourcis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .raccourcis > li:last-child { grid-column: auto; } }
-@media (min-width: 1024px) { .raccourcis { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; padding: 16px; } }
-.raccourci {
-  display: flex; flex-direction: column; align-items: center; height: 100%; padding: 16px 12px; text-align: center;
-  background: #FFFDF6; border-radius: 20px; box-shadow: 0 4px 14px rgba(30, 107, 74, .08); color: var(--vert-nuit);
-  transition: transform .2s var(--courbe), box-shadow .2s var(--courbe);
-}
-.raccourci:hover { text-decoration: none; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(30, 107, 74, .14); }
-.raccourci .ico { width: 34px; height: 34px; stroke-width: 1.6; color: var(--vert); }
-.raccourci--coeur .ico { color: #D63B54; }
-.raccourci__titre { margin: 6px 0 2px; font-family: var(--cursive); font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
-.raccourci__texte { font-family: var(--cursive); font-size: 1rem; line-height: 1.25; color: #3E4F48; }
-.raccourci__texte::after { content: ''; display: block; width: 60%; height: 4px; margin: 10px auto 0; border-radius: 4px; background: var(--soleil); }
 
 /* Coup de main et albums */
 .panneau-fete { background: linear-gradient(110deg, #FFF6DD 0%, #FDE7F1 50%, #E3F4EE 100%); }

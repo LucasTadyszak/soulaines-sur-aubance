@@ -62,8 +62,8 @@ export function js(code, { minifier }) {
   return esbuild.transformSync(code, o).code;
 }
 
-/* Polices du site, dans src/fonts : Inter pour le texte, Caveat Brush et Kalam pour les titres manuscrits */
-export const POLICES = ['inter-latin-opsz-normal', 'caveat-brush-latin', 'kalam-latin-400', 'kalam-latin-700'];
+/* Polices du site, dans src/fonts : Inter pour le texte, Caveat Brush pour les titres manuscrits */
+export const POLICES = ['inter-latin-opsz-normal', 'caveat-brush-latin'];
 
 /* CSS : polices en données (maquettes) ou en fichiers (site). polices : { nom du fichier sans extension: adresse } */
 export function css(polices, { minifier }) {

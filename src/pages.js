@@ -161,22 +161,27 @@ function bandeLettre() {
 }
 
 /* ---------- Accueil ---------- */
+// Prochaine fête : grande image colorée avec son drapeau de date, puis titre, infos pratiques et réservation
 function vedette(e) {
   const j = joursAvant(e.date);
-  return `<article class="vedette carte-blanche" aria-labelledby="vedette-titre">
-    <div class="vedette__haut">
-      ${tuile(e.date, true)}
-      <div>
-        <p class="vedette__sur">Prochaine fête${j >= 0 ? ` <span class="statut">${jTxt(j)}</span>` : ''}</p>
-        <h2 class="vedette__titre" id="vedette-titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h2>
-        <p class="meta">${e.lieu} / ${e.heure}</p>
+  const x = d(e.date);
+  return `<article class="une" aria-labelledby="une-titre">
+    <a class="une__img fond-fete fond-fete--1" href="#/evenement/${e.id}" tabindex="-1" aria-hidden="true">${illuEvt(e, 'illu--vivant')}
+      <span class="drapeau drapeau--grand"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span></a>
+    <div class="une__corps">
+      <p class="une__sur"><span class="une__etiquette">Prochaine fête</span>${j >= 0 ? ` <span class="statut">${jTxt(j)}</span>` : ''}</p>
+      <h2 class="une__titre" id="une-titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h2>
+      ${e.resume ? `<p class="une__resume">${e.resume}</p>` : ''}
+      <ul class="une__infos">
+        <li>${ICO.date}<span>${cap(dateLongue(e.date))}</span></li>
+        ${e.heure ? `<li>${ICO.heure}<span>${e.heure}</span></li>` : ''}
+        ${e.lieu ? `<li>${ICO.lieu}<span>${e.lieu}</span></li>` : ''}
+      </ul>
+      <div class="une__actions">
+        ${boutonResa(e)}
+        <button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>
       </div>
     </div>
-    <div class="vedette__actions">
-      ${boutonResa(e)}
-      <button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>
-    </div>
-    <div class="vedette__illu">${illuEvt(e, 'illu--vivant')}</div>
   </article>`;
 }
 
@@ -374,8 +379,10 @@ function blocHelloAsso(e, passee) {
 
 /* ---------- Réservations ---------- */
 // Prix et unité, l'un sous l'autre : « 10 € par équipe », « Gratuit ravitaillement offert »
+// « 10 » saisi sans unité devient « 10 € »
+const prixAffiche = p => (/^\d+([,.]\d{1,2})?$/.test(String(p || '').trim()) ? `${String(p).trim()} €` : p);
 function prixBloc(e, extra = '') {
-  return `<p class="prix${extra ? ' ' + extra : ''}"><span class="prix-gros${e.gratuit ? ' prix-gros--gratuit' : ''}">${e.gratuit ? 'Gratuit' : e.prix}</span>${e.prixDetail ? ` <span class="prix-detail">${e.prixDetail}</span>` : ''}</p>`;
+  return `<p class="prix${extra ? ' ' + extra : ''}"><span class="prix-gros${e.gratuit ? ' prix-gros--gratuit' : ''}">${e.gratuit ? 'Gratuit' : prixAffiche(e.prix)}</span>${e.prixDetail ? ` <span class="prix-detail">${e.prixDetail}</span>` : ''}</p>`;
 }
 
 function ticket(e) {

@@ -49,7 +49,7 @@ function aller(h, forcer = false) {
 }
 
 /* ---------- Apparition en douceur au défilement ---------- */
-const APPARITIONS = '.vedette, .evts > li, .raccourcis > li, .coupdemain, .albums > li, .lettre, .saison, .ticket-cont, .affiche, .infos > div, .deroule, .cote, .valeur, .portrait, .deux-col > *, .joindre > li, .voie, .partenaire, .suivre, .prochaine, .cartes-tdb > section, .manifs--grille > li, .missions, .faites, .orga__panneau, .entree, .noms > li, .modeles, .editeur';
+const APPARITIONS = '.vedette, .une, .evts > li, .raccourcis > li, .coupdemain, .albums > li, .lettre, .saison, .ticket-cont, .affiche, .infos > div, .deroule, .cote, .valeur, .portrait, .deux-col > *, .joindre > li, .voie, .partenaire, .suivre, .prochaine, .cartes-tdb > section, .manifs--grille > li, .missions, .faites, .orga__panneau, .entree, .noms > li, .modeles, .editeur';
 const PRERENDU = document.documentElement.dataset.pre === '1';
 let obsApparitions = null;
 function animerApparitions(racine) {

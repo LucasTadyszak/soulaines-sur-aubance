@@ -1314,7 +1314,6 @@ body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
 .bandeau__titre { font-family: var(--manuscrit); font-weight: 400; font-size: clamp(1.875rem, 6.5vw, 3rem); line-height: 1.05; letter-spacing: 0; color: var(--vert-nuit); }
 .bandeau__titre::after { content: ''; display: block; width: 70%; height: 6px; margin: 10px auto 0; border-radius: 6px; background: linear-gradient(90deg, var(--soleil), #F6C453); }
 
-.bloc--fete .vedette { border: 2px solid #CFE6D3; }
 
 /* Titre entre deux filets, avec ses étincelles */
 .titre-orne { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: clamp(2rem, 6.5vw, 2.875rem); text-align: center; }
@@ -1416,10 +1415,32 @@ body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
 @media (min-width: 1240px) { :root { --max: 1320px; --gout: 40px; } }
 .evt-carte__titre a { text-decoration: none; }
 .evt-carte__titre a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
-@media (min-width: 720px) {
-  .bloc--fete .vedette { padding: 24px 32px; grid-template-columns: minmax(0, 1fr) 150px; }
-  .bloc--fete .vedette__illu { max-width: 150px; }
-}
-@media (min-width: 1240px) { .bloc--fete .vedette { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 150px; } }
 .albums--fete .album__couv { aspect-ratio: 4 / 3; }
 @media (max-width: 1023px) { .pied__marque strong { font-size: 1.5rem; } }
+
+/* ---------- Prochaine fête (accueil) : image à drapeau, puis le contenu ---------- */
+.une { display: grid; overflow: hidden; background: var(--carte); border: 2px solid #CFE6D3; border-radius: var(--r-l); box-shadow: var(--carte-ombre); }
+@media (min-width: 720px) { .une { grid-template-columns: minmax(0, .85fr) minmax(0, 1.4fr); } }
+@media (min-width: 1240px) { .une { grid-template-columns: 440px minmax(0, 1fr); } }
+.une__img { position: relative; display: block; min-height: 190px; padding: 22px 24%; }
+@media (min-width: 720px) { .une__img { padding: 34px 16% 24px; } }
+.une__img .illu { width: 100%; height: 100%; max-height: 220px; margin-inline: auto; }
+.une__img .illu-perso { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.drapeau--grand { left: 16px; top: 16px; min-width: 78px; height: 76px; font-size: 1.0625rem; border-radius: 14px 14px 14px 5px; }
+.drapeau--grand b { font-size: 2rem; }
+.une__corps { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 20px 20px 22px; }
+@media (min-width: 720px) { .une__corps { padding: 26px 32px; } }
+@media (min-width: 1240px) { .une__corps { padding: 28px 44px; } }
+.une__sur { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.une__etiquette { font-family: var(--manuscrit); font-size: 1.625rem; line-height: 1; color: var(--olive); }
+.une__sur .statut { background: var(--soleil-pale); color: #8A5300; }
+.une__titre { font-size: clamp(1.75rem, 4.5vw, 2.5rem); line-height: 1.08; letter-spacing: -.026em; }
+.une__titre a { color: var(--vert-nuit); text-decoration: none; }
+.une__titre a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .12em; }
+.une__resume { max-width: 62ch; font-size: 1rem; line-height: 1.5; color: var(--gris); }
+.une__infos { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: .9375rem; color: #33413B; }
+.une__infos li { display: inline-flex; align-items: center; gap: 7px; }
+.une__infos .ico { width: 18px; height: 18px; color: var(--vert); }
+.une__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 6px; padding-top: 14px; border-top: 1px dashed #CFE6D3; }
+.une__actions .resa-ligne { flex: 1 1 100%; }
+@media (min-width: 560px) { .une__actions .resa-ligne { flex: 0 1 auto; } .une__actions .resa-ligne .btn { flex: 0 0 auto; min-width: 200px; } }

@@ -789,7 +789,6 @@ const ONGLETS = [
   ['agenda', '#/benevoles/agenda', 'Agenda', 'Agenda', 'agenda', false, true],
   ['planning', '#/benevoles/planning', 'Planning', 'Planning', 'date'],
   ['missions', '#/benevoles/missions', 'Mes missions', 'Missions', 'missions'],
-  ['nouvelle', '#/benevoles/nouvelle', 'Nouveau planning', 'Créer', 'plus', true],
   ['evenements', '#/benevoles/evenements', 'Événements', 'Événements', 'agenda', true, true],
   ['equipe', '#/benevoles/equipe', 'Équipe', 'Équipe', 'groupe', true, true],
   ['gestion', '#/benevoles/gestion', 'Gestion', 'Gestion', 'reglages', true, true],
@@ -805,7 +804,7 @@ function bandeCoulisses(actif = '') {
     const visibles = ONGLETS.filter(o => (!o[5] || estBureau(m)) && (!o[6] || API_ACTIVE) && (!o[7] || (SESSION && SESSION.president)));
     const demandes = EQUIPE && EQUIPE.president && EQUIPE.demandes.length ? EQUIPE.demandes.length : 0;
     const pastille = k => k === 'equipe' && demandes ? ` <b class="pastille-n" aria-label="${pluriel(demandes, 'demande')} en attente">${demandes}</b>` : '';
-    const lien = ([k, h, l, c, ic]) => `<li><a href="${k === 'nouvelle' && API_ACTIVE ? '#/benevoles/evenements/nouveau' : h}"${k === actif ? ' aria-current="page"' : ''}><span class="onglets-espace__pic">${ICO[ic]}</span><span>${API_ACTIVE ? c : l}${pastille(k)}</span></a></li>`;
+    const lien = ([k, h, l, c, ic]) => `<li><a href="${h}"${k === actif ? ' aria-current="page"' : ''}><span class="onglets-espace__pic">${ICO[ic]}</span><span>${API_ACTIVE ? c : l}${pastille(k)}</span></a></li>`;
     const principaux = visibles.filter(o => PRINCIPAUX.includes(o[0]));
     const autres = visibles.filter(o => !PRINCIPAUX.includes(o[0]));
     const plusActif = autres.some(o => o[0] === actif);
@@ -1128,7 +1127,8 @@ function pageManif(id) {
           : '<p class="orga__vide">Aucune étape pour l’instant.</p>'}
       </div>
       <footer class="orga__pied">
-        ${bureau ? `<button class="btn btn--contour btn--petit" type="button" data-action="ajouter-etape" data-id="${e.id}">${ICO.plus} Ajouter une étape</button>` : ''}
+        ${bureau ? `<button class="btn btn--contour btn--petit" type="button" data-action="ajouter-etape" data-id="${e.id}">${ICO.plus} Ajouter une étape</button>
+          <a class="lien-ico" href="#/benevoles/nouvelle">${ICO.plus} Nouveau planning</a>` : ''}
         <button class="lien-ico" type="button" data-action="imprimer">${ICO.imprimer} Imprimer la feuille de route</button>
       </footer>
     </div>
@@ -1258,7 +1258,7 @@ function pageNouvelle(params) {
   const modele = existante ? (MODELE_FETE[existante.illu] || 'vide') : 'belote';
   const date = existante ? existante.date : dateParDefaut();
   const nom = existante ? existante.titre : MODELES.belote.nom;
-  return `${bandeCoulisses(existante ? '' : 'nouvelle')}
+  return `${bandeCoulisses('planning')}
   ${entete({ titre: existante ? 'Préparer le planning' : 'Nouveau planning', chapo: existante ? 'Un modèle : les tâches se placent toutes seules. Vous pourrez tout ajuster ensuite.' : 'Le planning des bénévoles : les tâches, les participants, les inscriptions.' })}
   ${existante ? `<div class="wrap"><p class="aide">Pas maintenant ? <a href="#/benevoles/evenements">Préparer le planning plus tard</a>, depuis la liste des événements.</p></div>` : ''}
   ${!existante && sansPlanning().length ? `<section class="bloc bloc--serre" aria-labelledby="t-pour"><div class="wrap">

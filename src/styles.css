@@ -1661,3 +1661,8 @@ label.avancement::after { content: ''; position: absolute; right: 10px; top: 50%
 .bloc--creme .icone-tuile { background: var(--doux); --ik: var(--doux); --ip: var(--doux); }
 .bloc--creme { padding-block: 28px; }
 @media (min-width: 1024px) { .bloc--creme { padding-block: 36px; } }
+
+/* Pied de page toujours en bas de l'écran, même quand la page est courte */
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+body > main { flex: 1 0 auto; }
+body > .entete-site, body > .pied { flex-shrink: 0; }

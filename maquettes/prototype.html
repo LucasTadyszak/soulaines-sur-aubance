@@ -5937,6 +5937,164 @@ html.defile body:not(:has(.bandeau)) .entete-site {
 .resa__aide .aide {
   font-size: .9375rem;
 }
+.album__couv .album__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .6s var(--courbe);
+}
+.album:hover .album__couv .album__photo {
+  transform: scale(1.04);
+}
+.vignette__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  background: var(--doux);
+  transition: transform .5s var(--courbe);
+}
+.vignette:hover .vignette__img {
+  transform: scale(1.03);
+}
+.visionneuse__image--vraie {
+  display: grid;
+  place-items: center;
+  background: transparent;
+}
+.visionneuse__image--vraie img {
+  max-width: 100%;
+  max-height: 72vh;
+  width: auto;
+  height: auto;
+  border-radius: var(--r);
+  object-fit: contain;
+}
+.visionneuse__auteur {
+  font-size: .875rem;
+  font-weight: 500;
+  opacity: .8;
+}
+.lot-photos {
+  gap: 16px;
+}
+.lot-photos__haut {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 720px) {
+  .lot-photos__haut {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
+    align-items: start;
+  }
+}
+.lot-photos__album label {
+  font-size: .875rem;
+}
+.lot-photos__album select {
+  min-height: 44px;
+}
+.tuiles-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.tuile-photo {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  background: var(--carte);
+  border: 2px solid var(--trait-doux);
+  border-radius: var(--r);
+}
+.tuile-photo--publiee {
+  border-color: #9FD3B3;
+}
+.tuile-photo--refusee {
+  border-color: #F3C2C7;
+}
+.tuile-photo--refusee .tuile-photo__img img {
+  filter: grayscale(1);
+  opacity: .55;
+}
+.tuile-photo__img {
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: var(--creme);
+}
+.tuile-photo__img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tuile-photo__corps {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 10px 12px 12px;
+}
+.tuile-photo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.tuile-photo__actions .btn {
+  flex: 1 1 auto;
+}
+.tuile-photo__actions .lien-ico {
+  min-height: 36px;
+  font-size: .9375rem;
+}
+.etat-photo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--doux);
+  color: var(--lien-gris);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.etat-photo .ico {
+  width: 15px;
+  height: 15px;
+}
+.etat-photo--publiee {
+  background: var(--menthe);
+  color: var(--vert);
+}
+.etat-photo--refusee {
+  background: var(--rouge-pale);
+  color: var(--rouge);
+}
+.btn--refus {
+  color: var(--rouge);
+  background: var(--rouge-pale);
+}
+.btn--refus:hover {
+  color: #A8000F;
+  background: #FAD9DD;
+}
+.tuile-photo__actions .lien-ico--danger {
+  width: auto;
+  min-height: 36px;
+  justify-content: flex-start;
+}
+.boite .boite__entree.lot-photos {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.boite .lot-photos .boite__actions {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+}
 </style>
 </head>
 <body>
@@ -5973,6 +6131,7 @@ const ORGA = { "belote": [{ "id": "b1", "titre": "R\xE9union de pr\xE9paration",
 const HISTORIQUE = [{ "titre": "Point buvette", "fete": "Soulaines Ran\u2019conte", "date": "2026-10-17", "qui": ["nadia", "christelle", "martine", "gerard"] }, { "titre": "Service du repas", "fete": "Guinguette de la Pi\xE8ce de Colombe", "date": "2026-07-14", "qui": ["nadia", "chloe", "yann", "karim", "helene", "stephane"] }, { "titre": "Accueil des musiciens", "fete": "Vagabond\u2019arts", "date": "2026-06-28", "qui": ["martine", "sophie", "chloe", "fatou"] }, { "titre": "Point ravitaillement", "fete": "La Petite Vadrouille", "date": "2026-04-11", "qui": ["agnes", "michel", "elodie", "bernard", "nadia"] }, { "titre": "Rangement", "fete": "Concours de belote", "date": "2026-01-24", "qui": ["gerard", "stephane", "thomas", "karim"] }];
 const PERSO = [];
 const PRIVES = [];
+const PHOTOS_PUBLIEES = {};
 const BROUILLONS = {};
 const CODES = { "FETE27": "benevole", "BUREAU27": "bureau" };
 const COEUR = "M0-7C-5-17-21-15-20-2C-19 8 0 19 0 19S19 8 20-2C21-15 5-17 0-7Z";
@@ -6273,9 +6432,11 @@ function entete({ titre, chapo, retour, actions, illuNom, extra = "" }) {
     </div>
   </header>`;
 }
+const photosAlbum = (id) => PHOTOS_PUBLIEES[id] || [];
 function carteAlbum(a) {
+  const vraies = photosAlbum(a.id);
   return `<li><a class="album" href="#/album/${a.id}">
-    <span class="album__couv">${photo(a.illu, "doux", 0, false)}</span>
+    <span class="album__couv">${vraies.length ? `<img class="album__photo" src="/api/photo/${vraies[0].id}" alt="" loading="lazy" decoding="async">` : photo(a.illu, "doux", 0, false)}</span>
     <span class="album__titre">${a.titre}</span>
     <span class="album__meta">${dateMois(a.date)}</span>
   </a></li>`;
@@ -6689,22 +6850,28 @@ const RATIOS = ["4 / 5", "4 / 3", "1 / 1", "3 / 4", "16 / 11", "4 / 5", "1 / 1",
 function pageAlbum(id) {
   const a = ALBUMS.find((x) => x.id === id);
   if (!a) return null;
+  const vraies = photosAlbum(a.id);
   const n = 14;
   const items = Array.from({ length: n }, (_, k) => ({ k, ratio: RATIOS[k % RATIOS.length], video: a.videos > 0 && (k === 2 || a.videos > 1 && k === 9) }));
-  return `
-  ${entete({
-    titre: a.titre,
-    chapo: `${cap(dateCourte(a.date))} ${d(a.date).getFullYear()} / ${pluriel(a.photos, "photo")}`,
-    retour: ["#/retour-en-images", "Retour en images"],
-    extra: a.recit ? `<p class="recit">${a.recit}</p>` : ""
-  })}
-  <section class="bloc bloc--serre"><div class="wrap">
-    <ul class="photos">${items.map((it) => `<li>
+  const grille = vraies.length ? `<ul class="photos">${vraies.map((p, k) => `<li>
+      <button class="vignette" type="button" data-action="voir" data-album="${a.id}" data-index="${k}">
+        <span class="sr-only">Agrandir la photo ${k + 1} sur ${vraies.length}${p.auteur ? `, de ${p.auteur}` : ""}</span>
+        <img class="vignette__img" src="/api/photo/${p.id}" alt="" loading="lazy" decoding="async">
+      </button></li>`).join("")}</ul>` : `<ul class="photos">${items.map((it) => `<li>
       <button class="vignette" type="button" data-action="voir" data-album="${a.id}" data-index="${it.k}">
         <span class="sr-only">${it.video ? "Lire la vid\xE9o" : "Agrandir la photo"} ${it.k + 1} sur ${a.photos}</span>
         <span class="photo-cadre" style="aspect-ratio:${it.ratio}">${photo(a.illu, "doux", it.k, false)}</span>
         ${it.video ? `<span class="vignette__lecture" aria-hidden="true"><span>${ICO.lecture}</span></span><span class="vignette__duree" aria-hidden="true">1:24</span>` : ""}
-      </button></li>`).join("")}</ul>
+      </button></li>`).join("")}</ul>`;
+  return `
+  ${entete({
+    titre: a.titre,
+    chapo: `${cap(dateCourte(a.date))} ${d(a.date).getFullYear()} / ${pluriel(vraies.length || a.photos, "photo")}`,
+    retour: ["#/retour-en-images", "Retour en images"],
+    extra: a.recit ? `<p class="recit">${a.recit}</p>` : ""
+  })}
+  <section class="bloc bloc--serre"><div class="wrap">
+    ${grille}
     <div class="pied-album">
       <a class="btn" href="#/partager-mes-photos?fete=${a.id}">${ICO.photo} Ajouter mes photos</a>
       <p class="aide">Une photo \xE0 retirer ? <a href="#/contact?sujet=photo&ancre=t-form">\xC9crivez-nous</a>.</p>
@@ -7316,15 +7483,57 @@ function boiteMessage(x) {
     </div>
   </li>`;
 }
+const APPROBATIONS = 2;
+const nomMembre = (id) => (membre(id) || {}).prenom || "un membre du bureau";
+const photoPubliee = (p) => !p.refusee && p.approuvee.length >= APPROBATIONS;
+const photoDecidee = (p) => !!p.refusee || photoPubliee(p);
+const photosAdecider = (b) => b.photos.reduce((n, l) => n + l.photos.filter((p) => !photoDecidee(p)).length, 0);
+function boutonPhoto(x, ids, decision, libelle, cls = "btn btn--petit", ico = "") {
+  return `<button class="${cls}" type="button" data-action="photo-decision" data-lot="${x.id}" data-photos="${ids.join(",")}" data-decision="${decision}">${ico}${libelle}</button>`;
+}
+function tuilePhoto(x, p, k, moi) {
+  const moiOk = p.approuvee.includes(moi);
+  let etat;
+  let actions;
+  if (p.refusee) {
+    etat = `<span class="etat-photo etat-photo--refusee">${ICO.fermer} Refus\xE9e par ${nomMembre(p.refusee)}</span>`;
+    actions = boutonPhoto(x, [p.id], "attente", "Remettre en attente", "lien-ico");
+  } else if (photoPubliee(p)) {
+    etat = `<span class="etat-photo etat-photo--publiee">${ICO.ok} Publi\xE9e sur le site</span>`;
+    actions = boutonPhoto(x, [p.id], "refuser", "Retirer du site", "lien-ico lien-ico--danger");
+  } else {
+    const qui = p.approuvee.map(nomMembre).join(", ");
+    etat = `<span class="etat-photo">${p.approuvee.length}/${APPROBATIONS} approbation${p.approuvee.length > 1 ? "s" : ""}${qui ? ` \xB7 ${qui}` : ""}</span>`;
+    actions = moiOk ? `<span class="meta">Vous avez approuv\xE9.</span>${boutonPhoto(x, [p.id], "annuler", "Annuler", "lien-ico")}${boutonPhoto(x, [p.id], "refuser", "Refuser", "lien-ico lien-ico--danger")}` : `${boutonPhoto(x, [p.id], "approuver", "Approuver", "btn btn--petit", ICO.ok)}${boutonPhoto(x, [p.id], "refuser", "Refuser", "btn btn--petit btn--contour btn--refus")}`;
+  }
+  return `<li class="tuile-photo${p.refusee ? " tuile-photo--refusee" : photoPubliee(p) ? " tuile-photo--publiee" : ""}">
+    <a class="tuile-photo__img" href="/api/espace/photo/${p.id}" target="_blank" rel="noopener"><img src="/api/espace/photo/${p.id}" alt="Photo ${k + 1} de ${echapper(x.nom)}" loading="lazy"><span class="sr-only"> (agrandir, nouvel onglet)</span></a>
+    <div class="tuile-photo__corps">${etat}<div class="tuile-photo__actions">${actions}</div></div>
+  </li>`;
+}
 function boitePhotos(x) {
-  const fete2 = ALBUMS.find((a) => a.id === x.fete);
-  return `<li class="boite__entree${x.traite ? " boite__entree--traitee" : ""}">
-    <div class="boite__corps">
-      <p class="boite__titre">${echapper(x.nom)} <span class="badge">${echapper(fete2 ? fete2.titre : x.fete)}</span>${x.traite ? ' <span class="badge badge--gris">Trait\xE9</span>' : ""}</p>
-      <p class="meta">${quand(x.date)} / <a href="mailto:${echapper(x.email)}">${echapper(x.email)}</a> / ${pluriel(x.photos.length, "photo")}</p>
-      <ul class="boite__photos">${x.photos.map((p, k) => `<li><a href="/api/espace/photo/${p}" target="_blank" rel="noopener"><img src="/api/espace/photo/${p}" alt="Photo ${k + 1} de ${echapper(x.nom)}" width="96" height="96" loading="lazy"><span class="sr-only"> (nouvel onglet)</span></a></li>`).join("")}</ul>
+  const moi = SESSION && SESSION.membre;
+  const attente = x.photos.filter((p) => !photoDecidee(p));
+  const aApprouver = attente.filter((p) => !p.approuvee.includes(moi)).map((p) => p.id);
+  const publiees = x.photos.filter(photoPubliee).length;
+  const refusees = x.photos.filter((p) => p.refusee).length;
+  const albums = ALBUMS.slice().sort((a, b) => b.date.localeCompare(a.date));
+  const resume = [`${pluriel(x.photos.length, "photo")}`, publiees ? `${publiees} publi\xE9e${publiees > 1 ? "s" : ""}` : "", refusees ? `${refusees} refus\xE9e${refusees > 1 ? "s" : ""}` : "", attente.length ? `${attente.length} en attente` : ""].filter(Boolean).join(" \xB7 ");
+  return `<li class="boite__entree lot-photos${x.traite ? " boite__entree--traitee" : ""}">
+    <div class="lot-photos__haut">
+      <div class="boite__corps">
+        <p class="boite__titre">${echapper(x.nom)}${x.traite ? ' <span class="badge badge--gris">Trait\xE9</span>' : ""}</p>
+        <p class="meta">${quand(x.date)} / <a href="mailto:${echapper(x.email)}">${echapper(x.email)}</a></p>
+        <p class="meta">${resume}</p>
+      </div>
+      <div class="champ lot-photos__album"><label for="album-${x.id}">Album</label>
+        <select id="album-${x.id}" data-action="photos-album" data-lot="${x.id}">${albums.map((a) => `<option value="${a.id}"${a.id === x.fete ? " selected" : ""}>${a.titre} (${d(a.date).getFullYear()})</option>`).join("")}</select></div>
     </div>
-    <div class="boite__actions">${boiteBoutonTraiter("photos", x, ["Marquer comme vues", "Remettre \xE0 traiter"])}</div>
+    <ul class="tuiles-photos">${x.photos.map((p, k) => tuilePhoto(x, p, k, moi)).join("")}</ul>
+    ${attente.length > 1 ? `<div class="boite__actions">
+      ${aApprouver.length ? boutonPhoto(x, aApprouver, "approuver", `Tout approuver (${aApprouver.length})`, "btn btn--petit", ICO.ok) : ""}
+      ${boutonPhoto(x, attente.map((p) => p.id), "refuser", `Tout refuser (${attente.length})`, "btn btn--petit btn--contour btn--refus")}
+    </div>` : ""}
   </li>`;
 }
 function pageGestion() {
@@ -7333,7 +7542,7 @@ function pageGestion() {
   if (!moi) return pageCode();
   if (!estBureau(moi)) return pageReserveBureau();
   const b = BOITE || { messages: [], abonnes: [], photos: [] };
-  const aTraiter = b.messages.filter((x) => !x.traite).length + b.photos.filter((x) => !x.traite).length;
+  const aTraiter = b.messages.filter((x) => !x.traite).length + photosAdecider(b);
   const adresses = b.abonnes.map((x) => x.email).join(", ");
   const vide = (t) => `<p class="panneau-doux panneau-doux--petit">${t}</p>`;
   return `${bandeCoulisses("gestion")}
@@ -7346,6 +7555,7 @@ function pageGestion() {
   </div></section>
   <section class="bloc bloc--serre sans-haut" aria-labelledby="t-photos"><div class="wrap colonne">
     <h2 class="titre-bloc espace-bas-s" id="t-photos">Photos re\xE7ues</h2>
+    <p class="meta espace-bas-s">Une photo est publi\xE9e dans son album d\xE8s que deux membres du bureau l\u2019ont approuv\xE9e. Un refus la retire.</p>
     ${b.photos.length ? `<ul class="boite">${b.photos.map(boitePhotos).join("")}</ul>` : vide("Aucune photo pour l\u2019instant.")}
   </div></section>
   <section class="bloc bloc--serre sans-haut" aria-labelledby="t-lettre-bureau"><div class="wrap colonne">
@@ -8502,6 +8712,8 @@ let BOITE = null;
 let EQUIPE = null;
 let EVENEMENTS_LUS = !API_ACTIVE;
 let CHARGEMENT_EVENEMENTS = null;
+let PHOTOS_LUES = !API_ACTIVE;
+let CHARGEMENT_PHOTOS = null;
 let RETOUR_CONNEXION = null;
 const ORGA_ORIGINE = JSON.stringify(ORGA);
 function proteger(v) {
@@ -8601,6 +8813,24 @@ function chargerEvenements() {
     });
   }
   return CHARGEMENT_EVENEMENTS;
+}
+function chargerPhotos() {
+  if (!API_ACTIVE) return Promise.resolve(false);
+  if (!CHARGEMENT_PHOTOS) {
+    CHARGEMENT_PHOTOS = appelApi("GET", "/api/photos-publiees").then((r) => {
+      PHOTOS_LUES = true;
+      const albums = r.ok && r.donnees && r.donnees.albums && typeof r.donnees.albums === "object" ? r.donnees.albums : {};
+      const propre = {};
+      Object.entries(albums).forEach(([a, l]) => {
+        if (Array.isArray(l)) propre[a] = l.filter((p) => p && /^[\w-]{1,80}$/.test(p.id)).map((p) => ({ id: p.id, auteur: proteger(String(p.auteur || "")) }));
+      });
+      if (JSON.stringify(propre) === JSON.stringify(PHOTOS_PUBLIEES)) return false;
+      Object.keys(PHOTOS_PUBLIEES).forEach((k) => delete PHOTOS_PUBLIEES[k]);
+      Object.assign(PHOTOS_PUBLIEES, propre);
+      return true;
+    });
+  }
+  return CHARGEMENT_PHOTOS;
 }
 async function preparerEspace(chemin) {
   if (!API_ACTIVE) return;
@@ -8951,6 +9181,40 @@ async function retirerBenevole(id) {
       toast(`${copie.prenom} est de nouveau dans la liste.`);
     }
   });
+}
+async function deciderPhotos(lot, photos, decision) {
+  const r = await appelApi("POST", "/api/espace/photos", { lot, photos, decision });
+  if (r.statut === 401) {
+    sessionExpiree();
+    return;
+  }
+  if (!r.ok) {
+    toast(MESSAGES_ERREUR.reseau);
+    return;
+  }
+  BOITE = r.donnees;
+  CHARGEMENT_PHOTOS = null;
+  PHOTOS_LUES = false;
+  rendre({ garderScroll: true });
+  const n = photos.length;
+  const txt = { approuver: n > 1 ? `${n} photos approuv\xE9es.` : "Photo approuv\xE9e.", annuler: "Approbation retir\xE9e.", refuser: n > 1 ? `${n} photos refus\xE9es.` : "Photo refus\xE9e : elle ne sera pas publi\xE9e.", attente: "Photo remise en attente." }[decision];
+  if (txt) toast(txt);
+}
+async function rangerPhotos(lot, fete2) {
+  const r = await appelApi("POST", "/api/espace/photos-album", { lot, fete: fete2 });
+  if (r.statut === 401) {
+    sessionExpiree();
+    return;
+  }
+  if (!r.ok) {
+    toast(MESSAGES_ERREUR.reseau);
+    return;
+  }
+  BOITE = r.donnees;
+  CHARGEMENT_PHOTOS = null;
+  PHOTOS_LUES = false;
+  rendre({ garderScroll: true });
+  toast("Album modifi\xE9 : les photos publi\xE9es suivent.");
 }
 async function traiterBoite(type, id, traite) {
   const r = await appelApi("POST", "/api/espace/boite", { type, id, traite });
@@ -9609,6 +9873,9 @@ function rendre({ premier: premier2 = false, garderScroll = false, y: yCible = n
   if (API_ACTIVE && !EVENEMENTS_LUS && !(r && r[1] === "benevoles")) chargerEvenements().then((change) => {
     if (change && mien === COMPTEUR_RENDU) rendre({ garderScroll: true });
   });
+  if (API_ACTIVE && !PHOTOS_LUES && /^(|retour-en-images|album\/[\w-]+)$/.test(chemin)) chargerPhotos().then((change) => {
+    if (change && mien === COMPTEUR_RENDU) rendre({ garderScroll: true });
+  });
   if (API_ACTIVE && r && r[1] === "benevoles" && SESSION_LUE && !(SESSION && SESSION.membre) && chemin !== "benevoles/qui" && !chemin.startsWith("benevoles/bureau")) RETOUR_CONNEXION = chemin === "benevoles" ? null : chemin;
   if (r && r[1] === "benevoles" && besoinPreparation(chemin)) {
     $("#contenu").innerHTML = finaliser(pageChargement());
@@ -9802,6 +10069,19 @@ let VUE = { album: null, index: 0 };
 function afficherVue() {
   const a = ALBUMS.find((x) => x.id === VUE.album);
   const v = $("#visionneuse");
+  const vraies = photosAlbum(a.id);
+  if (vraies.length) {
+    const p = vraies[VUE.index];
+    v.innerHTML = typo(`<div class="visionneuse__cadre">
+    <div class="visionneuse__haut"><p><b>${a.titre}</b>, photo ${VUE.index + 1} sur ${vraies.length}${p.auteur ? `<br><span class="visionneuse__auteur">Photo : ${p.auteur}</span>` : ""}</p>
+      <button class="btn-fermer" type="button" data-action="vis-fermer">${ICO.fermer} Fermer</button></div>
+    <div class="visionneuse__image visionneuse__image--vraie"><img src="/api/photo/${p.id}" alt="${a.titre}, photo ${VUE.index + 1}${p.auteur ? ` de ${p.auteur}` : ""}"></div>
+    <div class="visionneuse__bas">
+      <button class="btn btn--contour" type="button" data-action="vis-prec">${ICO.retour} Pr\xE9c\xE9dente</button>
+      <button class="btn btn--contour" type="button" data-action="vis-suiv">Suivante ${ICO.suivant}</button>
+    </div></div>`);
+    return;
+  }
   const video = a.videos > 0 && (VUE.index === 2 || a.videos > 1 && VUE.index === 9);
   v.innerHTML = typo(`<div class="visionneuse__cadre">
     <div class="visionneuse__haut"><p><b>${a.titre}</b>, ${video ? "vid\xE9o" : "photo"} ${VUE.index + 1} sur ${a.photos}</p>
@@ -10127,14 +10407,18 @@ document.addEventListener("click", (ev) => {
     case "voir":
       ouvrirVue(el.dataset.album, Number(el.dataset.index));
       break;
-    case "vis-prec":
-      VUE.index = (VUE.index + 13) % 14;
+    case "vis-prec": {
+      const n = photosAlbum(VUE.album).length || 14;
+      VUE.index = (VUE.index + n - 1) % n;
       afficherVue();
       break;
-    case "vis-suiv":
-      VUE.index = (VUE.index + 1) % 14;
+    }
+    case "vis-suiv": {
+      const n = photosAlbum(VUE.album).length || 14;
+      VUE.index = (VUE.index + 1) % n;
       afficherVue();
       break;
+    }
     case "vis-fermer":
       $("#visionneuse").close();
       break;
@@ -10268,6 +10552,9 @@ document.addEventListener("click", (ev) => {
     case "traiter":
       traiterBoite(el.dataset.type, id, el.dataset.traite === "oui");
       break;
+    case "photo-decision":
+      deciderPhotos(el.dataset.lot, el.dataset.photos.split(","), el.dataset.decision);
+      break;
     case "copier-adresses":
       (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.adresses) : Promise.reject()).then(() => toast("Adresses copi\xE9es : collez-les dans votre messagerie."), () => toast("Copie impossible sur cet appareil."));
       break;
@@ -10332,6 +10619,7 @@ document.addEventListener("change", (ev) => {
   if (t.name === "ps-apres") {
     $("#ps-fonction-champ").hidden = t.value !== "bureau";
   }
+  if (t.dataset && t.dataset.action === "photos-album") rangerPhotos(t.dataset.lot, t.value);
 });
 document.addEventListener("input", (ev) => {
   const t = ev.target;

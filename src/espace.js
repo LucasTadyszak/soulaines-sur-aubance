@@ -12,6 +12,8 @@ let BOITE = null;                  // site : messages, abonnés et photos reçus
 let EQUIPE = null;                 // site : équipe du bureau (comptes, demandes, présidence)
 let EVENEMENTS_LUS = !API_ACTIVE;  // site : les fêtes en vigueur ont été relues auprès du back-end
 let CHARGEMENT_EVENEMENTS = null;
+let PHOTOS_LUES = !API_ACTIVE;     // site : les photos publiées (deux approbations du bureau) ont été lues
+let CHARGEMENT_PHOTOS = null;
 let RETOUR_CONNEXION = null;       // site : page demandée avant la connexion, où l'on revient ensuite
 
 /* ---------- Données partagées (remplacées sur place pour que les pages les voient) ---------- */
@@ -97,6 +99,23 @@ function chargerEvenements() {
     });
   }
   return CHARGEMENT_EVENEMENTS;
+}
+// Photos publiées, rangées par album : { album: [{ id, auteur }] }
+function chargerPhotos() {
+  if (!API_ACTIVE) return Promise.resolve(false);
+  if (!CHARGEMENT_PHOTOS) {
+    CHARGEMENT_PHOTOS = appelApi('GET', '/api/photos-publiees').then(r => {
+      PHOTOS_LUES = true;
+      const albums = r.ok && r.donnees && r.donnees.albums && typeof r.donnees.albums === 'object' ? r.donnees.albums : {};
+      const propre = {};
+      Object.entries(albums).forEach(([a, l]) => { if (Array.isArray(l)) propre[a] = l.filter(p => p && /^[\w-]{1,80}$/.test(p.id)).map(p => ({ id: p.id, auteur: proteger(String(p.auteur || '')) })); });
+      if (JSON.stringify(propre) === JSON.stringify(PHOTOS_PUBLIEES)) return false;
+      Object.keys(PHOTOS_PUBLIEES).forEach(k => delete PHOTOS_PUBLIEES[k]);
+      Object.assign(PHOTOS_PUBLIEES, propre);
+      return true;
+    });
+  }
+  return CHARGEMENT_PHOTOS;
 }
 async function preparerEspace(chemin) {
   if (!API_ACTIVE) return;
@@ -407,6 +426,27 @@ async function retirerBenevole(id) {
     const retour = await operer('membre-ajouter', { prenom: copie.prenom, role: copie.role, fonction: copie.fonction, id: copie.id });
     if (retour.ok) { rendre({ garderScroll: true }); toast(`${copie.prenom} est de nouveau dans la liste.`); }
   });
+}
+// Bureau : décision sur une ou plusieurs photos d'un envoi (approuver, annuler, refuser, remettre en attente)
+async function deciderPhotos(lot, photos, decision) {
+  const r = await appelApi('POST', '/api/espace/photos', { lot, photos, decision });
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) { toast(MESSAGES_ERREUR.reseau); return; }
+  BOITE = r.donnees;
+  CHARGEMENT_PHOTOS = null; PHOTOS_LUES = false;   // le site public relira les photos publiées
+  rendre({ garderScroll: true });
+  const n = photos.length;
+  const txt = { approuver: n > 1 ? `${n} photos approuvées.` : 'Photo approuvée.', annuler: 'Approbation retirée.', refuser: n > 1 ? `${n} photos refusées.` : 'Photo refusée : elle ne sera pas publiée.', attente: 'Photo remise en attente.' }[decision];
+  if (txt) toast(txt);
+}
+async function rangerPhotos(lot, fete) {
+  const r = await appelApi('POST', '/api/espace/photos-album', { lot, fete });
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) { toast(MESSAGES_ERREUR.reseau); return; }
+  BOITE = r.donnees;
+  CHARGEMENT_PHOTOS = null; PHOTOS_LUES = false;
+  rendre({ garderScroll: true });
+  toast('Album modifié : les photos publiées suivent.');
 }
 async function traiterBoite(type, id, traite) {
   const r = await appelApi('POST', '/api/espace/boite', { type, id, traite });

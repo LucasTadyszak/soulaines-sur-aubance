@@ -7,6 +7,7 @@ import { NOM_COOKIE, signer, verifier, empreinteCode, codesEgaux, lireCookie, ec
 import { Conflit, NonConfigure } from './stockage.js';
 import {
   OPERATIONS, OPERATIONS_BUREAU, OPERATIONS_PRESIDENT, etatInitial, etatPour, boiteVide, LIMITES, SUJETS, ALBUMS, texte,
+  normaliserBoite, normaliserLot, deciderPhoto, photoPubliee, DECISIONS_PHOTO,
   demanderBureau, secoursBureau,
 } from './regles.js';
 import {
@@ -81,7 +82,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     return { erreur: 'occupe', valeur: null };
   }
   const lireEtat = async () => ((await stockage.lire(FICHIER_ETAT)) || { valeur: etatInitial() }).valeur;
-  const lireBoite = async () => ((await stockage.lire(FICHIER_BOITE)) || { valeur: boiteVide() }).valeur;
+  const lireBoite = async () => normaliserBoite(((await stockage.lire(FICHIER_BOITE)) || { valeur: boiteVide() }).valeur);
   const lireEvenements = async () => ((await stockage.lire(FICHIER_EVENEMENTS)) || { valeur: documentInitial() }).valeur;
 
   /* ----- Qui est-ce ? -----
@@ -182,7 +183,9 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
         l = { id: lot, date: new Date(maintenant()).toISOString(), nom, email, fete, photos: [], traite: false };
         boite.photos.unshift(l);
       }
-      if (!l.photos.includes(id) && l.photos.length < LIMITES.photosParLot) l.photos.push(id);
+      normaliserLot(l);
+      if (!l.photos.some(p => p.id === id) && l.photos.length < LIMITES.photosParLot) l.photos.push({ id, approuvee: [], refusee: null });
+      normaliserLot(l);
       return {};
     });
     if (!r.erreur && n === 1) await journal.noter({ qui: VISITEUR, action: 'photos.recues', cible: { type: 'album', id: fete } });
@@ -375,7 +378,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (s.role !== 'bureau') return erreur('interdit');
     if (request.method === 'GET') return reponse(200, await lireBoite());
     const b = await corps(request);
-    if (!b || !['messages', 'photos', 'abonnes'].includes(b.type) || typeof b.id !== 'string') return erreur('invalide');
+    if (!b || !['messages', 'abonnes'].includes(b.type) || typeof b.id !== 'string') return erreur('invalide');   // photos : décision photo par photo (espace/photos)
     const r = await modifier(FICHIER_BOITE, boiteVide, bo => {
       const liste = bo[b.type];
       const k = liste.findIndex(x => x.id === b.id);
@@ -385,7 +388,67 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     });
     if (r.erreur) return erreur(r.erreur);
     await journal.noter({ qui: acteurDe(await lireEtat(), s), action: b.type === 'abonnes' ? 'lettre.retirer-abonne' : 'boite.traiter', cible: { type: b.type, id: b.id }, detail: b.type === 'abonnes' ? undefined : (b.traite ? 'traité' : 'remis à traiter') });
-    return reponse(200, r.valeur);
+    return reponse(200, normaliserBoite(r.valeur));
+  }
+
+  // Bureau : approuver, annuler son approbation, refuser ou remettre en attente une ou plusieurs photos d'un envoi
+  async function decisionPhotos(request) {
+    const s = await session(request);
+    if (!s || !s.membre) return reponse(401, { erreur: 'session' });
+    if (s.role !== 'bureau') return erreur('interdit');
+    const b = await corps(request);
+    if (!b || typeof b.lot !== 'string' || !DECISIONS_PHOTO.includes(b.decision) || !Array.isArray(b.photos) || !b.photos.length
+      || b.photos.length > LIMITES.photosParLot || !b.photos.every(x => typeof x === 'string')) return erreur('invalide');
+    let changees = 0;
+    const r = await modifier(FICHIER_BOITE, boiteVide, bo => {
+      normaliserBoite(bo);
+      const l = bo.photos.find(x => x.id === b.lot);
+      if (!l) return { erreur: 'introuvable' };
+      const cibles = l.photos.filter(p => b.photos.includes(p.id));
+      if (!cibles.length) return { erreur: 'introuvable' };
+      cibles.forEach(p => { if (deciderPhoto(p, b.decision, s.membre)) changees++; });
+      normaliserLot(l);
+      return {};
+    });
+    if (r.erreur) return erreur(r.erreur);
+    if (changees) await journal.noter({ qui: acteurDe(await lireEtat(), s), action: `photos.${b.decision}`, cible: { type: 'photos', id: b.lot }, detail: `${changees} photo${changees > 1 ? 's' : ''}` });
+    return reponse(200, normaliserBoite(r.valeur));
+  }
+
+  // Bureau : ranger un envoi dans un autre album (la personne s'est trompée de fête)
+  async function albumPhotos(request) {
+    const s = await session(request);
+    if (!s || !s.membre) return reponse(401, { erreur: 'session' });
+    if (s.role !== 'bureau') return erreur('interdit');
+    const b = await corps(request);
+    if (!b || typeof b.lot !== 'string' || !ALBUMS.some(a => a.id === b.fete)) return erreur('invalide');
+    const r = await modifier(FICHIER_BOITE, boiteVide, bo => {
+      const l = bo.photos.find(x => x.id === b.lot);
+      if (!l) return { erreur: 'introuvable' };
+      l.fete = b.fete;
+      return {};
+    });
+    if (r.erreur) return erreur(r.erreur);
+    await journal.noter({ qui: acteurDe(await lireEtat(), s), action: 'photos.album', cible: { type: 'album', id: b.fete } });
+    return reponse(200, normaliserBoite(r.valeur));
+  }
+
+  // Public : les photos publiées (deux approbations), rangées par album, avec le nom de la personne qui les a prises
+  async function photosPubliees() {
+    const bo = await lireBoite();
+    const albums = {};
+    bo.photos.slice().reverse().forEach(l => l.photos.filter(photoPubliee).forEach(p => {
+      (albums[l.fete] = albums[l.fete] || []).push({ id: p.id, auteur: l.nom });
+    }));
+    return reponse(200, { albums });
+  }
+  async function photoPublique(id) {
+    if (!/^[\w-]{1,80}$/.test(id)) return erreur('invalide');
+    const bo = await lireBoite();
+    if (!bo.photos.some(l => l.photos.some(p => p.id === id && photoPubliee(p)))) return erreur('introuvable');
+    const p = await stockage.lireOctets(`photos/${id}.jpg`);
+    if (!p) return erreur('introuvable');
+    return new Response(p.octets, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' } });
   }
 
   async function photo(request, id) {
@@ -525,6 +588,11 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       }
 
       if (chemin === 'evenements' && methode === 'GET') return await evenementsPublics();
+      if (chemin === 'photos-publiees' && methode === 'GET') return await photosPubliees();
+      let pp;
+      if ((pp = chemin.match(/^photo\/([\w-]+)$/)) && methode === 'GET') return await photoPublique(pp[1]);
+      if (chemin === 'espace/photos' && methode === 'POST') return await decisionPhotos(request);
+      if (chemin === 'espace/photos-album' && methode === 'POST') return await albumPhotos(request);
       let im;
       if ((im = chemin.match(/^evenement-image\/([\w-]+)$/)) && methode === 'GET') return await lireImageEvenement(im[1]);
       if (chemin === 'espace/evenement-image' && methode === 'POST') return await evenementImage(request);

@@ -44,7 +44,8 @@ export function prelude(cfg) {
     `const ORGA = ${cfg.donneesEspace ? J(espace.orga) : '{}'};`,
     `const HISTORIQUE = ${cfg.donneesEspace ? J(espace.historique) : '[]'};`,
     'const PERSO = [];',
-    'const PRIVES = [];',   // événements privés (bureau, bénévoles) : jamais dans les pages publiques
+    'const PRIVES = [];',
+    'const PHOTOS_PUBLIEES = {};',   // photos approuvées par deux membres du bureau, par album (site : lues auprès du back-end)   // événements privés (bureau, bénévoles) : jamais dans les pages publiques
     'const BROUILLONS = {};',
   ];
   if (cfg.codes) l.push(`const CODES = ${J(cfg.codes)};`);

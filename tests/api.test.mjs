@@ -103,12 +103,95 @@ test('photos : image reçue, rangée par envoi, refus des autres fichiers', asyn
   const bureau = await presidente(api);
   const { photos } = (await api.appel('GET', 'espace/boite', { cookie: bureau })).donnees;
   assert.equal(photos.length, 1);
-  assert.deepEqual(photos[0].photos, ['lot-abcdef-123-1', 'lot-abcdef-123-2']);
+  assert.deepEqual(photos[0].photos.map(p => p.id), ['lot-abcdef-123-1', 'lot-abcdef-123-2']);
+  assert.ok(photos[0].photos.every(p => p.approuvee.length === 0 && p.refusee === null), 'chaque photo arrive en attente');
+  assert.equal(photos[0].traite, false);
   const p = await api.appel('GET', 'espace/photo/lot-abcdef-123-1', { cookie: bureau });
   assert.equal(p.statut, 200);
   assert.deepEqual(p.donnees, JPEG);
   assert.equal((await api.appel('GET', 'espace/photo/lot-abcdef-123-1')).statut, 401);
   assert.equal((await api.appel('GET', 'espace/photo/..%2F..%2Fetc', { cookie: bureau })).statut, 404);
+});
+
+test('photos : deux approbations du bureau pour publier, une décision par photo', async () => {
+  const api = nouveau();
+  const envoi = (n, lot = 'lot-ghijkl-456', fete = 'ranconte-2026') => {
+    const f = new FormData();
+    Object.entries({ lot, n: String(n), sur: '3', nom: 'Léa Martin', email: 'lea@exemple.fr', fete, site: '' }).forEach(([k, v]) => f.append(k, v));
+    f.append('fichier', new Blob([JPEG], { type: 'image/jpeg' }), 'p.jpg');
+    return api.appel('POST', 'photos', { formData: f });
+  };
+  for (const n of [1, 2, 3]) assert.equal((await envoi(n)).statut, 200);
+  const pres = await presidente(api);
+  await inscrireBureau(api, { prenom: 'Karim', email: 'karim@exemple.fr', fonction: 'Trésorier' });
+  await api.appel('POST', 'espace/compte-accepter', { corps: { id: 'karim' }, cookie: pres });
+  const karim = (await connecterBureau(api, 'karim@exemple.fr')).cookie;
+  const benevole = await entrer(api, 'ABCD-2345', 'nadia');
+  const decider = (cookie, decision, photos, lot = 'lot-ghijkl-456') => api.appel('POST', 'espace/photos', { corps: { lot, photos, decision }, cookie });
+  const publiees = async () => (await api.appel('GET', 'photos-publiees')).donnees.albums;
+  const [p1, p2, p3] = [1, 2, 3].map(n => `lot-ghijkl-456-${n}`);
+
+  assert.equal((await decider(benevole, 'approuver', [p1])).statut, 403, 'un bénévole ne décide pas');
+  assert.equal((await decider(null, 'approuver', [p1])).statut, 401);
+  assert.equal((await decider(pres, 'publier', [p1])).statut, 400, 'décision inconnue');
+  assert.equal((await decider(pres, 'approuver', ['autre'])).statut, 404);
+
+  // Une approbation ne suffit pas, et la même personne ne compte qu'une fois
+  await decider(pres, 'approuver', [p1, p2]);
+  await decider(pres, 'approuver', [p1]);
+  assert.deepEqual(await publiees(), {}, 'une seule approbation : rien de publié');
+  assert.equal((await api.appel('GET', `photo/${p1}`)).statut, 404, 'pas encore visible du public');
+
+  // La deuxième approbation (un autre membre) publie ; une autre photo du même envoi est refusée
+  const r = await decider(karim, 'approuver', [p1]);
+  assert.equal(r.statut, 200);
+  await decider(karim, 'refuser', [p3]);
+  assert.deepEqual(await publiees(), { 'ranconte-2026': [{ id: p1, auteur: 'Léa Martin' }] });
+  const img = await api.appel('GET', `photo/${p1}`);
+  assert.equal(img.statut, 200);
+  assert.deepEqual(img.donnees, JPEG);
+  assert.equal((await api.appel('GET', `photo/${p3}`)).statut, 404, 'une photo refusée n’est jamais servie');
+  let lot = (await api.appel('GET', 'espace/boite', { cookie: pres })).donnees.photos[0];
+  assert.equal(lot.traite, false, 'p2 attend encore sa deuxième approbation');
+  assert.equal(JSON.stringify(lot).includes('lea@exemple.fr'), true, 'le bureau voit l’e-mail');
+  assert.equal(JSON.stringify(await publiees()).includes('@'), false, 'le public ne voit jamais l’e-mail');
+
+  // Annuler son approbation ; une fois toutes les photos décidées, l'envoi est traité
+  await decider(pres, 'annuler', [p2]);
+  lot = (await api.appel('GET', 'espace/boite', { cookie: pres })).donnees.photos[0];
+  assert.deepEqual(lot.photos.find(p => p.id === p2).approuvee, []);
+  await decider(pres, 'approuver', [p2]);
+  await decider(karim, 'approuver', [p2]);
+  lot = (await api.appel('GET', 'espace/boite', { cookie: pres })).donnees.photos[0];
+  assert.equal(lot.traite, true);
+  assert.equal((await publiees())['ranconte-2026'].length, 2);
+
+  // Retirer du site, puis remettre en attente
+  await decider(pres, 'refuser', [p1]);
+  assert.deepEqual((await publiees())['ranconte-2026'].map(p => p.id), [p2]);
+  await decider(pres, 'attente', [p1]);
+  lot = (await api.appel('GET', 'espace/boite', { cookie: pres })).donnees.photos[0];
+  assert.deepEqual(lot.photos.find(p => p.id === p1), { id: p1, approuvee: [], refusee: null });
+
+  // Ranger l'envoi dans le bon album : les photos publiées suivent
+  assert.equal((await api.appel('POST', 'espace/photos-album', { corps: { lot: 'lot-ghijkl-456', fete: 'inconnu' }, cookie: pres })).statut, 400);
+  assert.equal((await api.appel('POST', 'espace/photos-album', { corps: { lot: 'lot-ghijkl-456', fete: 'guinguette-2026' }, cookie: benevole })).statut, 403);
+  assert.equal((await api.appel('POST', 'espace/photos-album', { corps: { lot: 'lot-ghijkl-456', fete: 'guinguette-2026' }, cookie: pres })).statut, 200);
+  assert.deepEqual(Object.keys(await publiees()), ['guinguette-2026']);
+
+  // Les décisions sont notées au journal
+  const mois = (await api.appel('GET', 'espace/journal', { cookie: pres })).donnees.entrees.map(x => `${x.qui.prenom}:${x.action}`);
+  for (const attendu of ['Martine:photos.approuver', 'Karim:photos.approuver', 'Karim:photos.refuser', 'Martine:photos.annuler', 'Martine:photos.attente', 'Martine:photos.album']) assert.ok(mois.includes(attendu), attendu);
+});
+
+test('photos : un ancien envoi « vu » repasse en attente de décision', async () => {
+  const api = nouveau();
+  const { stockageFichiers } = await import('../serveur/stockage.js');
+  await stockageFichiers(api.dossier).ecrire('espace/boite.json', { v: 1, messages: [], abonnes: [], photos: [{ id: 'lot-ancien-1', date: '2026-10-20T10:00:00Z', nom: 'Paul', email: 'p@exemple.fr', fete: 'ranconte-2026', photos: ['lot-ancien-1-1'], traite: true }] }, { si: null });
+  const pres = await presidente(api);
+  const lot = (await api.appel('GET', 'espace/boite', { cookie: pres })).donnees.photos[0];
+  assert.deepEqual(lot.photos, [{ id: 'lot-ancien-1-1', approuvee: [], refusee: null }]);
+  assert.equal(lot.traite, false);
 });
 
 test('connexion : mauvais code, frein après plusieurs essais, cookie solide', async () => {

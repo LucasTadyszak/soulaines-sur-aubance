@@ -125,6 +125,8 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
   }
   // Pages publiques : les fêtes en vigueur sont relues en arrière-plan, et la page se met à jour si elles ont changé
   if (API_ACTIVE && !EVENEMENTS_LUS && !(r && r[1] === 'benevoles')) chargerEvenements().then(change => { if (change && mien === COMPTEUR_RENDU) rendre({ garderScroll: true }); });
+  // Retour en images (et l'accueil, pour les couvertures) : les photos publiées par le bureau
+  if (API_ACTIVE && !PHOTOS_LUES && /^(|retour-en-images|album\/[\w-]+)$/.test(chemin)) chargerPhotos().then(change => { if (change && mien === COMPTEUR_RENDU) rendre({ garderScroll: true }); });
   // Site : une page de l'espace demandée sans être connecté — on y revient après la connexion
   if (API_ACTIVE && r && r[1] === 'benevoles' && SESSION_LUE && !(SESSION && SESSION.membre) && chemin !== 'benevoles/qui' && !chemin.startsWith('benevoles/bureau')) RETOUR_CONNEXION = chemin === 'benevoles' ? null : chemin;
   // Site : la session et les données de l'espace bénévoles sont lues avant d'afficher la page
@@ -309,6 +311,19 @@ let VUE = { album: null, index: 0 };
 function afficherVue() {
   const a = ALBUMS.find(x => x.id === VUE.album);
   const v = $('#visionneuse');
+  const vraies = photosAlbum(a.id);
+  if (vraies.length) {
+    const p = vraies[VUE.index];
+    v.innerHTML = typo(`<div class="visionneuse__cadre">
+    <div class="visionneuse__haut"><p><b>${a.titre}</b>, photo ${VUE.index + 1} sur ${vraies.length}${p.auteur ? `<br><span class="visionneuse__auteur">Photo : ${p.auteur}</span>` : ''}</p>
+      <button class="btn-fermer" type="button" data-action="vis-fermer">${ICO.fermer} Fermer</button></div>
+    <div class="visionneuse__image visionneuse__image--vraie"><img src="/api/photo/${p.id}" alt="${a.titre}, photo ${VUE.index + 1}${p.auteur ? ` de ${p.auteur}` : ''}"></div>
+    <div class="visionneuse__bas">
+      <button class="btn btn--contour" type="button" data-action="vis-prec">${ICO.retour} Précédente</button>
+      <button class="btn btn--contour" type="button" data-action="vis-suiv">Suivante ${ICO.suivant}</button>
+    </div></div>`);
+    return;
+  }
   const video = a.videos > 0 && (VUE.index === 2 || (a.videos > 1 && VUE.index === 9));
   v.innerHTML = typo(`<div class="visionneuse__cadre">
     <div class="visionneuse__haut"><p><b>${a.titre}</b>, ${video ? 'vidéo' : 'photo'} ${VUE.index + 1} sur ${a.photos}</p>
@@ -528,8 +543,8 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'voir': ouvrirVue(el.dataset.album, Number(el.dataset.index)); break;
-    case 'vis-prec': VUE.index = (VUE.index + 13) % 14; afficherVue(); break;
-    case 'vis-suiv': VUE.index = (VUE.index + 1) % 14; afficherVue(); break;
+    case 'vis-prec': { const n = photosAlbum(VUE.album).length || 14; VUE.index = (VUE.index + n - 1) % n; afficherVue(); break; }
+    case 'vis-suiv': { const n = photosAlbum(VUE.album).length || 14; VUE.index = (VUE.index + 1) % n; afficherVue(); break; }
     case 'vis-fermer': $('#visionneuse').close(); break;
     case 'choisir': choisirMembre(id); break;
     case 'deconnexion': deconnecter(); break;
@@ -603,6 +618,7 @@ document.addEventListener('click', ev => {
     case 'as-retour': assistantPrecedent(el.closest('form')); break;
     case 'evenement-supprimer': confirmerSuppressionEvenement(id); break;
     case 'traiter': traiterBoite(el.dataset.type, id, el.dataset.traite === 'oui'); break;
+    case 'photo-decision': deciderPhotos(el.dataset.lot, el.dataset.photos.split(','), el.dataset.decision); break;
     case 'copier-adresses': (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.adresses) : Promise.reject()).then(() => toast('Adresses copiées : collez-les dans votre messagerie.'), () => toast('Copie impossible sur cet appareil.')); break;
     default: break;
   }
@@ -656,6 +672,7 @@ document.addEventListener('change', ev => {
   if (t.name === 'ev-statut') { $('#ev-ouverture-champ').hidden = t.value !== 'bientot'; }
   if (t.name === 'ev-visibilite' && t.closest('form') && !t.closest('form.assistant')) appliquerVisibilite(t.closest('form'));
   if (t.name === 'ps-apres') { $('#ps-fonction-champ').hidden = t.value !== 'bureau'; }
+  if (t.dataset && t.dataset.action === 'photos-album') rangerPhotos(t.dataset.lot, t.value);
 });
 
 // Nombre de places : mis à jour pendant la saisie (pas à la sortie du champ, qui déplacerait les boutons sous le pointeur)

@@ -112,9 +112,12 @@ function entete({ titre, chapo, retour, actions, illuNom, extra = '' }) {
   </header>`;
 }
 
+// Photos publiées d'un album (deux approbations du bureau) : [{ id, auteur }]
+const photosAlbum = id => PHOTOS_PUBLIEES[id] || [];
 function carteAlbum(a) {
+  const vraies = photosAlbum(a.id);
   return `<li><a class="album" href="#/album/${a.id}">
-    <span class="album__couv">${photo(a.illu, 'doux', 0, false)}</span>
+    <span class="album__couv">${vraies.length ? `<img class="album__photo" src="/api/photo/${vraies[0].id}" alt="" loading="lazy" decoding="async">` : photo(a.illu, 'doux', 0, false)}</span>
     <span class="album__titre">${a.titre}</span>
     <span class="album__meta">${dateMois(a.date)}</span>
   </a></li>`;
@@ -569,22 +572,30 @@ const RATIOS = ['4 / 5', '4 / 3', '1 / 1', '3 / 4', '16 / 11', '4 / 5', '1 / 1',
 function pageAlbum(id) {
   const a = ALBUMS.find(x => x.id === id);
   if (!a) return null;
+  const vraies = photosAlbum(a.id);
   const n = 14;
   const items = Array.from({ length: n }, (_, k) => ({ k, ratio: RATIOS[k % RATIOS.length], video: a.videos > 0 && (k === 2 || (a.videos > 1 && k === 9)) }));
-  return `
-  ${entete({
-    titre: a.titre,
-    chapo: `${cap(dateCourte(a.date))} ${d(a.date).getFullYear()} / ${pluriel(a.photos, 'photo')}`,
-    retour: ['#/retour-en-images', 'Retour en images'],
-    extra: a.recit ? `<p class="recit">${a.recit}</p>` : '',
-  })}
-  <section class="bloc bloc--serre"><div class="wrap">
-    <ul class="photos">${items.map(it => `<li>
+  const grille = vraies.length
+    ? `<ul class="photos">${vraies.map((p, k) => `<li>
+      <button class="vignette" type="button" data-action="voir" data-album="${a.id}" data-index="${k}">
+        <span class="sr-only">Agrandir la photo ${k + 1} sur ${vraies.length}${p.auteur ? `, de ${p.auteur}` : ''}</span>
+        <img class="vignette__img" src="/api/photo/${p.id}" alt="" loading="lazy" decoding="async">
+      </button></li>`).join('')}</ul>`
+    : `<ul class="photos">${items.map(it => `<li>
       <button class="vignette" type="button" data-action="voir" data-album="${a.id}" data-index="${it.k}">
         <span class="sr-only">${it.video ? 'Lire la vidéo' : 'Agrandir la photo'} ${it.k + 1} sur ${a.photos}</span>
         <span class="photo-cadre" style="aspect-ratio:${it.ratio}">${photo(a.illu, 'doux', it.k, false)}</span>
         ${it.video ? `<span class="vignette__lecture" aria-hidden="true"><span>${ICO.lecture}</span></span><span class="vignette__duree" aria-hidden="true">1:24</span>` : ''}
-      </button></li>`).join('')}</ul>
+      </button></li>`).join('')}</ul>`;
+  return `
+  ${entete({
+    titre: a.titre,
+    chapo: `${cap(dateCourte(a.date))} ${d(a.date).getFullYear()} / ${pluriel(vraies.length || a.photos, 'photo')}`,
+    retour: ['#/retour-en-images', 'Retour en images'],
+    extra: a.recit ? `<p class="recit">${a.recit}</p>` : '',
+  })}
+  <section class="bloc bloc--serre"><div class="wrap">
+    ${grille}
     <div class="pied-album">
       <a class="btn" href="#/partager-mes-photos?fete=${a.id}">${ICO.photo} Ajouter mes photos</a>
       <p class="aide">Une photo à retirer ? <a href="#/contact?sujet=photo&ancre=t-form">Écrivez-nous</a>.</p>
@@ -1237,15 +1248,59 @@ function boiteMessage(x) {
   </li>`;
 }
 
+// Photos reçues : deux approbations de membres différents du bureau pour publier, une décision par photo
+const APPROBATIONS = 2;
+const nomMembre = id => (membre(id) || {}).prenom || 'un membre du bureau';
+const photoPubliee = p => !p.refusee && p.approuvee.length >= APPROBATIONS;
+const photoDecidee = p => !!p.refusee || photoPubliee(p);
+const photosAdecider = b => b.photos.reduce((n, l) => n + l.photos.filter(p => !photoDecidee(p)).length, 0);
+function boutonPhoto(x, ids, decision, libelle, cls = 'btn btn--petit', ico = '') {
+  return `<button class="${cls}" type="button" data-action="photo-decision" data-lot="${x.id}" data-photos="${ids.join(',')}" data-decision="${decision}">${ico}${libelle}</button>`;
+}
+function tuilePhoto(x, p, k, moi) {
+  const moiOk = p.approuvee.includes(moi);
+  let etat; let actions;
+  if (p.refusee) {
+    etat = `<span class="etat-photo etat-photo--refusee">${ICO.fermer} Refusée par ${nomMembre(p.refusee)}</span>`;
+    actions = boutonPhoto(x, [p.id], 'attente', 'Remettre en attente', 'lien-ico');
+  } else if (photoPubliee(p)) {
+    etat = `<span class="etat-photo etat-photo--publiee">${ICO.ok} Publiée sur le site</span>`;
+    actions = boutonPhoto(x, [p.id], 'refuser', 'Retirer du site', 'lien-ico lien-ico--danger');
+  } else {
+    const qui = p.approuvee.map(nomMembre).join(', ');
+    etat = `<span class="etat-photo">${p.approuvee.length}/${APPROBATIONS} approbation${p.approuvee.length > 1 ? 's' : ''}${qui ? ` · ${qui}` : ''}</span>`;
+    actions = moiOk
+      ? `<span class="meta">Vous avez approuvé.</span>${boutonPhoto(x, [p.id], 'annuler', 'Annuler', 'lien-ico')}${boutonPhoto(x, [p.id], 'refuser', 'Refuser', 'lien-ico lien-ico--danger')}`
+      : `${boutonPhoto(x, [p.id], 'approuver', 'Approuver', 'btn btn--petit', ICO.ok)}${boutonPhoto(x, [p.id], 'refuser', 'Refuser', 'btn btn--petit btn--contour btn--refus')}`;
+  }
+  return `<li class="tuile-photo${p.refusee ? ' tuile-photo--refusee' : photoPubliee(p) ? ' tuile-photo--publiee' : ''}">
+    <a class="tuile-photo__img" href="/api/espace/photo/${p.id}" target="_blank" rel="noopener"><img src="/api/espace/photo/${p.id}" alt="Photo ${k + 1} de ${echapper(x.nom)}" loading="lazy"><span class="sr-only"> (agrandir, nouvel onglet)</span></a>
+    <div class="tuile-photo__corps">${etat}<div class="tuile-photo__actions">${actions}</div></div>
+  </li>`;
+}
 function boitePhotos(x) {
-  const fete = ALBUMS.find(a => a.id === x.fete);
-  return `<li class="boite__entree${x.traite ? ' boite__entree--traitee' : ''}">
-    <div class="boite__corps">
-      <p class="boite__titre">${echapper(x.nom)} <span class="badge">${echapper(fete ? fete.titre : x.fete)}</span>${x.traite ? ' <span class="badge badge--gris">Traité</span>' : ''}</p>
-      <p class="meta">${quand(x.date)} / <a href="mailto:${echapper(x.email)}">${echapper(x.email)}</a> / ${pluriel(x.photos.length, 'photo')}</p>
-      <ul class="boite__photos">${x.photos.map((p, k) => `<li><a href="/api/espace/photo/${p}" target="_blank" rel="noopener"><img src="/api/espace/photo/${p}" alt="Photo ${k + 1} de ${echapper(x.nom)}" width="96" height="96" loading="lazy"><span class="sr-only"> (nouvel onglet)</span></a></li>`).join('')}</ul>
+  const moi = SESSION && SESSION.membre;
+  const attente = x.photos.filter(p => !photoDecidee(p));
+  const aApprouver = attente.filter(p => !p.approuvee.includes(moi)).map(p => p.id);
+  const publiees = x.photos.filter(photoPubliee).length;
+  const refusees = x.photos.filter(p => p.refusee).length;
+  const albums = ALBUMS.slice().sort((a, b) => b.date.localeCompare(a.date));
+  const resume = [`${pluriel(x.photos.length, 'photo')}`, publiees ? `${publiees} publiée${publiees > 1 ? 's' : ''}` : '', refusees ? `${refusees} refusée${refusees > 1 ? 's' : ''}` : '', attente.length ? `${attente.length} en attente` : ''].filter(Boolean).join(' · ');
+  return `<li class="boite__entree lot-photos${x.traite ? ' boite__entree--traitee' : ''}">
+    <div class="lot-photos__haut">
+      <div class="boite__corps">
+        <p class="boite__titre">${echapper(x.nom)}${x.traite ? ' <span class="badge badge--gris">Traité</span>' : ''}</p>
+        <p class="meta">${quand(x.date)} / <a href="mailto:${echapper(x.email)}">${echapper(x.email)}</a></p>
+        <p class="meta">${resume}</p>
+      </div>
+      <div class="champ lot-photos__album"><label for="album-${x.id}">Album</label>
+        <select id="album-${x.id}" data-action="photos-album" data-lot="${x.id}">${albums.map(a => `<option value="${a.id}"${a.id === x.fete ? ' selected' : ''}>${a.titre} (${d(a.date).getFullYear()})</option>`).join('')}</select></div>
     </div>
-    <div class="boite__actions">${boiteBoutonTraiter('photos', x, ['Marquer comme vues', 'Remettre à traiter'])}</div>
+    <ul class="tuiles-photos">${x.photos.map((p, k) => tuilePhoto(x, p, k, moi)).join('')}</ul>
+    ${attente.length > 1 ? `<div class="boite__actions">
+      ${aApprouver.length ? boutonPhoto(x, aApprouver, 'approuver', `Tout approuver (${aApprouver.length})`, 'btn btn--petit', ICO.ok) : ''}
+      ${boutonPhoto(x, attente.map(p => p.id), 'refuser', `Tout refuser (${attente.length})`, 'btn btn--petit btn--contour btn--refus')}
+    </div>` : ''}
   </li>`;
 }
 
@@ -1255,7 +1310,7 @@ function pageGestion() {
   if (!moi) return pageCode();
   if (!estBureau(moi)) return pageReserveBureau();
   const b = BOITE || { messages: [], abonnes: [], photos: [] };
-  const aTraiter = b.messages.filter(x => !x.traite).length + b.photos.filter(x => !x.traite).length;
+  const aTraiter = b.messages.filter(x => !x.traite).length + photosAdecider(b);
   const adresses = b.abonnes.map(x => x.email).join(', ');
   const vide = t => `<p class="panneau-doux panneau-doux--petit">${t}</p>`;
   return `${bandeCoulisses('gestion')}
@@ -1268,6 +1323,7 @@ function pageGestion() {
   </div></section>
   <section class="bloc bloc--serre sans-haut" aria-labelledby="t-photos"><div class="wrap colonne">
     <h2 class="titre-bloc espace-bas-s" id="t-photos">Photos reçues</h2>
+    <p class="meta espace-bas-s">Une photo est publiée dans son album dès que deux membres du bureau l’ont approuvée. Un refus la retire.</p>
     ${b.photos.length ? `<ul class="boite">${b.photos.map(boitePhotos).join('')}</ul>` : vide('Aucune photo pour l’instant.')}
   </div></section>
   <section class="bloc bloc--serre sans-haut" aria-labelledby="t-lettre-bureau"><div class="wrap colonne">

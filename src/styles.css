@@ -1540,3 +1540,40 @@ html.defile body:not(:has(.bandeau)) .entete-site { background: rgba(255, 255, 2
 .cadre-helloasso .puces li { background: #FFFFFF; border: 1px solid #DDEEDF; }
 .cadre-helloasso .lien-ico { justify-self: start; }
 .resa__aide .aide { font-size: .9375rem; }
+
+/* ---------- Photos publiées : couvertures, albums, visionneuse ---------- */
+.album__couv .album__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--courbe); }
+.album:hover .album__couv .album__photo { transform: scale(1.04); }
+.vignette__img { display: block; width: 100%; height: auto; border-radius: 14px; background: var(--doux); transition: transform .5s var(--courbe); }
+.vignette:hover .vignette__img { transform: scale(1.03); }
+.visionneuse__image--vraie { display: grid; place-items: center; background: transparent; }
+.visionneuse__image--vraie img { max-width: 100%; max-height: 72vh; width: auto; height: auto; border-radius: var(--r); object-fit: contain; }
+.visionneuse__auteur { font-size: .875rem; font-weight: 500; opacity: .8; }
+
+/* ---------- Gestion : photos reçues, une décision par photo ---------- */
+.lot-photos { gap: 16px; }
+.lot-photos__haut { display: grid; gap: 12px; }
+@media (min-width: 720px) { .lot-photos__haut { grid-template-columns: minmax(0, 1fr) minmax(220px, 320px); align-items: start; } }
+.lot-photos__album label { font-size: .875rem; }
+.lot-photos__album select { min-height: 44px; }
+.tuiles-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.tuile-photo { display: grid; grid-template-rows: auto 1fr; overflow: hidden; background: var(--carte); border: 2px solid var(--trait-doux); border-radius: var(--r); }
+.tuile-photo--publiee { border-color: #9FD3B3; }
+.tuile-photo--refusee { border-color: #F3C2C7; }
+.tuile-photo--refusee .tuile-photo__img img { filter: grayscale(1); opacity: .55; }
+.tuile-photo__img { display: block; aspect-ratio: 4 / 3; background: var(--creme); }
+.tuile-photo__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tuile-photo__corps { display: grid; gap: 8px; align-content: start; padding: 10px 12px 12px; }
+.tuile-photo__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.tuile-photo__actions .btn { flex: 1 1 auto; }
+.tuile-photo__actions .lien-ico { min-height: 36px; font-size: .9375rem; }
+.etat-photo { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 2px 10px; border-radius: 999px; background: var(--doux); color: var(--lien-gris); font-size: .8125rem; font-weight: 600; }
+.etat-photo .ico { width: 15px; height: 15px; }
+.etat-photo--publiee { background: var(--menthe); color: var(--vert); }
+.etat-photo--refusee { background: var(--rouge-pale); color: var(--rouge); }
+.btn--refus { color: var(--rouge); background: var(--rouge-pale); }
+.btn--refus:hover { color: #A8000F; background: #FAD9DD; }
+.tuile-photo__actions .lien-ico--danger { width: auto; min-height: 36px; justify-content: flex-start; }
+/* un envoi de photos occupe toute la largeur (en-tête, puis les photos, puis les actions groupées) */
+.boite .boite__entree.lot-photos { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.boite .lot-photos .boite__actions { flex-direction: row; align-items: center; justify-content: flex-start; }

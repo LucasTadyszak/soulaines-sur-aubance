@@ -19,6 +19,11 @@ et un **espace réservé aux bénévoles** (planning partagé des fêtes, inscri
   change plus tard dans *Événements*. Code : `src/assistant.js`, règles dans `serveur/evenements.js`.
 - Boîte du bureau : les messages du formulaire de contact, les abonnés à la lettre et les photos
   envoyées par les visiteurs arrivent dans l'onglet **Gestion** (réservé au bureau).
+- Photos des visiteurs : dans **Gestion**, chaque photo d'un envoi s'approuve ou se refuse à part (ou toutes d'un
+  coup). Une photo est publiée dans l'album de la fête dès que **deux membres différents du bureau** l'ont approuvée ;
+  un refus la retire (elle peut être remise en attente). Le bureau peut ranger un envoi dans un autre album. Le site
+  public ne reçoit que les photos publiées et le nom de leur auteur, jamais l'e-mail (`/api/photos-publiees`,
+  `/api/photo/…`). Règles : `serveur/regles.js` (`deciderPhoto`, `APPROBATIONS_REQUISES`).
 - Hébergement : [Vercel](https://vercel.com). Données : Vercel Blob (stockage privé).
 
 ## Modifier les contenus
@@ -182,5 +187,4 @@ et le QR code du pied de page, généré à partir de l'adresse du site.
 ## Pour aller plus loin
 
 - Avertir le bureau par e-mail à chaque nouveau message (nécessite un service d'envoi d'e-mails).
-- Publier les photos reçues dans les albums (aujourd'hui, le bureau les consulte dans **Gestion**).
 - Brancher un nom de domaine propre (*Settings → Domains* sur Vercel).

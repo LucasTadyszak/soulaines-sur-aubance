@@ -392,3 +392,33 @@ export function secoursBureau(etat, { email, mdp, president }, maintenant) {
 export const boiteVide = () => ({ v: 1, messages: [], abonnes: [], photos: [] });
 export const LIMITES = { messages: 500, abonnes: 3000, photos: 300, photosParLot: 12 };
 export const SUJETS = ['info', 'benevole', 'partenaire', 'idee', 'photo', 'autre'];
+
+/* ---------- Photos reçues : une décision par photo ----------
+   Chaque photo d'un envoi : { id, approuvee: [membres du bureau], refusee: membre | null }.
+   Publiée sur le site quand deux membres différents du bureau l'ont approuvée ; un refus la retire. */
+export const APPROBATIONS_REQUISES = 2;
+export const DECISIONS_PHOTO = ['approuver', 'annuler', 'refuser', 'attente'];
+// Anciens envois : la liste ne contenait que les identifiants (et un « traité » pour tout l'envoi) ; ils repassent en attente
+export const photoNormale = p => (typeof p === 'string'
+  ? { id: p, approuvee: [], refusee: null }
+  : { id: p.id, approuvee: Array.isArray(p.approuvee) ? p.approuvee : [], refusee: p.refusee || null });
+export const photoPubliee = p => !p.refusee && p.approuvee.length >= APPROBATIONS_REQUISES;
+export const photoDecidee = p => !!p.refusee || photoPubliee(p);
+export function normaliserLot(l) {
+  l.photos = (l.photos || []).map(photoNormale);
+  l.traite = l.photos.length > 0 && l.photos.every(photoDecidee);
+  return l;
+}
+export function normaliserBoite(b) {
+  b.photos = (b.photos || []).map(normaliserLot);
+  return b;
+}
+// Applique une décision d'un membre du bureau à une photo ; renvoie true si elle a changé
+export function deciderPhoto(p, decision, membre) {
+  const avant = JSON.stringify(p);
+  if (decision === 'approuver') { if (!photoDecidee(p) && !p.approuvee.includes(membre)) p.approuvee.push(membre); }
+  else if (decision === 'annuler') { if (!photoDecidee(p)) p.approuvee = p.approuvee.filter(m => m !== membre); }
+  else if (decision === 'refuser') { if (!p.refusee) { p.refusee = membre; p.approuvee = []; } }
+  else if (decision === 'attente') { p.refusee = null; p.approuvee = []; }
+  return JSON.stringify(p) !== avant;
+}

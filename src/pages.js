@@ -763,8 +763,11 @@ function pageContact(params) {
 // Dans prototype-benevoles.html, l'espace bénévoles s'ouvre seul, comme une petite application
 const ESPACE = typeof MODE !== 'undefined' && MODE === 'benevoles';
 
-const fete = id => evt(id) || PERSO.find(e => e.id === id);
-const fetes = () => [...EVENEMENTS, ...PERSO].sort((a, b) => a.date.localeCompare(b.date));
+// Événements qui peuvent avoir un planning : ceux du site, les privés (visibles de la personne connectée) et les manifestations internes
+const fete = id => evt(id) || PRIVES.find(e => e.id === id) || PERSO.find(e => e.id === id);
+const fetes = () => [...EVENEMENTS, ...PRIVES, ...PERSO].sort((a, b) => a.date.localeCompare(b.date));
+// Bureau : événements à venir qui n'ont pas encore de planning
+const sansPlanning = () => [...EVENEMENTS, ...PRIVES].filter(e => !ORGA[e.id] && joursAvant(e.dateFin || e.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
 const moiConnecte = () => (SESSION && SESSION.membre ? membre(SESSION.membre) : null);
 const estBureau = m => !!m && m.role === 'bureau';
 const enBrouillon = eid => !!BROUILLONS[eid];
@@ -786,7 +789,7 @@ const ONGLETS = [
   ['agenda', '#/benevoles/agenda', 'Agenda', 'Agenda', 'agenda', false, true],
   ['planning', '#/benevoles/planning', 'Planning', 'Planning', 'date'],
   ['missions', '#/benevoles/missions', 'Mes missions', 'Missions', 'missions'],
-  ['nouvelle', '#/benevoles/nouvelle', 'Nouvel événement', 'Créer', 'plus', true],
+  ['nouvelle', '#/benevoles/nouvelle', 'Nouveau planning', 'Créer', 'plus', true],
   ['evenements', '#/benevoles/evenements', 'Événements', 'Événements', 'agenda', true, true],
   ['equipe', '#/benevoles/equipe', 'Équipe', 'Équipe', 'groupe', true, true],
   ['gestion', '#/benevoles/gestion', 'Gestion', 'Gestion', 'reglages', true, true],
@@ -957,7 +960,7 @@ function pageTableau() {
   </div></section>
   <section class="bloc bloc--creme" aria-labelledby="t-manifs"><div class="wrap">
     <div class="entete-bloc"><h2 class="titre-bloc" id="t-manifs">Les manifestations</h2>
-      ${bureau ? `<a class="btn" href="#/benevoles/nouvelle">${ICO.plus} Nouvelle manifestation</a>` : ''}</div>
+      ${bureau ? `<a class="btn" href="#/benevoles/nouvelle">${ICO.plus} Nouveau planning</a>` : ''}</div>
     <ul class="manifs manifs--grille">${liste.map(e => carteManif(e, false, moi)).join('')}</ul>
   </div></section>`;
 }
@@ -1079,8 +1082,12 @@ function pageManif(id) {
   if (!moi) return pageCode();
   const bureau = estBureau(moi);
   const e = (id && planningVisible(id, moi) && fete(id)) || prochaineFete(moi);
+  const aPreparer = bureau ? sansPlanning() : [];
   if (!e) {
-    return `${bandeCoulisses('planning')}<section class="bloc"><div class="wrap--etroit"><div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><h1 class="titre-page" id="titre-page" tabindex="-1">Planning</h1><p>Aucun planning pour l’instant.</p></div></div></section>`;
+    return `${bandeCoulisses('planning')}<section class="bloc"><div class="wrap${aPreparer.length ? '' : '--etroit'}">
+      <div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><h1 class="titre-page" id="titre-page" tabindex="-1">Planning</h1><p>Aucun planning pour l’instant.</p></div>
+      ${aPreparer.length ? `<h2 class="titre-bloc espace-haut espace-bas-s">Préparer le planning d’un événement</h2><ul class="manifs manifs--grille">${aPreparer.map(x => carteManif(x, false, moi)).join('')}</ul>` : ''}
+    </div></section>`;
   }
   const liste = ORGA[e.id].slice().sort(parDate);
   const isoVeille = isoPlus(e.date, -1);
@@ -1097,6 +1104,7 @@ function pageManif(id) {
   <section class="bloc bloc--serre"><div class="wrap orga">
     <nav class="orga__liste" aria-label="Manifestations">
       <ul class="manifs">${fetes().filter(x => planningVisible(x.id, moi)).map(x => carteManif(x, x.id === e.id, moi)).join('')}</ul>
+      ${aPreparer.length ? `<p class="orga__liste-titre">Sans planning</p><ul class="manifs">${aPreparer.map(x => carteManif(x, false, moi)).join('')}</ul>` : ''}
     </nav>
     <div class="orga__panneau carte-blanche">
       <header class="orga__entete">
@@ -1246,13 +1254,21 @@ function pageNouvelle(params) {
   if (!moi) return pageCode();
   if (!estBureau(moi)) return pageReserveBureau();
   const fid = params && params.get ? params.get('fete') : null;
-  const existante = fid && evt(fid) && !ORGA[fid] ? evt(fid) : null;
+  const existante = fid && evtTous(fid) && !ORGA[fid] ? evtTous(fid) : null;
   const modele = existante ? (MODELE_FETE[existante.illu] || 'vide') : 'belote';
   const date = existante ? existante.date : dateParDefaut();
   const nom = existante ? existante.titre : MODELES.belote.nom;
   return `${bandeCoulisses(existante ? '' : 'nouvelle')}
-  ${entete({ titre: existante ? 'Préparer le planning' : 'Nouvelle manifestation', chapo: existante ? 'Un modèle : les étapes se placent toutes seules.' : 'Un modèle et une date : les étapes se placent toutes seules.' })}
+  ${entete({ titre: existante ? 'Préparer le planning' : 'Nouveau planning', chapo: existante ? 'Un modèle : les tâches se placent toutes seules. Vous pourrez tout ajuster ensuite.' : 'Le planning des bénévoles : les tâches, les participants, les inscriptions.' })}
+  ${existante ? `<div class="wrap"><p class="aide">Pas maintenant ? <a href="#/benevoles/evenements">Préparer le planning plus tard</a>, depuis la liste des événements.</p></div>` : ''}
+  ${!existante && sansPlanning().length ? `<section class="bloc bloc--serre" aria-labelledby="t-pour"><div class="wrap">
+    <h2 class="legende h-moyen" id="t-pour">Pour un événement déjà créé</h2>
+    <p class="meta espace-bas-s">Ces événements n’ont pas encore de planning.</p>
+    <ul class="manifs manifs--grille">${sansPlanning().map(e => carteManif(e, false, moi)).join('')}</ul>
+  </div></section>` : ''}
   <section class="bloc bloc--serre"><div class="wrap">
+    ${!existante ? `<h2 class="legende h-moyen">${sansPlanning().length ? 'Ou une manifestation interne' : 'Une manifestation interne'}</h2>
+    <p class="aide espace-bas-s">Réunion, chantier, rangement… Elle n’apparaît pas sur le site public. Pour un événement public, créez-le d’abord dans <a href="#/benevoles/evenements">Événements</a>, puis préparez son planning.</p>` : ''}
     <form class="formulaire" data-form="nouvelle" novalidate>
       <fieldset class="groupe"><legend class="legende h-moyen">1. Le modèle</legend>
         <div class="modeles">${Object.entries(MODELES).map(([k, m]) => `<label><input type="radio" name="modele" value="${k}"${k === modele ? ' checked' : ''}><b>${m.nom}</b><span>${m.desc}</span></label>`).join('')}</div>
@@ -1606,6 +1622,8 @@ function pageEvenements() {
         <p class="meta">${cap(dateCourte(e.date))} ${d(e.date).getFullYear()}, ${e.heure} / ${e.lieu}${estPrive(e) ? '' : ` / ${e.gratuit ? 'Gratuit' : e.prix}`}</p>
       </div>
       <div class="boite__actions">
+        ${ORGA[e.id] ? `<a class="lien-ico" href="#/benevoles/manifestation/${e.id}">${ICO.date}<span class="lib-texte">Planning</span><span class="sr-only"><span class="lib-mobile">Planning</span> : ${e.titre}</span></a>`
+          : !fini(e) ? `<a class="lien-ico" href="#/benevoles/nouvelle?fete=${e.id}">${ICO.plus}<span class="lib-texte">Préparer le planning</span><span class="sr-only"><span class="lib-mobile">Préparer le planning</span> : ${e.titre}</span></a>` : ''}
         <a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon}<span class="lib-texte"> Modifier</span><span class="sr-only"><span class="lib-mobile">Modifier</span> : ${e.titre}</span></a>
         ${estPrive(e) ? `<a class="lien-ico lien-voir" href="#/benevoles/evenement/${e.id}">${ICO.suivant}<span class="lib-texte">Voir</span><span class="sr-only"><span class="lib-mobile">Voir</span> : ${e.titre}</span></a>` : `<a class="lien-ico lien-voir" href="#/evenement/${e.id}">${ICO.externe}<span class="lib-texte">Voir le site</span><span class="sr-only"><span class="lib-mobile">Voir sur le site</span> : ${e.titre}</span></a>`}
         <button class="lien-ico lien-ico--rouge" type="button" data-action="evenement-supprimer" data-id="${e.id}">${ICO.corbeille}<span class="lib-texte">Supprimer</span><span class="sr-only"><span class="lib-mobile">Supprimer</span> : ${e.titre}</span></button>
@@ -1614,14 +1632,14 @@ function pageEvenements() {
   <section class="bloc bloc--serre"><div class="wrap colonne">
     <div class="entete-bloc"><h1 class="titre-page" id="titre-page" tabindex="-1">Événements</h1>
       <a class="btn" href="#/benevoles/evenements/nouveau">${ICO.plus} Nouvel événement</a></div>
-    <p class="meta">Les événements publics sont ceux du site (agenda, réservations). Les événements privés ne sont visibles que de l’équipe.</p>
+    <p class="meta">Les événements publics sont ceux du site (agenda, réservations). Les événements privés ne sont visibles que de l’équipe. Chaque événement peut avoir son planning de bénévoles.</p>
   </div></section>
   <section class="bloc bloc--serre sans-haut" aria-labelledby="t-avenir"><div class="wrap colonne">
     <h2 class="titre-bloc espace-bas-s" id="t-avenir">À venir</h2>
-    ${aVenir.length ? `<ul class="boite">${aVenir.map(ligne).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucun événement à venir. Créez le prochain !</p>'}
+    ${aVenir.length ? `<ul class="boite liste-evenements">${aVenir.map(ligne).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucun événement à venir. Créez le prochain !</p>'}
   </div></section>
   ${passees.length ? `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-passees"><div class="wrap colonne">
-    <h2 class="titre-bloc espace-bas-s" id="t-passees">Passés</h2><ul class="boite">${passees.map(ligne).join('')}</ul></div></section>` : ''}`;
+    <h2 class="titre-bloc espace-bas-s" id="t-passees">Passés</h2><ul class="boite liste-evenements">${passees.map(ligne).join('')}</ul></div></section>` : ''}`;
 }
 
 /* ---------- Événements privés : visibles de l'équipe, jamais du public ---------- */

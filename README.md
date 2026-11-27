@@ -91,7 +91,13 @@ personnels** (e-mail + mot de passe d'au moins 10 caractères, jamais conservé 
 de savoir qui fait quoi. Seul le bureau crée, modifie et supprime les fêtes, les plannings, et voit la boîte
 de réception et le journal.
 
-**Planning des événements.** À la création (*Nouvel événement*), chaque tâche porte son nombre de participants,
+**Événement et planning.** Un événement (onglet *Événements*) est sa fiche : public sur le site, ou privé pour
+l'équipe. Son **planning de bénévoles** se prépare à part, juste après la création (le site y mène directement), ou
+plus tard depuis la liste des événements, la page *Planning* (rubrique « Sans planning ») ou l'onglet *Nouveau
+planning*. Ce dernier sert aussi aux manifestations internes (réunion, chantier) qui ne paraissent pas sur le site.
+Un événement privé peut avoir son planning ; celui d'un événement « bureau seulement » n'est jamais envoyé aux bénévoles.
+
+**Planning des tâches.** À la préparation du planning, chaque tâche porte son nombre de participants,
 sa date, et dans *Plus de détails* : horaires, date limite (« à terminer avant le »), responsable et consignes.
 Dans le planning, les personnes inscrites à une tâche, sa ou son responsable et le bureau peuvent changer son
 avancement (à faire, en cours, terminé) et écrire dans son **fil de suivi** : commentaires et pièces jointes

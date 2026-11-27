@@ -59,7 +59,7 @@ function pageAssistantFete() {
   const cartes = VISIBILITES_EVT.map(([k, titre, texte]) => `<label class="as-genre"><input type="radio" name="ev-visibilite" value="${k}"><span class="icone-tuile as-genre__illu" aria-hidden="true">${illu(k === 'public' ? 'village' : k === 'bureau' ? 'cartes' : 'livre')}</span><span class="as-genre__txt"><b>${titre}</b><span>${texte}</span></span></label>`).join('');
   const champ = (cle, libelle, valeur, opts = {}) => champTexte(`ev-${cle}`, libelle, valeur, { erreur: 'À remplir.', ...opts });
   const categories = [...new Set([...EVENEMENTS, ...PRIVES].map(x => x.categorie).filter(Boolean))];
-  return `${bandeCoulisses('nouvelle')}
+  return `${bandeCoulisses('evenements')}
   ${entete({ titre: 'Nouvel événement', chapo: 'En quelques étapes, pour le village ou en privé : les questions sont les mêmes.', retour: ['#/benevoles/evenements', 'Événements'] })}
   <section class="bloc bloc--serre"><div class="wrap--etroit">
     <form class="formulaire assistant" data-form="evenement" data-id="" data-etape="1" novalidate>

@@ -1645,3 +1645,11 @@ label.avancement::after { content: ''; position: absolute; right: 10px; top: 50%
 .champ-euros { position: relative; display: flex; align-items: center; max-width: 220px; }
 .champ-euros input { width: 100%; padding-right: 40px; }
 .champ-euros span { position: absolute; right: 16px; font-weight: 600; color: var(--gris); pointer-events: none; }
+
+/* Planning : événements à venir qui n'ont pas encore de planning (bureau) */
+.orga__liste-titre { margin: 18px 4px 8px; font-size: .8125rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--gris); }
+/* Liste des événements (bureau) : les actions sur une ligne quand il y a la place */
+@media (min-width: 720px) {
+  .boite.liste-evenements .boite__entree:not(.boite__entree--ligne) { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .boite.liste-evenements .boite__actions { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 18px; }
+}

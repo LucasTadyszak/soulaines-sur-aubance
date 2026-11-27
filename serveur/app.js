@@ -85,6 +85,15 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   const lireEtat = async () => ((await stockage.lire(FICHIER_ETAT)) || { valeur: etatInitial() }).valeur;
   const lireBoite = async () => normaliserBoite(((await stockage.lire(FICHIER_BOITE)) || { valeur: boiteVide() }).valeur);
   const lireEvenements = async () => ((await stockage.lire(FICHIER_EVENEMENTS)) || { valeur: documentInitial() }).valeur;
+  // Ce que voit une personne de l'espace ; pour les bénévoles, sans les plannings des événements réservés au bureau
+  async function vueEtat(e, s, doc = null) {
+    const v = etatPour(e, s.role, s.membre);
+    if (s.role === 'bureau') return v;
+    const liste = (doc || await lireEvenements()).liste;
+    const caches = new Set(liste.filter(x => x.visibilite === 'bureau').map(x => x.id));
+    if (caches.size) v.orga = Object.fromEntries(Object.entries(v.orga).filter(([eid]) => !caches.has(eid)));
+    return v;
+  }
 
   /* ----- Qui est-ce ? -----
      Bénévoles : le code commun, puis un prénom. Bureau : un compte personnel (e-mail + mot de passe).
@@ -335,7 +344,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
     // Les événements privés suivent l'état : chacun ne reçoit que ceux qu'il a le droit de voir
     const [e, doc] = await Promise.all([lireEtat(), lireEvenements()]);
-    return reponse(200, { etat: { ...etatPour(e, s.role, s.membre), prives: privesPour(doc.liste, s.role) } });
+    return reponse(200, { etat: { ...(await vueEtat(e, s, doc)), prives: privesPour(doc.liste, s.role) } });
   }
 
   async function operation(request, nom) {
@@ -368,11 +377,11 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       acteur = acteurDe(e, qui);
       return OPERATIONS[nom](e, b, qui, aujourdhui, ctx);
     });
-    if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(r.valeur ? { etat: etatPour(r.valeur, s.role, s.membre) } : {}) });
+    if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(r.valeur ? { etat: await vueEtat(r.valeur, s) } : {}) });
     if (r.journal) await journal.noter({ qui: acteur, ...r.journal });
     // Message du suivi retiré : sa pièce jointe est effacée
     if (nom === 'etape-suivi-supprimer' && r.donnees && r.donnees.piece && PIECE_ID.test(r.donnees.piece)) await stockage.supprimer(`pieces/${r.donnees.piece.replace(/-([a-z]+)$/, '.$1')}`).catch(() => {});
-    return reponse(200, { ...r.donnees, etat: etatPour(r.valeur, s.role, s.membre) });
+    return reponse(200, { ...r.donnees, etat: await vueEtat(r.valeur, s) });
   }
 
   async function boite(request) {

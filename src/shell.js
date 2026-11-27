@@ -33,7 +33,7 @@ const ROUTES = [
   [/^benevoles\/planning$/, 'benevoles', 'Planning', () => pageManif(null)],
   [/^benevoles\/manifestation\/([\w-]+)$/, 'benevoles', 'Planning', pageManif],
   [/^benevoles\/missions$/, 'benevoles', 'Mes missions', pageMissions],
-  [/^benevoles\/nouvelle$/, 'benevoles', 'Nouvelle manifestation', pageNouvelle],
+  [/^benevoles\/nouvelle$/, 'benevoles', 'Nouveau planning', pageNouvelle],
   [/^benevoles\/bureau$/, 'benevoles', 'Accès du bureau', pageBureau],
   [/^benevoles\/bureau\/inscription$/, 'benevoles', 'Rejoindre le bureau', pageInscriptionBureau],
   [/^benevoles\/bureau\/secours$/, 'benevoles', 'Accès perdu', pageSecours],

@@ -443,7 +443,7 @@ async function creerManifestation(f, brouillon) {
   const fid = $('#nm-fete') ? $('#nm-fete').value : null;
   let nom, date, lieu, helloasso;
   if (fid) {
-    const e = evt(fid);
+    const e = evtTous(fid);
     ({ titre: nom, date, lieu } = e);
   } else {
     nom = $('#nm-nom').value.trim();
@@ -901,8 +901,14 @@ async function enregistrerEvenement(f) {
     return;
   }
   appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives);
-  aller('#/benevoles/evenements');
   const ou = donnees.visibilite === 'bureau' ? 'visible du bureau seulement' : donnees.visibilite === 'benevoles' ? 'visible du bureau et des bénévoles' : 'sur le site';
+  // Nouvel événement : on enchaîne sur la préparation de son planning (la page propose aussi « plus tard »)
+  if (!id && r.donnees.id && !ORGA[r.donnees.id]) {
+    aller(`#/benevoles/nouvelle?fete=${r.donnees.id}`);
+    toast(`« ${donnees.titre} » est créé : ${ou}. Préparez maintenant son planning.`);
+    return;
+  }
+  aller('#/benevoles/evenements');
   toast(id ? `« ${donnees.titre} » est enregistré : ${ou}.` : `« ${donnees.titre} » est créé : ${ou}.`);
 }
 function confirmerSuppressionEvenement(id) {

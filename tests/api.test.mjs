@@ -288,6 +288,27 @@ test('suivi des tâches : avancement, commentaires et pièces jointes pour les p
   for (const attendu of ['Nadia:etape.avancement', 'Nadia:etape.commentaire', 'Nadia:etape.piece', 'Martine:etape.commentaire-retirer']) assert.ok(journal.includes(attendu), attendu);
 });
 
+test('planning d’un événement privé : possible pour le bureau, jamais envoyé aux bénévoles s’il est réservé au bureau', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  const creer = extra => api.appel('POST', 'espace/evenement/creer', { corps: { donnees: ficheType(extra) }, cookie: pres });
+  const bureau = await creer({ titre: 'Réunion du bureau', visibilite: 'bureau' });
+  const equipe = await creer({ titre: 'Repas des bénévoles', visibilite: 'benevoles' });
+  assert.equal(bureau.statut, 200);
+  const tache = [{ titre: 'Préparer l’ordre du jour', date: '2027-02-10', acces: 'bureau', places: 1 }];
+  for (const r of [bureau, equipe]) {
+    const p = await api.appel('POST', 'espace/manifestation', { corps: { fete: r.donnees.id, modele: 'vide', etapes: tache }, cookie: pres });
+    assert.equal(p.statut, 200, 'un événement privé peut avoir son planning');
+  }
+  const nadia = await entrer(api, 'ABCD-2345', 'nadia');
+  const vue = (await api.appel('GET', 'espace/etat', { cookie: nadia })).donnees.etat;
+  assert.equal(vue.orga[bureau.donnees.id], undefined, 'planning d’un événement réservé au bureau : jamais envoyé aux bénévoles');
+  assert.ok(vue.orga[equipe.donnees.id], 'planning d’un événement « bureau et bénévoles » : visible');
+  const r = await api.appel('POST', 'espace/inscrire', { corps: { etape: vue.orga.belote.find(x => x.acces === 'tous').id, oui: true }, cookie: nadia });
+  assert.equal(r.donnees.etat.orga[bureau.donnees.id], undefined, 'pas non plus dans la réponse d’une opération');
+  assert.ok((await api.appel('GET', 'espace/etat', { cookie: pres })).donnees.etat.orga[bureau.donnees.id], 'le bureau le voit');
+});
+
 test('connexion : mauvais code, frein après plusieurs essais, cookie solide', async () => {
   const api = nouveau();
   for (let i = 0; i < 8; i++) assert.equal((await api.appel('POST', 'espace/connexion', { corps: { code: `FAUX-${i}` }, ip: '9.9.9.9' })).statut, 401);

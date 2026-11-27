@@ -998,10 +998,51 @@ const BADGES = {
 };
 
 let FILTRE_ORGA = 'tout';
+const SUIVI_OUVERT = new Set();   // tâches dont le fil de suivi est déplié (gardé d'un affichage à l'autre)
+const AVANCEMENTS = [['a-faire', 'À faire'], ['en-cours', 'En cours'], ['termine', 'Terminé']];
+// Peut suivre une tâche (avancement, commentaires, pièces) : les personnes inscrites, sa ou son responsable, le bureau
+const peutSuivre = (s, moi) => estBureau(moi) || (s.inscrits || []).includes(moi.id) || s.referent === moi.id;
+const tailleTxt = o => (o > 1048576 ? `${(o / 1048576).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(o / 1024))} Ko`);
+function quandCourt(iso) {
+  const x = new Date(iso);
+  if (isNaN(x)) return '';
+  return `${jourTxt(x)} ${MOIS_COURT[x.getMonth()]}, ${x.getHours()} h ${String(x.getMinutes()).padStart(2, '0')}`;
+}
+function pieceSuivi(p) {
+  const url = `/api/espace/piece/${p.id}`;
+  if (p.type.startsWith('image/')) return `<a class="suivi__image" href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="${p.nom}" loading="lazy"><span class="sr-only"> (ouvrir dans un nouvel onglet)</span></a>`;
+  return `<a class="suivi__fichier" href="${url}" target="_blank" rel="noopener">${ICO.telecharger}<span><b>${p.nom}</b><small>${p.type === 'application/pdf' ? 'PDF' : 'Document'}, ${tailleTxt(p.taille)}</small></span></a>`;
+}
+function filSuivi(s, moi) {
+  const liste = s.suivi || [];
+  const peut = peutSuivre(s, moi);
+  const ouvert = SUIVI_OUVERT.has(s.id);
+  return `<details class="suivi" data-suivi="${s.id}"${ouvert ? ' open' : ''}>
+    <summary>${ICO.lettre} Suivi${liste.length ? ` <span class="suivi__compte">${liste.length}</span>` : ''}<span class="sr-only"> : ${s.titre}</span></summary>
+    ${liste.length ? `<ol class="suivi__liste">${liste.map(c => `<li class="suivi__message${c.qui === moi.id ? ' suivi__message--moi' : ''}">
+      <p class="suivi__qui"><b>${c.qui === moi.id ? 'Vous' : prenomDe(c.qui)}</b> <span class="meta">${quandCourt(c.le)}</span>
+        ${c.qui === moi.id || estBureau(moi) ? `<button class="btn-icone btn-icone--petit" type="button" data-action="suivi-supprimer" data-etape="${s.id}" data-id="${c.id}">${ICO.corbeille}<span class="sr-only">Retirer ce message</span></button>` : ''}</p>
+      ${c.texte ? `<p class="suivi__texte">${c.texte}</p>` : ''}
+      ${c.piece ? pieceSuivi(c.piece) : ''}
+    </li>`).join('')}</ol>` : '<p class="meta">Aucun message pour l’instant.</p>'}
+    ${peut ? `<form class="suivi__form" data-form="suivi" data-etape="${s.id}" novalidate>
+      <label class="sr-only" for="suivi-${s.id}">Votre message</label>
+      <textarea id="suivi-${s.id}" name="texte" rows="2" maxlength="1000" placeholder="Où en est la tâche ? Une question, une info…"></textarea>
+      <div class="suivi__bas">
+        ${API_ACTIVE ? `<label class="suivi__joindre">${ICO.photo}<span>Joindre une photo ou un fichier</span><input type="file" name="piece" accept="image/*,.pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp"></label>` : '<span class="meta">Pièces jointes : sur le site en ligne.</span>'}
+        <button class="btn btn--petit" type="submit">Envoyer</button>
+      </div>
+      <p class="suivi__fichier-choisi meta" hidden></p>
+      <p class="erreur" hidden></p>
+    </form>` : '<p class="meta">Inscrivez-vous à la tâche pour participer au suivi.</p>'}
+  </details>`;
+}
 function etape(s, moi, n) {
   const finie = passee(s);
   const libres = (s.places || 0) - (s.inscrits || []).length;
   const inscrit = (s.inscrits || []).includes(moi.id);
+  const statut = s.statut || 'a-faire';
+  const enRetard = s.echeance && statut !== 'termine' && joursAvant(s.echeance) < 0;
   let action;
   if (s.acces === 'info') action = '<span class="verrou">Sans inscription</span>';
   else if (finie) action = `<span class="verrou">${ICO.ok} Terminé</span>`;
@@ -1011,17 +1052,23 @@ function etape(s, moi, n) {
   else action = `<button class="btn btn--petit" type="button" data-action="inscrire" data-id="${s.id}">Je m’inscris<span class="sr-only"> : ${s.titre}</span></button>`;
   const modifier = estBureau(moi) ? `<button class="btn-icone" type="button" data-action="modifier-etape" data-id="${s.id}">${ICO.crayon}<span class="sr-only">Modifier : ${s.titre}</span></button>` : '';
   const manque = s.acces !== 'info' && !finie && libres > 0;
-  return `<li class="etape${finie ? ' etape--passee' : ''}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
+  const avancement = peutSuivre(s, moi)
+    ? `<label class="avancement avancement--${statut}"><span class="sr-only">Avancement de « ${s.titre} »</span><select data-action="avancement" data-id="${s.id}">${AVANCEMENTS.map(([v, l]) => `<option value="${v}"${v === statut ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`
+    : `<span class="avancement avancement--${statut}">${AVANCEMENTS.find(x => x[0] === statut)[1]}</span>`;
+  return `<li class="etape${finie ? ' etape--passee' : ''}${statut === 'termine' ? ' etape--terminee' : ''}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
     <span class="etape__num" aria-hidden="true">${String(n).padStart(2, '0')}</span>
     <div class="etape__corps">
-      <h3 class="etape__titre">${s.titre} ${BADGES[s.acces]()}</h3>
-      ${s.note ? `<p class="meta">${s.note}</p>` : ''}
+      <h3 class="etape__titre">${s.titre} ${BADGES[s.acces]()} ${avancement}</h3>
+      ${s.note ? `<p class="etape__consignes">${s.note}</p>` : ''}
       <p class="etape__infos">
         <span>${ICO.date} ${s.date ? dateAbregee(s.date) : 'Date à fixer'}</span>
         ${s.heure ? `<span>${ICO.heure} ${s.heure}</span>` : ''}
-        ${s.acces !== 'info' ? `<span>${pastillesPlaces(s)} ${s.inscrits.length} sur ${s.places}</span>` : ''}
+        ${s.echeance ? `<span class="etape__echeance${enRetard ? ' etape__echeance--retard' : ''}">${ICO.info} Avant le ${dateCourte(s.echeance)}${enRetard ? ' · en retard' : ''}</span>` : ''}
+        ${s.referent ? `<span>${ICO.benevole} Responsable : ${s.referent === moi.id ? 'vous' : prenomDe(s.referent)}</span>` : ''}
+        ${s.acces !== 'info' ? `<span>${pastillesPlaces(s)} ${s.inscrits.length} sur ${s.places} participant${s.places > 1 ? 's' : ''}</span>` : ''}
       </p>
       ${s.acces !== 'info' && s.inscrits.length ? `<p class="etape__inscrits">${s.inscrits.map(id => `<span class="nom-puce${id === moi.id ? ' nom-puce--moi' : ''}" data-nom="${id}">${id === moi.id ? 'Vous' : prenomDe(id)}</span>`).join('')}</p>` : ''}
+      ${filSuivi(s, moi)}
     </div>
     <div class="etape__action">${action}${modifier}</div>
   </li>`;
@@ -1092,11 +1139,11 @@ function formEtape(s, eid) {
   return `<form class="formulaire form-etape" id="form-etape" data-form="etape" novalidate>
     <input type="hidden" id="fe-eid" value="${eid}"><input type="hidden" id="fe-id" value="${s.id || ''}">
     <div class="groupe-ios">
-      <div class="champ"><label for="fe-titre">Nom de l’étape</label>
+      <div class="champ"><label for="fe-titre">Nom de la tâche</label>
         <input id="fe-titre" type="text" value="${s.titre || ''}" required aria-describedby="fe-titre-err">
         <p class="erreur" id="fe-titre-err" hidden>Donnez un nom à l’étape.</p></div>
-      <div class="champ"><label for="fe-note">Précision <span class="facultatif">(facultatif)</span></label>
-        <input id="fe-note" type="text" value="${s.note || ''}"></div>
+      <div class="champ"><label for="fe-note">Consignes <span class="facultatif">(facultatif)</span></label>
+        <textarea id="fe-note" rows="2" maxlength="300">${s.note || ''}</textarea></div>
     </div>
     <div class="groupe-ios">
       <div class="champ"><label for="fe-date">Date</label>
@@ -1106,12 +1153,16 @@ function formEtape(s, eid) {
         <div class="champ"><label for="fe-debut">De</label><input id="fe-debut" type="time" value="${deb}"></div>
         <div class="champ"><label for="fe-fin">À</label><input id="fe-fin" type="time" value="${fin}"></div>
       </div>
+      <div class="champ"><label for="fe-echeance">À terminer avant le <span class="facultatif">(facultatif)</span></label>
+        <input id="fe-echeance" type="date" value="${s.echeance || ''}"></div>
+      <div class="champ"><label for="fe-referent">Responsable <span class="facultatif">(facultatif)</span></label>
+        <select id="fe-referent">${optionsReferent(s.referent)}</select></div>
     </div>
     <fieldset class="groupe"><legend class="groupe-ios__titre">Qui peut s’inscrire ?</legend>
       <div class="choix choix--liste">${ACCES.map(([v, l]) => `<label><input type="radio" name="fe-acces" value="${v}"${v === acces ? ' checked' : ''}><span>${l}</span><span class="coche" aria-hidden="true">${ICO.ok}</span></label>`).join('')}</div>
     </fieldset>
     <div class="groupe-ios fe-inscription"${acces === 'info' ? ' hidden' : ''}>
-      <div class="champ fe-places"><label for="fe-places">Places</label>
+      <div class="champ fe-places"><label for="fe-places">Participants</label>
         <input id="fe-places" type="number" min="1" max="30" inputmode="numeric" value="${s.places || 2}" aria-describedby="fe-places-err">
         <p class="erreur" id="fe-places-err" hidden></p></div>
       <div class="fe-inscrits" id="fe-inscrits">${blocInscrits()}</div>
@@ -1150,17 +1201,31 @@ function repereJour(date, fete) {
   const j = Math.round((d(date) - d(fete)) / 86400000);
   return j === 0 ? 'Jour J' : j < 0 ? `J${j}` : `J+${j}`;
 }
-function ligneEtape(k, nom = '', date = '', acces = 'tous', places = 2, fete = '') {
+// Responsable possible d'une tâche : les membres du bureau puis les bénévoles
+const optionsReferent = choisi => `<option value="">Personne en particulier</option>${['bureau', 'benevole'].map(r => MEMBRES.filter(m => m.role === r)
+  .map(m => `<option value="${m.id}"${m.id === choisi ? ' selected' : ''}>${m.prenom}${r === 'bureau' ? ' (bureau)' : ''}</option>`).join('')).join('')}`;
+// Une tâche du planning, dans le formulaire « Nouvel événement » : l'essentiel sur une ligne, le détail dans « Plus de détails »
+function ligneEtape(k, nom = '', date = '', acces = 'tous', places = 2, fete = '', plus = {}) {
   const rel = repereJour(date, fete);
+  const detail = !!(plus.echeance || plus.referent || plus.note || plus.debut);
   return `<div class="ligne-etape">
-    <div class="champ le-nom"><label for="le-nom-${k}">Étape <span class="ligne-etape__rel">${rel ? `(${rel})` : ''}</span></label><input id="le-nom-${k}" type="text" value="${nom}"></div>
+    <div class="champ le-nom"><label for="le-nom-${k}">Tâche <span class="ligne-etape__rel">${rel ? `(${rel})` : ''}</span></label><input id="le-nom-${k}" type="text" value="${nom}" maxlength="80"></div>
     <div class="champ le-date"><label for="le-date-${k}">Date</label><input id="le-date-${k}" type="date" value="${date}"></div>
     <div class="champ le-qui"><label for="le-acces-${k}">Qui peut s’inscrire</label><select id="le-acces-${k}">
       <option value="info"${acces === 'info' ? ' selected' : ''}>Personne : c’est une réunion</option>
       <option value="bureau"${acces === 'bureau' ? ' selected' : ''}>Le bureau</option>
       <option value="tous"${acces === 'tous' ? ' selected' : ''}>Le bureau et les bénévoles</option></select></div>
-    <div class="champ le-places"><label for="le-places-${k}">Places</label><input id="le-places-${k}" type="number" min="0" max="30" value="${places}" inputmode="numeric"></div>
-    <button class="btn-icone le-suppr" type="button" data-action="suppr-ligne">${ICO.corbeille}<span class="sr-only">Supprimer l’étape ${nom}</span></button>
+    <div class="champ le-places"><label for="le-places-${k}">Participants</label><input id="le-places-${k}" type="number" min="1" max="30" value="${places || 1}" inputmode="numeric" aria-describedby="le-places-aide-${k}"><span class="sr-only" id="le-places-aide-${k}">Nombre de personnes attendues sur cette tâche</span></div>
+    <button class="btn-icone le-suppr" type="button" data-action="suppr-ligne">${ICO.corbeille}<span class="sr-only">Supprimer la tâche ${nom}</span></button>
+    <details class="le-plus"${detail ? ' open' : ''}><summary>${ICO.plus} Plus de détails <span class="meta">horaires, date limite, responsable, consignes</span></summary>
+      <div class="le-plus__grille">
+        <div class="champ le-debut"><label for="le-debut-${k}">De</label><input id="le-debut-${k}" type="time" value="${plus.debut || ''}"></div>
+        <div class="champ le-fin"><label for="le-fin-${k}">À</label><input id="le-fin-${k}" type="time" value="${plus.fin || ''}"></div>
+        <div class="champ le-echeance"><label for="le-echeance-${k}">À terminer avant le</label><input id="le-echeance-${k}" type="date" value="${plus.echeance || ''}"></div>
+        <div class="champ le-referent"><label for="le-referent-${k}">Responsable</label><select id="le-referent-${k}">${optionsReferent(plus.referent)}</select></div>
+        <div class="champ le-note"><label for="le-note-${k}">Consignes <span class="facultatif">(facultatif)</span></label><textarea id="le-note-${k}" rows="2" maxlength="300" placeholder="Ce qu’il faut savoir ou apporter">${plus.note || ''}</textarea></div>
+      </div>
+    </details>
   </div>`;
 }
 

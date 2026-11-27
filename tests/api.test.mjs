@@ -194,6 +194,100 @@ test('photos : un ancien envoi « vu » repasse en attente de décision', async 
   assert.equal(lot.traite, false);
 });
 
+test('planning : tâche avec participants, horaires, date limite, responsable et consignes', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  const etapes = [
+    { titre: 'Commander les lots', date: '2027-01-10', acces: 'bureau', places: 1, echeance: '2027-01-08', referent: 'martine', note: 'Voir avec la boulangerie.' },
+    { titre: 'Installer la salle', date: '2027-01-23', acces: 'tous', places: 4, heure: '9 h – 12 h' },
+  ];
+  const r = await api.appel('POST', 'espace/manifestation', { corps: { nom: 'Loto', date: '2027-01-23', lieu: 'Salle des fêtes', modele: 'vide', etapes }, cookie: pres });
+  assert.equal(r.statut, 200);
+  const liste = r.donnees.etat.orga[r.donnees.eid];
+  assert.deepEqual(liste.map(x => [x.titre, x.places, x.echeance || null, x.referent || null]), [['Commander les lots', 1, '2027-01-08', 'martine'], ['Installer la salle', 4, null, null]]);
+  assert.equal(liste[0].note, 'Voir avec la boulangerie.');
+  assert.equal(liste[1].heure, '9 h – 12 h');
+  const ko = (champs) => api.appel('POST', 'espace/manifestation', { corps: { nom: 'Loto', date: '2027-01-23', modele: 'vide', etapes: [{ titre: 'X', acces: 'tous', places: 2, ...champs }] }, cookie: pres });
+  assert.equal((await ko({ echeance: '2027-13-40' })).statut, 400, 'date limite invalide');
+  assert.equal((await ko({ referent: 'personne' })).statut, 400, 'responsable inconnu');
+  // Modifier la tâche : la date limite peut être retirée
+  const id = liste[0].id;
+  const m = await api.appel('POST', 'espace/etape', { corps: { eid: r.donnees.eid, id, donnees: { titre: 'Commander les lots', date: '2027-01-10', acces: 'bureau', places: 1, inscrits: [] } }, cookie: pres });
+  assert.equal(m.statut, 200);
+  const apres = m.donnees.etat.orga[r.donnees.eid].find(x => x.id === id);
+  assert.equal(apres.echeance, undefined);
+  assert.equal(apres.referent, undefined);
+});
+
+test('suivi des tâches : avancement, commentaires et pièces jointes pour les personnes de la tâche', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  const nadia = await entrer(api, 'ABCD-2345', 'nadia', '10.1.1.1');
+  const autre = await entrer(api, 'ABCD-2345', 'chloe', '10.1.1.2');
+  const etat = (await api.appel('GET', 'espace/etat', { cookie: nadia })).donnees.etat;
+  const s = etat.orga.belote.find(x => x.acces === 'tous' && x.inscrits.length < x.places);
+  await api.appel('POST', 'espace/inscrire', { corps: { etape: s.id, oui: true }, cookie: nadia });
+  const op = (cookie, nom, corps) => api.appel('POST', `espace/${nom}`, { corps, cookie });
+  const trouver = r => r.donnees.etat.orga.belote.find(x => x.id === s.id);
+
+  // Avancement : la personne inscrite oui, une personne non inscrite non
+  assert.equal((await op(autre, 'etape-avancement', { id: s.id, statut: 'en-cours' })).statut, 403);
+  assert.equal((await op(nadia, 'etape-avancement', { id: s.id, statut: 'fini' })).statut, 400);
+  let r = await op(nadia, 'etape-avancement', { id: s.id, statut: 'en-cours' });
+  assert.equal(r.statut, 200);
+  assert.equal(trouver(r).statut, 'en-cours');
+
+  // Commentaire texte
+  assert.equal((await op(autre, 'etape-suivi', { id: s.id, texte: 'Je passe demain' })).statut, 403, 'pas inscrit : pas de commentaire');
+  assert.equal((await op(nadia, 'etape-suivi', { id: s.id, texte: '' })).statut, 400, 'message vide');
+  r = await op(nadia, 'etape-suivi', { id: s.id, texte: 'Tables installées <b>vite</b>\nIl manque 2 chaises.' });
+  assert.equal(r.statut, 200);
+  const msg = trouver(r).suivi[0];
+  assert.equal(msg.qui, 'nadia');
+  assert.equal(msg.texte, 'Tables installées bvite/b\nIl manque 2 chaises.', 'pas de balise, sauts de ligne gardés');
+  assert.match(msg.le, /^2026-11-23T10:00/);
+
+  // Pièce jointe : envoyée, signée, puis jointe à un commentaire ; lisible par les membres seulement
+  const PDF = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(300, 32)]);
+  const envoi = (cookie, octets, nom) => { const f = new FormData(); f.append('fichier', new Blob([octets]), nom); return api.appel('POST', 'espace/piece', { formData: f, cookie }); };
+  assert.equal((await envoi(null, PDF, 'devis.pdf')).statut, 401);
+  assert.equal((await envoi(nadia, Buffer.from('<html><script>alert(1)</script></html>'.repeat(5)), 'page.pdf')).statut, 415, 'le contenu décide, pas l’extension');
+  const up = await envoi(nadia, PDF, 'Devis traiteur.pdf');
+  assert.equal(up.statut, 200);
+  const piece = up.donnees.piece;
+  assert.equal(piece.type, 'application/pdf');
+  assert.equal(piece.nom, 'Devis traiteur.pdf');
+  assert.equal((await op(nadia, 'etape-suivi', { id: s.id, piece: { ...piece, nom: 'autre.pdf' } })).statut, 400, 'pièce modifiée : refusée');
+  assert.equal((await op(nadia, 'etape-suivi', { id: s.id, piece: { ...piece, jeton: 'faux' } })).statut, 400);
+  r = await op(nadia, 'etape-suivi', { id: s.id, texte: 'Le devis', piece });
+  assert.equal(r.statut, 200);
+  const avecPiece = trouver(r).suivi[1];
+  assert.deepEqual(avecPiece.piece, { id: piece.id, nom: 'Devis traiteur.pdf', type: 'application/pdf', taille: PDF.length });
+  const lu = await api.appel('GET', `espace/piece/${piece.id}`, { cookie: autre });
+  assert.equal(lu.statut, 200, 'tout membre de l’espace peut ouvrir la pièce');
+  assert.equal(lu.entetes.get('content-type'), 'application/pdf');
+  assert.match(lu.entetes.get('content-security-policy'), /sandbox/);
+  assert.equal((await api.appel('GET', `espace/piece/${piece.id}`)).statut, 401, 'jamais en public');
+  assert.equal((await api.appel('GET', 'espace/piece/..%2Fespace%2Fetat', { cookie: autre })).statut, 404);
+
+  // Retirer un message : son auteur ou le bureau ; la pièce est effacée
+  assert.equal((await op(autre, 'etape-suivi-supprimer', { id: s.id, message: avecPiece.id })).statut, 403);
+  assert.equal((await op(pres, 'etape-suivi-supprimer', { id: s.id, message: avecPiece.id })).statut, 200, 'le bureau peut retirer');
+  assert.equal((await api.appel('GET', `espace/piece/${piece.id}`, { cookie: nadia })).statut, 404, 'la pièce est effacée');
+  r = await op(nadia, 'etape-suivi-supprimer', { id: s.id, message: msg.id });
+  assert.equal(r.statut, 200);
+  assert.equal(trouver(r).suivi, undefined);
+
+  // Le bureau suit toutes les tâches ; la modification d'une tâche garde son avancement
+  r = await op(pres, 'etape-avancement', { id: s.id, statut: 'termine' });
+  assert.equal(trouver(r).statut, 'termine');
+  const t = trouver(r);
+  r = await op(pres, 'etape', { eid: 'belote', id: s.id, donnees: { titre: t.titre, date: t.date, acces: t.acces, places: t.places, inscrits: t.inscrits } });
+  assert.equal(trouver(r).statut, 'termine');
+  const journal = (await api.appel('GET', 'espace/journal', { cookie: pres })).donnees.entrees.map(x => `${x.qui.prenom}:${x.action}`);
+  for (const attendu of ['Nadia:etape.avancement', 'Nadia:etape.commentaire', 'Nadia:etape.piece', 'Martine:etape.commentaire-retirer']) assert.ok(journal.includes(attendu), attendu);
+});
+
 test('connexion : mauvais code, frein après plusieurs essais, cookie solide', async () => {
   const api = nouveau();
   for (let i = 0; i < 8; i++) assert.equal((await api.appel('POST', 'espace/connexion', { corps: { code: `FAUX-${i}` }, ip: '9.9.9.9' })).statut, 401);

@@ -3,6 +3,7 @@
    Ne dépend ni de Vercel ni de Node en particulier (Request → Response) : elle se
    teste telle quelle, avec un stockage dans un dossier.
    ===================================================================== */
+import crypto from 'node:crypto';
 import { NOM_COOKIE, signer, verifier, empreinteCode, codesEgaux, lireCookie, ecrireCookie, effacerCookie } from './session.js';
 import { Conflit, NonConfigure } from './stockage.js';
 import {
@@ -19,7 +20,7 @@ import { FICHIER_EVENEMENTS, documentInitial, fabriquerFiche, identifiantLibre, 
 const FICHIER_ETAT = 'espace/etat.json';
 const FICHIER_BOITE = 'espace/boite.json';
 const HEURE = 3600 * 1000;
-const STATUTS = { complet: 409, doublon: 409, planning: 409, introuvable: 404, interdit: 403, mdp: 403, attente: 403, identifiants: 401, invalide: 400, occupe: 503, plein: 503, configuration: 503 };
+const STATUTS = { type: 415, complet: 409, doublon: 409, planning: 409, introuvable: 404, interdit: 403, mdp: 403, attente: 403, identifiants: 401, invalide: 400, occupe: 503, plein: 503, configuration: 503 };
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/;
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const aleatoire = (n = 6) => Math.random().toString(36).slice(2, 2 + n).padEnd(n, '0');
@@ -357,7 +358,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       b.mdp = await hacherMdp(b.motDePasse);
     }
     delete b.motDePasse;
-    const ctx = { evenements: nom === 'manifestation' ? (await lireEvenements()).liste : undefined };
+    const ctx = { evenements: nom === 'manifestation' ? (await lireEvenements()).liste : undefined, maintenant: new Date(maintenant()).toISOString(), verifierPiece };
     const aujourdhui = new Date(maintenant()).toISOString().slice(0, 10);
     let acteur = null;
     const r = await modifier(FICHIER_ETAT, etatInitial, e => {
@@ -369,6 +370,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     });
     if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(r.valeur ? { etat: etatPour(r.valeur, s.role, s.membre) } : {}) });
     if (r.journal) await journal.noter({ qui: acteur, ...r.journal });
+    // Message du suivi retiré : sa pièce jointe est effacée
+    if (nom === 'etape-suivi-supprimer' && r.donnees && r.donnees.piece && PIECE_ID.test(r.donnees.piece)) await stockage.supprimer(`pieces/${r.donnees.piece.replace(/-([a-z]+)$/, '.$1')}`).catch(() => {});
     return reponse(200, { ...r.donnees, etat: etatPour(r.valeur, s.role, s.membre) });
   }
 
@@ -449,6 +452,61 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     const p = await stockage.lireOctets(`photos/${id}.jpg`);
     if (!p) return erreur('introuvable');
     return new Response(p.octets, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' } });
+  }
+
+  /* ----- Pièces jointes du suivi des tâches : images, PDF, documents bureautiques -----
+     Le type se lit dans le contenu du fichier (jamais dans ce que dit le navigateur). Le serveur signe
+     la description de la pièce : un commentaire ne peut joindre qu'une pièce réellement envoyée. */
+  const PIECES = {
+    jpg: { type: 'image/jpeg', ok: o => o[0] === 0xff && o[1] === 0xd8 && o[2] === 0xff },
+    png: { type: 'image/png', ok: o => o[0] === 0x89 && o[1] === 0x50 && o[2] === 0x4e && o[3] === 0x47 },
+    pdf: { type: 'application/pdf', ok: o => o.subarray(0, 5).toString('latin1') === '%PDF-' },
+    ...Object.fromEntries(['docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp'].map(x => [x, { type: null, ok: o => o[0] === 0x50 && o[1] === 0x4b && o[2] === 0x03 && o[3] === 0x04 }])),
+  };
+  const TYPES_BUREAU = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', odt: 'application/vnd.oasis.opendocument.text', ods: 'application/vnd.oasis.opendocument.spreadsheet', odp: 'application/vnd.oasis.opendocument.presentation' };
+  const PIECE_MAX = 5 * 1024 * 1024;
+  const PIECE_ID = /^pc-[a-z0-9]{12}-(jpg|png|pdf|docx|xlsx|pptx|odt|ods|odp)$/;
+  const signaturePiece = p => crypto.createHmac('sha256', `${secret}:pieces`).update(`${p.id}|${p.nom}|${p.type}|${p.taille}`).digest('base64url');
+  const verifierPiece = p => !!p && typeof p === 'object' && PIECE_ID.test(p.id) && typeof p.nom === 'string' && p.nom.length <= 100
+    && typeof p.type === 'string' && Number.isInteger(p.taille) && typeof p.jeton === 'string' && p.jeton.length < 100
+    && crypto.timingSafeEqual(Buffer.from(signaturePiece(p).padEnd(64)), Buffer.from(p.jeton.padEnd(64).slice(0, 64)));
+  const nomFichier = n => String(n || '').split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f<>"]/g, '').trim().slice(-100) || 'fichier';
+
+  async function envoyerPiece(request) {
+    const s = await session(request);
+    if (!s || !s.membre) return reponse(401, { erreur: 'session' });
+    let f;
+    try { f = await request.formData(); } catch (e) { return erreur('invalide'); }
+    const fichier = f.get('fichier');
+    if (!fichier || typeof fichier === 'string') return erreur('invalide');
+    const octets = Buffer.from(await fichier.arrayBuffer());
+    if (octets.length < 16 || octets.length > PIECE_MAX) return reponse(400, { erreur: 'taille', max: PIECE_MAX });
+    const nom = nomFichier(fichier.name);
+    const extension = (nom.match(/\.([a-z0-9]{2,5})$/i) || [])[1];
+    const ext = extension ? extension.toLowerCase().replace('jpeg', 'jpg') : '';
+    // Images et PDF : reconnus au contenu ; documents bureautiques : une archive ZIP avec la bonne extension
+    const trouvee = ['jpg', 'png', 'pdf'].find(x => PIECES[x].ok(octets)) || (PIECES[ext] && !PIECES[ext].type && PIECES[ext].ok(octets) ? ext : null);
+    if (!trouvee) return erreur('type');
+    const type = PIECES[trouvee].type || TYPES_BUREAU[trouvee];
+    const id = `pc-${aleatoire(6)}${aleatoire(6)}-${trouvee}`;
+    await stockage.ecrireOctets(`pieces/${id.replace(/-([a-z]+)$/, '.$1')}`, octets, type);
+    const piece = { id, nom, type, taille: octets.length };
+    return reponse(200, { piece: { ...piece, jeton: signaturePiece(piece) } });
+  }
+
+  async function lirePiece(request, id) {
+    const s = await session(request);
+    if (!s || !s.membre) return reponse(401, { erreur: 'session' });
+    if (!PIECE_ID.test(id)) return erreur('introuvable');
+    const p = await stockage.lireOctets(`pieces/${id.replace(/-([a-z]+)$/, '.$1')}`);
+    if (!p) return erreur('introuvable');
+    const ext = id.split('-').pop();
+    const type = PIECES[ext].type || TYPES_BUREAU[ext];
+    const enLigne = ['jpg', 'png', 'pdf'].includes(ext);
+    return new Response(p.octets, { status: 200, headers: {
+      'Content-Type': type, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff',
+      'Content-Disposition': `${enLigne ? 'inline' : 'attachment'}; filename="${id}.${ext}"`, 'Content-Security-Policy': "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
+    } });
   }
 
   async function photo(request, id) {
@@ -592,6 +650,9 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       let pp;
       if ((pp = chemin.match(/^photo\/([\w-]+)$/)) && methode === 'GET') return await photoPublique(pp[1]);
       if (chemin === 'espace/photos' && methode === 'POST') return await decisionPhotos(request);
+      if (chemin === 'espace/piece' && methode === 'POST') return await envoyerPiece(request);
+      let pc;
+      if ((pc = chemin.match(/^espace\/piece\/([\w-]+)$/)) && methode === 'GET') return await lirePiece(request, pc[1]);
       if (chemin === 'espace/photos-album' && methode === 'POST') return await albumPhotos(request);
       let im;
       if ((im = chemin.match(/^evenement-image\/([\w-]+)$/)) && methode === 'GET') return await lireImageEvenement(im[1]);

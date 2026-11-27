@@ -91,6 +91,13 @@ personnels** (e-mail + mot de passe d'au moins 10 caractères, jamais conservé 
 de savoir qui fait quoi. Seul le bureau crée, modifie et supprime les fêtes, les plannings, et voit la boîte
 de réception et le journal.
 
+**Planning des événements.** À la création (*Nouvel événement*), chaque tâche porte son nombre de participants,
+sa date, et dans *Plus de détails* : horaires, date limite (« à terminer avant le »), responsable et consignes.
+Dans le planning, les personnes inscrites à une tâche, sa ou son responsable et le bureau peuvent changer son
+avancement (à faire, en cours, terminé) et écrire dans son **fil de suivi** : commentaires et pièces jointes
+(photos réduites sur l'appareil, PDF, documents Word/Excel/LibreOffice, 5 Mo au plus). Tous les membres de l'espace
+lisent le fil ; un message se retire par son auteur ou par le bureau. Une date limite dépassée s'affiche en rouge.
+
 - **Première mise en service** : la première personne qui s'inscrit (*Espace bénévoles → Accès du bureau →
   Demander l'accès*, avec `CODE_BUREAU`) devient la présidence et entre aussitôt.
 - **Nouveau membre du bureau** : il demande l'accès avec le code du bureau ; la présidence l'accepte ou le
@@ -135,6 +142,7 @@ Dans un stockage Vercel Blob **privé**, relié au projet (variable `BLOB_READ_W
 - `espace/evenements.json` : les fêtes du site ;
 - `journal/AAAA-MM.json` : le journal d'activité ;
 - `espace/boite.json` : messages, abonnés à la lettre, photos reçues ;
+- `pieces/` : les pièces jointes du suivi des tâches (lisibles par les membres de l'espace seulement) ;
 - `photos/` : les photos envoyées (réduites à 1 800 px).
 
 Deux personnes qui enregistrent en même temps ne s'écrasent pas : une écriture est refusée et refaite

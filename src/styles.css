@@ -1577,3 +1577,66 @@ html.defile body:not(:has(.bandeau)) .entete-site { background: rgba(255, 255, 2
 /* un envoi de photos occupe toute la largeur (en-tête, puis les photos, puis les actions groupées) */
 .boite .boite__entree.lot-photos { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .boite .lot-photos .boite__actions { flex-direction: row; align-items: center; justify-content: flex-start; }
+
+/* ---------- Nouvel événement : détail d'une tâche (horaires, date limite, responsable, consignes) ---------- */
+.ligne-etape { grid-template-areas: "nom suppr" "date places" "qui qui" "plus plus"; }
+@media (min-width: 1024px) { .ligne-etape { grid-template-areas: "nom date qui places suppr" "plus plus plus plus plus"; } }
+.le-plus { grid-area: plus; }
+.le-plus summary { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 40px; color: var(--vert); font-weight: 600; font-size: .9375rem; cursor: pointer; list-style: none; }
+.le-plus summary::-webkit-details-marker { display: none; }
+.le-plus summary .ico { width: 18px; height: 18px; transition: transform .2s var(--courbe); }
+.le-plus[open] summary .ico { transform: rotate(45deg); }
+.le-plus summary .meta { font-weight: 400; font-size: .875rem; }
+.le-plus__grille { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; padding-top: 6px; }
+.le-plus__grille .le-echeance, .le-plus__grille .le-referent, .le-plus__grille .le-note { grid-column: 1 / -1; }
+@media (min-width: 720px) {
+  .le-plus__grille { grid-template-columns: 110px 110px minmax(0, 1fr) minmax(0, 1fr); }
+  .le-plus__grille .le-echeance, .le-plus__grille .le-referent { grid-column: auto; }
+}
+.ligne-etape textarea { min-height: 46px; font-size: 1rem; padding: 8px 12px; resize: vertical; }
+
+/* ---------- Planning : avancement, date limite, consignes ---------- */
+.avancement { position: relative; display: inline-flex; align-items: center; border-radius: 999px; font-family: var(--texte); font-size: .8125rem; font-weight: 600; line-height: 1; }
+span.avancement { padding: 5px 10px; }
+.avancement select { appearance: none; -webkit-appearance: none; min-height: 30px; padding: 4px 26px 4px 10px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+label.avancement::after { content: ''; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px; margin-top: -5px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); pointer-events: none; }
+.avancement--a-faire { background: var(--doux); color: var(--lien-gris); }
+.avancement--en-cours { background: var(--soleil-pale); color: #8A5300; }
+.avancement--termine { background: var(--menthe); color: var(--vert); }
+.avancement select:focus-visible { outline: 3px solid var(--vert); outline-offset: 2px; }
+.etape__consignes { padding: 8px 12px; border-left: 3px solid var(--soleil); border-radius: 0 var(--r-s) var(--r-s) 0; background: #FFFBF1; font-size: .9375rem; color: #33413B; white-space: pre-line; }
+.etape__echeance { font-weight: 600; color: #8A5300; }
+.etape__echeance--retard { color: var(--rouge); }
+.etape--terminee .etape__titre { text-decoration: line-through; text-decoration-color: rgba(0, 0, 0, .25); }
+
+/* ---------- Planning : fil de suivi d'une tâche ---------- */
+.suivi { margin-top: 6px; border-radius: var(--r-s); }
+.suivi > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--doux); color: var(--vert-nuit); font-size: .875rem; font-weight: 600; cursor: pointer; list-style: none; }
+.suivi > summary::-webkit-details-marker { display: none; }
+.suivi > summary .ico { width: 16px; height: 16px; color: var(--vert); }
+.suivi[open] > summary { background: var(--menthe); }
+.suivi__compte { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--vert); color: #fff; font-size: .75rem; }
+.suivi[open] { padding-bottom: 4px; }
+.suivi__liste { display: grid; gap: 8px; margin: 10px 0; }
+.suivi__message { display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--r-s); background: var(--doux); }
+.suivi__message--moi { background: #EEF7EC; }
+.suivi__qui { display: flex; align-items: center; gap: 8px; font-size: .875rem; }
+.suivi__qui .btn-icone { margin-left: auto; }
+.suivi__texte { white-space: pre-line; overflow-wrap: anywhere; font-size: .9375rem; }
+.suivi__image { display: block; width: min(100%, 260px); border-radius: var(--r-s); overflow: hidden; }
+.suivi__image img { display: block; width: 100%; height: auto; }
+.suivi__fichier { display: inline-flex; align-items: center; gap: 10px; justify-self: start; padding: 8px 12px; border-radius: var(--r-s); background: var(--carte); border: 1px solid var(--trait-doux); color: var(--vert-nuit); text-decoration: none; }
+.suivi__fichier:hover { text-decoration: none; border-color: var(--vert); }
+.suivi__fichier .ico { width: 20px; height: 20px; color: var(--vert); }
+.suivi__fichier b { display: block; font-size: .9375rem; overflow-wrap: anywhere; }
+.suivi__fichier small { display: block; font-size: .8125rem; color: var(--gris); }
+.suivi__form { display: grid; gap: 8px; margin-top: 10px; }
+.suivi__form textarea { width: 100%; min-height: 64px; padding: 10px 12px; border: 1.5px solid #BFDCC5; border-radius: var(--r-s); background: #fff; font-size: 1rem; resize: vertical; }
+.suivi__form textarea:focus { outline: none; border-color: var(--vert); box-shadow: 0 0 0 3px rgba(30, 107, 74, .18); }
+.suivi__bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.suivi__joindre { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; color: var(--vert); font-weight: 600; font-size: .9375rem; cursor: pointer; }
+.suivi__joindre .ico { width: 18px; height: 18px; }
+.suivi__joindre input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.suivi__joindre:focus-within { outline: 3px solid var(--vert); outline-offset: 2px; border-radius: 8px; }
+.btn-icone--petit { width: 32px; height: 32px; min-width: 32px; }
+.btn-icone--petit .ico { width: 16px; height: 16px; }

@@ -76,7 +76,10 @@ function nettoyerEtape(d, etat) {
   if (!['tous', 'bureau', 'info'].includes(d.acces)) return null;
   const e = { titre, date: d.date || null, acces: d.acces };
   if (d.heure !== undefined) { const h = texte(d.heure, 1, 30); if (!h) return null; e.heure = h; }
-  if (d.note !== undefined) { const n = texte(d.note, 1, 120); if (!n) return null; e.note = n; }
+  if (d.note !== undefined) { const n = texteLong(d.note, 1, 300); if (!n) return null; e.note = n; }   // consignes : sauts de ligne gardés
+  // Date limite (« à terminer avant le ») et responsable de la tâche : facultatifs
+  if (d.echeance !== undefined && d.echeance !== null && d.echeance !== '') { if (!dateValide(d.echeance)) return null; e.echeance = d.echeance; }
+  if (d.referent !== undefined && d.referent !== null && d.referent !== '') { if (!etat.membres.some(m => m.id === d.referent)) return null; e.referent = d.referent; }
   if (d.acces !== 'info') {
     if (!entier(d.places, 1, 30)) return null;
     const inscrits = Array.isArray(d.inscrits) ? [...new Set(d.inscrits)] : [];
@@ -90,6 +93,18 @@ function nettoyerEtape(d, etat) {
 /* ---------- Opérations ----------
    (etat, arguments, qui = { role, membre, president }, aujourdhui, ctx = { evenements })
    → { donnees, journal } ou { erreur }. « journal » décrit l'action pour le journal d'activité. */
+/* ---------- Suivi des tâches : avancement, commentaires, pièces jointes ---------- */
+export const AVANCEMENTS = ['a-faire', 'en-cours', 'termine'];
+const LIBELLES_AVANCEMENT = { 'a-faire': 'à faire', 'en-cours': 'en cours', termine: 'terminée' };
+export const LIMITES_SUIVI = { texte: 1000, messages: 150 };
+// Peut suivre une tâche : les personnes inscrites, sa ou son responsable, et le bureau
+export const peutSuivre = (s, qui) => qui.role === 'bureau' || (!!qui.membre && ((s.inscrits || []).includes(qui.membre) || s.referent === qui.membre));
+// Texte sur plusieurs lignes (commentaires) : sans caractères de contrôle, sauts de ligne gardés
+function texteLong(v, min, max) {
+  if (typeof v !== 'string') return null;
+  const t = v.replace(/[\u0000-\u0008\u000b-\u001f\u007f<>]/g, '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return t.length >= min && t.length <= max ? t : null;
+}
 const cibleEtape = (s, eid) => ({ type: 'etape', id: s.id, nom: s.titre, ...(eid ? { fete: eid } : {}) });
 
 // Retire quelqu'un des étapes à venir (celles du passé gardent la trace)
@@ -152,7 +167,7 @@ export const OPERATIONS = {
     if (id && !restaurer) {
       const s = liste.find(x => x.id === id);
       if (!s) return { erreur: 'introuvable' };
-      ['heure', 'note', 'places', 'inscrits'].forEach(k => { delete s[k]; });
+      ['heure', 'note', 'places', 'inscrits', 'echeance', 'referent'].forEach(k => { delete s[k]; });   // avancement et suivi gardés
       Object.assign(s, e);
       return { donnees: { id }, journal: { action: 'etape.modifier', cible: cibleEtape(s, eid) } };
     }
@@ -160,6 +175,49 @@ export const OPERATIONS = {
     if (liste.some(x => x.id === nouvelId)) return { erreur: 'invalide' };
     liste.splice(entier(position, 0, liste.length) ? position : liste.length, 0, { ...e, id: nouvelId });
     return { donnees: { id: nouvelId }, journal: { action: restaurer ? 'etape.restaurer' : 'etape.creer', cible: cibleEtape({ id: nouvelId, titre: e.titre }, eid) } };
+  },
+
+  // Avancement d'une tâche : à faire, en cours, terminée (personnes inscrites, responsable, bureau)
+  'etape-avancement'(etat, { id, statut }, qui) {
+    const { s, eid } = trouverEtape(etat, String(id));
+    if (!s) return { erreur: 'introuvable' };
+    if (!AVANCEMENTS.includes(statut)) return { erreur: 'invalide' };
+    if (!peutSuivre(s, qui)) return { erreur: 'interdit' };
+    if ((s.statut || 'a-faire') === statut) return { donnees: {} };
+    if (statut === 'a-faire') delete s.statut; else s.statut = statut;
+    return { donnees: {}, journal: { action: 'etape.avancement', cible: cibleEtape(s, eid), detail: LIBELLES_AVANCEMENT[statut] } };
+  },
+
+  // Suivi d'une tâche : un commentaire, avec ou sans pièce jointe (déjà envoyée et signée par le serveur)
+  'etape-suivi'(etat, { id, texte: t, piece }, qui, aujourdhui, ctx = {}) {
+    const { s, eid } = trouverEtape(etat, String(id));
+    if (!s) return { erreur: 'introuvable' };
+    if (!peutSuivre(s, qui)) return { erreur: 'interdit' };
+    const contenu = t === undefined || t === '' ? '' : texteLong(t, 1, LIMITES_SUIVI.texte);
+    if (contenu === null) return { erreur: 'invalide' };
+    let p = null;
+    if (piece !== undefined && piece !== null) {
+      if (!ctx.verifierPiece || !ctx.verifierPiece(piece)) return { erreur: 'invalide' };
+      p = { id: piece.id, nom: piece.nom, type: piece.type, taille: piece.taille };
+    }
+    if (!contenu && !p) return { erreur: 'invalide' };
+    s.suivi = s.suivi || [];
+    if (s.suivi.length >= LIMITES_SUIVI.messages) return { erreur: 'plein' };
+    const message = { id: `c-${aleatoire(8)}`, qui: qui.membre, le: ctx.maintenant || new Date().toISOString(), ...(contenu ? { texte: contenu } : {}), ...(p ? { piece: p } : {}) };
+    s.suivi.push(message);
+    return { donnees: { id: message.id }, journal: { action: p ? 'etape.piece' : 'etape.commentaire', cible: cibleEtape(s, eid) } };
+  },
+
+  // Retirer un message du suivi : son auteur, ou le bureau
+  'etape-suivi-supprimer'(etat, { id, message }, qui) {
+    const { s, eid } = trouverEtape(etat, String(id));
+    if (!s || !Array.isArray(s.suivi)) return { erreur: 'introuvable' };
+    const k = s.suivi.findIndex(x => x.id === message);
+    if (k < 0) return { erreur: 'introuvable' };
+    if (s.suivi[k].qui !== qui.membre && qui.role !== 'bureau') return { erreur: 'interdit' };
+    const [retire] = s.suivi.splice(k, 1);
+    if (!s.suivi.length) delete s.suivi;
+    return { donnees: { piece: retire.piece ? retire.piece.id : null }, journal: { action: 'etape.commentaire-retirer', cible: cibleEtape(s, eid) } };
   },
 
   'etape-supprimer'(etat, { eid, id }) {
@@ -192,7 +250,8 @@ export const OPERATIONS = {
     }
     const liste = [];
     for (const [k, x] of etapes.entries()) {
-      const e = nettoyerEtape({ titre: x && x.titre, date: x && x.date, acces: x && x.acces, places: x && x.places, inscrits: [] }, etat);
+      if (!x || typeof x !== 'object') return { erreur: 'invalide' };
+      const e = nettoyerEtape({ titre: x.titre, date: x.date, acces: x.acces, places: x.places, inscrits: [], heure: x.heure, note: x.note, echeance: x.echeance, referent: x.referent }, etat);
       if (!e) return { erreur: 'invalide' };
       liste.push({ id: `${eid}-${k + 1}`, ...e });
     }
@@ -347,7 +406,8 @@ export const OPERATIONS = {
 
 /* ----- Opérations réservées à la présidence, au bureau, à tous ----- */
 export const OPERATIONS_PRESIDENT = new Set(['compte-accepter', 'compte-refuser', 'compte-fonction', 'fonction-ajouter', 'fonction-renommer', 'fonction-supprimer', 'compte-retirer', 'compte-mdp', 'presidence-passer']);
-export const OPERATIONS_BUREAU = new Set(Object.keys(OPERATIONS).filter(n => n !== 'inscrire'));
+export const OPERATIONS_OUVERTES = new Set(['inscrire', 'etape-avancement', 'etape-suivi', 'etape-suivi-supprimer']);   // le contrôle se fait dans l'opération
+export const OPERATIONS_BUREAU = new Set(Object.keys(OPERATIONS).filter(n => !OPERATIONS_OUVERTES.has(n)));
 
 /* ----- Inscription au bureau (sans session) : demande, ou première présidence ----- */
 // mdp : { sel, hash } déjà haché. Renvoie { donnees: { id, statut, president } } ou { erreur }.

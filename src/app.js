@@ -432,6 +432,7 @@ async function soumettre(f) {
   if (type === 'evenement') { enregistrerEvenement(f); return; }
   if (type === 'evenement-sup') { supprimerEvenement(f); return; }
   if (type === 'nouvelle') creerManifestation(f, false);
+  if (type === 'suivi') envoyerSuivi(f);
   if (type === 'etape') enregistrerEtape(f);
   if (type === 'benevole') ajouterBenevole(f);
 }
@@ -618,6 +619,7 @@ document.addEventListener('click', ev => {
     case 'as-retour': assistantPrecedent(el.closest('form')); break;
     case 'evenement-supprimer': confirmerSuppressionEvenement(id); break;
     case 'traiter': traiterBoite(el.dataset.type, id, el.dataset.traite === 'oui'); break;
+    case 'suivi-supprimer': supprimerSuivi(el.dataset.etape, id); break;
     case 'photo-decision': deciderPhotos(el.dataset.lot, el.dataset.photos.split(','), el.dataset.decision); break;
     case 'copier-adresses': (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.adresses) : Promise.reject()).then(() => toast('Adresses copiées : collez-les dans votre messagerie.'), () => toast('Copie impossible sur cet appareil.')); break;
     default: break;
@@ -644,6 +646,13 @@ document.addEventListener('keydown', ev => {
   ev.preventDefault();
   soumettre(f);
 });
+// Fil de suivi d'une tâche : on se souvient de ceux qui sont dépliés (le planning se redessine souvent)
+document.addEventListener('toggle', ev => {
+  const d = ev.target;
+  if (!d.matches || !d.matches('details.suivi')) return;
+  if (d.open) SUIVI_OUVERT.add(d.dataset.suivi); else SUIVI_OUVERT.delete(d.dataset.suivi);
+}, true);
+
 document.addEventListener('submit', ev => {
   const f = ev.target.closest('form[data-form]');
   if (!f) return;
@@ -653,7 +662,7 @@ document.addEventListener('submit', ev => {
 
 document.addEventListener('change', ev => {
   const t = ev.target;
-  if (t.type === 'file' && t.id !== 'ev-image-fichier') {
+  if (t.type === 'file' && t.id !== 'ev-image-fichier' && t.name !== 'piece') {
     const ul = t.closest('.champ').querySelector('.fichiers');
     ul.innerHTML = Array.from(t.files).map(f => `<li>${ICO.photo.replace('class="ico"', 'class="ico" style="width:18px;height:18px;display:inline-block;vertical-align:-3px"')} ${f.name.replace(/[<>&"]/g, '')}</li>`).join('');
   }
@@ -673,6 +682,12 @@ document.addEventListener('change', ev => {
   if (t.name === 'ev-visibilite' && t.closest('form') && !t.closest('form.assistant')) appliquerVisibilite(t.closest('form'));
   if (t.name === 'ps-apres') { $('#ps-fonction-champ').hidden = t.value !== 'bureau'; }
   if (t.dataset && t.dataset.action === 'photos-album') rangerPhotos(t.dataset.lot, t.value);
+  if (t.dataset && t.dataset.action === 'avancement') changerAvancement(t.dataset.id, t.value);
+  if (t.name === 'piece' && t.closest('.suivi__form')) {
+    const p = t.closest('.suivi__form').querySelector('.suivi__fichier-choisi');
+    p.hidden = !t.files[0];
+    p.textContent = t.files[0] ? `Pièce jointe : ${t.files[0].name}` : '';
+  }
 });
 
 // Nombre de places : mis à jour pendant la saisie (pas à la sortie du champ, qui déplacerait les boutons sous le pointeur)

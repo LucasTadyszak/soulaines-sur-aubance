@@ -223,7 +223,7 @@ const OPERATIONS_LOCALES = {
     if (id && !restaurer) {
       const { s } = trouverEtape(id);
       if (!s) return { erreur: 'introuvable' };
-      ['heure', 'note', 'places', 'inscrits'].forEach(k => { delete s[k]; });
+      ['heure', 'note', 'places', 'inscrits', 'echeance', 'referent'].forEach(k => { delete s[k]; });
       Object.assign(s, donnees);
       return { id };
     }
@@ -241,6 +241,7 @@ const OPERATIONS_LOCALES = {
     const eid = fid || `fete-${Date.now().toString(36)}`;
     const liste = etapes.map((x, k) => {
       const s = { id: `${eid}-${k + 1}`, titre: x.titre, date: x.date || null, acces: x.acces };
+      ['heure', 'note', 'echeance', 'referent'].forEach(c => { if (x[c]) s[c] = x[c]; });
       if (x.acces !== 'info') { s.places = x.places; s.inscrits = []; }
       return s;
     });
@@ -250,6 +251,25 @@ const OPERATIONS_LOCALES = {
     return { eid };
   },
   publier({ eid }) { delete BROUILLONS[eid]; return {}; },
+  'etape-avancement'({ id, statut }) {
+    const { s } = trouverEtape(id);
+    if (!s) return { erreur: 'introuvable' };
+    if (statut === 'a-faire') delete s.statut; else s.statut = statut;
+    return {};
+  },
+  'etape-suivi'({ id, texte }) {
+    const { s } = trouverEtape(id);
+    if (!s) return { erreur: 'introuvable' };
+    (s.suivi = s.suivi || []).push({ id: `c-${Date.now().toString(36)}`, qui: SESSION.membre, le: new Date().toISOString(), texte: echapper(texte) });
+    return {};
+  },
+  'etape-suivi-supprimer'({ id, message }) {
+    const { s } = trouverEtape(id);
+    if (!s || !s.suivi) return { erreur: 'introuvable' };
+    s.suivi = s.suivi.filter(x => x.id !== message);
+    if (!s.suivi.length) delete s.suivi;
+    return {};
+  },
 };
 
 const MESSAGES_ERREUR = {
@@ -280,6 +300,57 @@ async function operer(nom, args) {
   if (r.donnees && r.donnees.etat) { appliquerEtat(r.donnees.etat); rendre({ garderScroll: true }); }
   toast(MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'Cette action n’a pas pu être enregistrée.');
   return { ok: false, erreur: r.erreur };
+}
+
+/* ---------- Suivi des tâches : avancement, commentaires, pièces jointes ---------- */
+async function changerAvancement(id, statut) {
+  const r = await operer('etape-avancement', { id, statut });
+  rendre({ garderScroll: true });
+  if (r.ok) toast({ 'a-faire': 'Tâche remise à faire.', 'en-cours': 'Tâche en cours.', termine: 'Tâche terminée. Merci !' }[statut]);
+}
+async function envoyerSuivi(f) {
+  const id = f.dataset.etape;
+  const texte = f.texte.value.trim();
+  const fichier = f.piece && f.piece.files[0];
+  const err = $('.erreur', f);
+  const dire = t => { err.textContent = t; err.hidden = !t; };
+  if (!texte && !fichier) { dire('Écrivez un message ou joignez un fichier.'); f.texte.focus(); return; }
+  dire('');
+  const bouton = $('button[type=submit]', f);
+  bouton.disabled = true; bouton.setAttribute('aria-busy', 'true');
+  let piece;
+  try {
+    if (fichier) {
+      // Les photos sont réduites sur l'appareil avant l'envoi ; les autres fichiers partent tels quels (5 Mo au plus)
+      const image = /^image\/(jpeg|png|webp|heic|heif)$/.test(fichier.type) || /\.(jpe?g|png|webp|heic)$/i.test(fichier.name);
+      const corps = new FormData();
+      if (image) {
+        const blob = await reduirePhoto(fichier, 1800, 0.82);
+        corps.append('fichier', blob, fichier.name.replace(/\.[^.]+$/, '') + '.jpg');
+      } else {
+        if (fichier.size > 5 * 1024 * 1024) { dire('Ce fichier dépasse 5 Mo.'); return; }
+        corps.append('fichier', fichier, fichier.name);
+      }
+      const up = await appelApi('POST', '/api/espace/piece', corps);
+      if (up.statut === 401) { sessionExpiree(); return; }
+      if (!up.ok) { dire(up.erreur === 'type' ? 'Ce type de fichier n’est pas accepté : photo, PDF ou document (Word, Excel, LibreOffice).' : up.erreur === 'taille' ? 'Ce fichier dépasse 5 Mo.' : MESSAGES_ERREUR.reseau); return; }
+      piece = up.donnees.piece;
+    }
+    SUIVI_OUVERT.add(id);
+    const r = await operer('etape-suivi', { id, texte, ...(piece ? { piece } : {}) });
+    if (!r.ok) return;
+    rendre({ garderScroll: true });
+    const champ = $(`#suivi-${id}`);
+    if (champ) champ.focus({ preventScroll: true });
+  } finally {
+    bouton.disabled = false; bouton.removeAttribute('aria-busy');
+  }
+}
+async function supprimerSuivi(etape, message) {
+  const r = await operer('etape-suivi-supprimer', { id: etape, message });
+  if (!r.ok) return;
+  rendre({ garderScroll: true });
+  toast('Message retiré.');
 }
 
 /* ---------- Bénévoles : s'inscrire, se désinscrire ---------- */
@@ -328,6 +399,10 @@ async function enregistrerEtape(f) {
   if (deb) donnees.heure = fin ? `${versHeure(deb)} – ${versHeure(fin)}` : versHeure(deb);
   const note = $('#fe-note').value.trim();
   if (note) donnees.note = note;
+  const echeance = $('#fe-echeance').value;
+  if (echeance) donnees.echeance = echeance;
+  const referent = $('#fe-referent').value;
+  if (referent) donnees.referent = referent;
   if (acces !== 'info') { donnees.places = places; donnees.inscrits = EDITION.inscrits.slice(); }
   const { eid, id } = EDITION;
   const r = await operer('etape', { eid, id, donnees });
@@ -386,7 +461,17 @@ async function creerManifestation(f, brouillon) {
   const modele = $('input[name=modele]:checked', f).value;
   const etapes = $$('.ligne-etape', f).map(l => {
     const acces = $('.le-qui select', l).value;
-    return { titre: $('.le-nom input', l).value.trim(), date: $('.le-date input', l).value || null, acces, places: Math.max(1, Math.min(30, Number($('.le-places input', l).value) || 1)) };
+    const x = { titre: $('.le-nom input', l).value.trim(), date: $('.le-date input', l).value || null, acces, places: Math.max(1, Math.min(30, Number($('.le-places input', l).value) || 1)) };
+    const deb = $('.le-debut input', l).value;
+    const fin = $('.le-fin input', l).value;
+    if (deb) x.heure = fin ? `${versHeure(deb)} – ${versHeure(fin)}` : versHeure(deb);
+    const echeance = $('.le-echeance input', l).value;
+    if (echeance) x.echeance = echeance;
+    const referent = $('.le-referent select', l).value;
+    if (referent) x.referent = referent;
+    const note = $('.le-note textarea', l).value.trim();
+    if (note) x.note = note;
+    return x;
   }).filter(x => x.titre);
   // Toujours dans l'ordre du calendrier (tri stable : les étapes sans date restent à la fin)
   etapes.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));

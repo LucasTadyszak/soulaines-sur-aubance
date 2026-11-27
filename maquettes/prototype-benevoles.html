@@ -6095,6 +6095,320 @@ html.defile body:not(:has(.bandeau)) .entete-site {
   align-items: center;
   justify-content: flex-start;
 }
+.ligne-etape {
+  grid-template-areas: "nom suppr" "date places" "qui qui" "plus plus";
+}
+@media (min-width: 1024px) {
+  .ligne-etape {
+    grid-template-areas: "nom date qui places suppr" "plus plus plus plus plus";
+  }
+}
+.le-plus {
+  grid-area: plus;
+}
+.le-plus summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 40px;
+  color: var(--vert);
+  font-weight: 600;
+  font-size: .9375rem;
+  cursor: pointer;
+  list-style: none;
+}
+.le-plus summary::-webkit-details-marker {
+  display: none;
+}
+.le-plus summary .ico {
+  width: 18px;
+  height: 18px;
+  transition: transform .2s var(--courbe);
+}
+.le-plus[open] summary .ico {
+  transform: rotate(45deg);
+}
+.le-plus summary .meta {
+  font-weight: 400;
+  font-size: .875rem;
+}
+.le-plus__grille {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+  padding-top: 6px;
+}
+.le-plus__grille .le-echeance,
+.le-plus__grille .le-referent,
+.le-plus__grille .le-note {
+  grid-column: 1 / -1;
+}
+@media (min-width: 720px) {
+  .le-plus__grille {
+    grid-template-columns: 110px 110px minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .le-plus__grille .le-echeance,
+  .le-plus__grille .le-referent {
+    grid-column: auto;
+  }
+}
+.ligne-etape textarea {
+  min-height: 46px;
+  font-size: 1rem;
+  padding: 8px 12px;
+  resize: vertical;
+}
+.avancement {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  font-family: var(--texte);
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1;
+}
+span.avancement {
+  padding: 5px 10px;
+}
+.avancement select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 30px;
+  padding: 4px 26px 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+label.avancement::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -5px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.avancement--a-faire {
+  background: var(--doux);
+  color: var(--lien-gris);
+}
+.avancement--en-cours {
+  background: var(--soleil-pale);
+  color: #8A5300;
+}
+.avancement--termine {
+  background: var(--menthe);
+  color: var(--vert);
+}
+.avancement select:focus-visible {
+  outline: 3px solid var(--vert);
+  outline-offset: 2px;
+}
+.etape__consignes {
+  padding: 8px 12px;
+  border-left: 3px solid var(--soleil);
+  border-radius: 0 var(--r-s) var(--r-s) 0;
+  background: #FFFBF1;
+  font-size: .9375rem;
+  color: #33413B;
+  white-space: pre-line;
+}
+.etape__echeance {
+  font-weight: 600;
+  color: #8A5300;
+}
+.etape__echeance--retard {
+  color: var(--rouge);
+}
+.etape--terminee .etape__titre {
+  text-decoration: line-through;
+  text-decoration-color: rgba(0, 0, 0, .25);
+}
+.suivi {
+  margin-top: 6px;
+  border-radius: var(--r-s);
+}
+.suivi > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--doux);
+  color: var(--vert-nuit);
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.suivi > summary::-webkit-details-marker {
+  display: none;
+}
+.suivi > summary .ico {
+  width: 16px;
+  height: 16px;
+  color: var(--vert);
+}
+.suivi[open] > summary {
+  background: var(--menthe);
+}
+.suivi__compte {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--vert);
+  color: #fff;
+  font-size: .75rem;
+}
+.suivi[open] {
+  padding-bottom: 4px;
+}
+.suivi__liste {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.suivi__message {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--r-s);
+  background: var(--doux);
+}
+.suivi__message--moi {
+  background: #EEF7EC;
+}
+.suivi__qui {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .875rem;
+}
+.suivi__qui .btn-icone {
+  margin-left: auto;
+}
+.suivi__texte {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: .9375rem;
+}
+.suivi__image {
+  display: block;
+  width: min(100%, 260px);
+  border-radius: var(--r-s);
+  overflow: hidden;
+}
+.suivi__image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.suivi__fichier {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+  padding: 8px 12px;
+  border-radius: var(--r-s);
+  background: var(--carte);
+  border: 1px solid var(--trait-doux);
+  color: var(--vert-nuit);
+  text-decoration: none;
+}
+.suivi__fichier:hover {
+  text-decoration: none;
+  border-color: var(--vert);
+}
+.suivi__fichier .ico {
+  width: 20px;
+  height: 20px;
+  color: var(--vert);
+}
+.suivi__fichier b {
+  display: block;
+  font-size: .9375rem;
+  overflow-wrap: anywhere;
+}
+.suivi__fichier small {
+  display: block;
+  font-size: .8125rem;
+  color: var(--gris);
+}
+.suivi__form {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.suivi__form textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1.5px solid #BFDCC5;
+  border-radius: var(--r-s);
+  background: #fff;
+  font-size: 1rem;
+  resize: vertical;
+}
+.suivi__form textarea:focus {
+  outline: none;
+  border-color: var(--vert);
+  box-shadow: 0 0 0 3px rgba(30, 107, 74, .18);
+}
+.suivi__bas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.suivi__joindre {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  color: var(--vert);
+  font-weight: 600;
+  font-size: .9375rem;
+  cursor: pointer;
+}
+.suivi__joindre .ico {
+  width: 18px;
+  height: 18px;
+}
+.suivi__joindre input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.suivi__joindre:focus-within {
+  outline: 3px solid var(--vert);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.btn-icone--petit {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+}
+.btn-icone--petit .ico {
+  width: 16px;
+  height: 16px;
+}
 </style>
 </head>
 <body>
@@ -7243,10 +7557,50 @@ const BADGES = {
   tous: () => ""
 };
 let FILTRE_ORGA = "tout";
+const SUIVI_OUVERT = /* @__PURE__ */ new Set();
+const AVANCEMENTS = [["a-faire", "\xC0 faire"], ["en-cours", "En cours"], ["termine", "Termin\xE9"]];
+const peutSuivre = (s, moi) => estBureau(moi) || (s.inscrits || []).includes(moi.id) || s.referent === moi.id;
+const tailleTxt = (o) => o > 1048576 ? `${(o / 1048576).toFixed(1).replace(".", ",")} Mo` : `${Math.max(1, Math.round(o / 1024))} Ko`;
+function quandCourt(iso) {
+  const x = new Date(iso);
+  if (isNaN(x)) return "";
+  return `${jourTxt(x)} ${MOIS_COURT[x.getMonth()]}, ${x.getHours()} h ${String(x.getMinutes()).padStart(2, "0")}`;
+}
+function pieceSuivi(p) {
+  const url = `/api/espace/piece/${p.id}`;
+  if (p.type.startsWith("image/")) return `<a class="suivi__image" href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="${p.nom}" loading="lazy"><span class="sr-only"> (ouvrir dans un nouvel onglet)</span></a>`;
+  return `<a class="suivi__fichier" href="${url}" target="_blank" rel="noopener">${ICO.telecharger}<span><b>${p.nom}</b><small>${p.type === "application/pdf" ? "PDF" : "Document"}, ${tailleTxt(p.taille)}</small></span></a>`;
+}
+function filSuivi(s, moi) {
+  const liste = s.suivi || [];
+  const peut = peutSuivre(s, moi);
+  const ouvert = SUIVI_OUVERT.has(s.id);
+  return `<details class="suivi" data-suivi="${s.id}"${ouvert ? " open" : ""}>
+    <summary>${ICO.lettre} Suivi${liste.length ? ` <span class="suivi__compte">${liste.length}</span>` : ""}<span class="sr-only"> : ${s.titre}</span></summary>
+    ${liste.length ? `<ol class="suivi__liste">${liste.map((c) => `<li class="suivi__message${c.qui === moi.id ? " suivi__message--moi" : ""}">
+      <p class="suivi__qui"><b>${c.qui === moi.id ? "Vous" : prenomDe(c.qui)}</b> <span class="meta">${quandCourt(c.le)}</span>
+        ${c.qui === moi.id || estBureau(moi) ? `<button class="btn-icone btn-icone--petit" type="button" data-action="suivi-supprimer" data-etape="${s.id}" data-id="${c.id}">${ICO.corbeille}<span class="sr-only">Retirer ce message</span></button>` : ""}</p>
+      ${c.texte ? `<p class="suivi__texte">${c.texte}</p>` : ""}
+      ${c.piece ? pieceSuivi(c.piece) : ""}
+    </li>`).join("")}</ol>` : '<p class="meta">Aucun message pour l\u2019instant.</p>'}
+    ${peut ? `<form class="suivi__form" data-form="suivi" data-etape="${s.id}" novalidate>
+      <label class="sr-only" for="suivi-${s.id}">Votre message</label>
+      <textarea id="suivi-${s.id}" name="texte" rows="2" maxlength="1000" placeholder="O\xF9 en est la t\xE2che ? Une question, une info\u2026"></textarea>
+      <div class="suivi__bas">
+        ${API_ACTIVE ? `<label class="suivi__joindre">${ICO.photo}<span>Joindre une photo ou un fichier</span><input type="file" name="piece" accept="image/*,.pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp"></label>` : '<span class="meta">Pi\xE8ces jointes : sur le site en ligne.</span>'}
+        <button class="btn btn--petit" type="submit">Envoyer</button>
+      </div>
+      <p class="suivi__fichier-choisi meta" hidden></p>
+      <p class="erreur" hidden></p>
+    </form>` : '<p class="meta">Inscrivez-vous \xE0 la t\xE2che pour participer au suivi.</p>'}
+  </details>`;
+}
 function etape(s, moi, n) {
   const finie = passee(s);
   const libres = (s.places || 0) - (s.inscrits || []).length;
   const inscrit = (s.inscrits || []).includes(moi.id);
+  const statut = s.statut || "a-faire";
+  const enRetard = s.echeance && statut !== "termine" && joursAvant(s.echeance) < 0;
   let action;
   if (s.acces === "info") action = '<span class="verrou">Sans inscription</span>';
   else if (finie) action = `<span class="verrou">${ICO.ok} Termin\xE9</span>`;
@@ -7256,17 +7610,21 @@ function etape(s, moi, n) {
   else action = `<button class="btn btn--petit" type="button" data-action="inscrire" data-id="${s.id}">Je m\u2019inscris<span class="sr-only"> : ${s.titre}</span></button>`;
   const modifier = estBureau(moi) ? `<button class="btn-icone" type="button" data-action="modifier-etape" data-id="${s.id}">${ICO.crayon}<span class="sr-only">Modifier : ${s.titre}</span></button>` : "";
   const manque = s.acces !== "info" && !finie && libres > 0;
-  return `<li class="etape${finie ? " etape--passee" : ""}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
+  const avancement = peutSuivre(s, moi) ? `<label class="avancement avancement--${statut}"><span class="sr-only">Avancement de \xAB ${s.titre} \xBB</span><select data-action="avancement" data-id="${s.id}">${AVANCEMENTS.map(([v, l]) => `<option value="${v}"${v === statut ? " selected" : ""}>${l}</option>`).join("")}</select></label>` : `<span class="avancement avancement--${statut}">${AVANCEMENTS.find((x) => x[0] === statut)[1]}</span>`;
+  return `<li class="etape${finie ? " etape--passee" : ""}${statut === "termine" ? " etape--terminee" : ""}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
     <span class="etape__num" aria-hidden="true">${String(n).padStart(2, "0")}</span>
     <div class="etape__corps">
-      <h3 class="etape__titre">${s.titre} ${BADGES[s.acces]()}</h3>
-      ${s.note ? `<p class="meta">${s.note}</p>` : ""}
+      <h3 class="etape__titre">${s.titre} ${BADGES[s.acces]()} ${avancement}</h3>
+      ${s.note ? `<p class="etape__consignes">${s.note}</p>` : ""}
       <p class="etape__infos">
         <span>${ICO.date} ${s.date ? dateAbregee(s.date) : "Date \xE0 fixer"}</span>
         ${s.heure ? `<span>${ICO.heure} ${s.heure}</span>` : ""}
-        ${s.acces !== "info" ? `<span>${pastillesPlaces(s)} ${s.inscrits.length} sur ${s.places}</span>` : ""}
+        ${s.echeance ? `<span class="etape__echeance${enRetard ? " etape__echeance--retard" : ""}">${ICO.info} Avant le ${dateCourte(s.echeance)}${enRetard ? " \xB7 en retard" : ""}</span>` : ""}
+        ${s.referent ? `<span>${ICO.benevole} Responsable : ${s.referent === moi.id ? "vous" : prenomDe(s.referent)}</span>` : ""}
+        ${s.acces !== "info" ? `<span>${pastillesPlaces(s)} ${s.inscrits.length} sur ${s.places} participant${s.places > 1 ? "s" : ""}</span>` : ""}
       </p>
       ${s.acces !== "info" && s.inscrits.length ? `<p class="etape__inscrits">${s.inscrits.map((id) => `<span class="nom-puce${id === moi.id ? " nom-puce--moi" : ""}" data-nom="${id}">${id === moi.id ? "Vous" : prenomDe(id)}</span>`).join("")}</p>` : ""}
+      ${filSuivi(s, moi)}
     </div>
     <div class="etape__action">${action}${modifier}</div>
   </li>`;
@@ -7342,11 +7700,11 @@ function formEtape(s, eid) {
   return `<form class="formulaire form-etape" id="form-etape" data-form="etape" novalidate>
     <input type="hidden" id="fe-eid" value="${eid}"><input type="hidden" id="fe-id" value="${s.id || ""}">
     <div class="groupe-ios">
-      <div class="champ"><label for="fe-titre">Nom de l\u2019\xE9tape</label>
+      <div class="champ"><label for="fe-titre">Nom de la t\xE2che</label>
         <input id="fe-titre" type="text" value="${s.titre || ""}" required aria-describedby="fe-titre-err">
         <p class="erreur" id="fe-titre-err" hidden>Donnez un nom \xE0 l\u2019\xE9tape.</p></div>
-      <div class="champ"><label for="fe-note">Pr\xE9cision <span class="facultatif">(facultatif)</span></label>
-        <input id="fe-note" type="text" value="${s.note || ""}"></div>
+      <div class="champ"><label for="fe-note">Consignes <span class="facultatif">(facultatif)</span></label>
+        <textarea id="fe-note" rows="2" maxlength="300">${s.note || ""}</textarea></div>
     </div>
     <div class="groupe-ios">
       <div class="champ"><label for="fe-date">Date</label>
@@ -7356,12 +7714,16 @@ function formEtape(s, eid) {
         <div class="champ"><label for="fe-debut">De</label><input id="fe-debut" type="time" value="${deb}"></div>
         <div class="champ"><label for="fe-fin">\xC0</label><input id="fe-fin" type="time" value="${fin}"></div>
       </div>
+      <div class="champ"><label for="fe-echeance">\xC0 terminer avant le <span class="facultatif">(facultatif)</span></label>
+        <input id="fe-echeance" type="date" value="${s.echeance || ""}"></div>
+      <div class="champ"><label for="fe-referent">Responsable <span class="facultatif">(facultatif)</span></label>
+        <select id="fe-referent">${optionsReferent(s.referent)}</select></div>
     </div>
     <fieldset class="groupe"><legend class="groupe-ios__titre">Qui peut s\u2019inscrire ?</legend>
       <div class="choix choix--liste">${ACCES.map(([v, l]) => `<label><input type="radio" name="fe-acces" value="${v}"${v === acces ? " checked" : ""}><span>${l}</span><span class="coche" aria-hidden="true">${ICO.ok}</span></label>`).join("")}</div>
     </fieldset>
     <div class="groupe-ios fe-inscription"${acces === "info" ? " hidden" : ""}>
-      <div class="champ fe-places"><label for="fe-places">Places</label>
+      <div class="champ fe-places"><label for="fe-places">Participants</label>
         <input id="fe-places" type="number" min="1" max="30" inputmode="numeric" value="${s.places || 2}" aria-describedby="fe-places-err">
         <p class="erreur" id="fe-places-err" hidden></p></div>
       <div class="fe-inscrits" id="fe-inscrits">${blocInscrits()}</div>
@@ -7395,17 +7757,28 @@ function repereJour(date, fete2) {
   const j = Math.round((d(date) - d(fete2)) / 864e5);
   return j === 0 ? "Jour J" : j < 0 ? `J${j}` : `J+${j}`;
 }
-function ligneEtape(k, nom = "", date = "", acces = "tous", places = 2, fete2 = "") {
+const optionsReferent = (choisi) => `<option value="">Personne en particulier</option>${["bureau", "benevole"].map((r) => MEMBRES.filter((m) => m.role === r).map((m) => `<option value="${m.id}"${m.id === choisi ? " selected" : ""}>${m.prenom}${r === "bureau" ? " (bureau)" : ""}</option>`).join("")).join("")}`;
+function ligneEtape(k, nom = "", date = "", acces = "tous", places = 2, fete2 = "", plus = {}) {
   const rel = repereJour(date, fete2);
+  const detail = !!(plus.echeance || plus.referent || plus.note || plus.debut);
   return `<div class="ligne-etape">
-    <div class="champ le-nom"><label for="le-nom-${k}">\xC9tape <span class="ligne-etape__rel">${rel ? `(${rel})` : ""}</span></label><input id="le-nom-${k}" type="text" value="${nom}"></div>
+    <div class="champ le-nom"><label for="le-nom-${k}">T\xE2che <span class="ligne-etape__rel">${rel ? `(${rel})` : ""}</span></label><input id="le-nom-${k}" type="text" value="${nom}" maxlength="80"></div>
     <div class="champ le-date"><label for="le-date-${k}">Date</label><input id="le-date-${k}" type="date" value="${date}"></div>
     <div class="champ le-qui"><label for="le-acces-${k}">Qui peut s\u2019inscrire</label><select id="le-acces-${k}">
       <option value="info"${acces === "info" ? " selected" : ""}>Personne : c\u2019est une r\xE9union</option>
       <option value="bureau"${acces === "bureau" ? " selected" : ""}>Le bureau</option>
       <option value="tous"${acces === "tous" ? " selected" : ""}>Le bureau et les b\xE9n\xE9voles</option></select></div>
-    <div class="champ le-places"><label for="le-places-${k}">Places</label><input id="le-places-${k}" type="number" min="0" max="30" value="${places}" inputmode="numeric"></div>
-    <button class="btn-icone le-suppr" type="button" data-action="suppr-ligne">${ICO.corbeille}<span class="sr-only">Supprimer l\u2019\xE9tape ${nom}</span></button>
+    <div class="champ le-places"><label for="le-places-${k}">Participants</label><input id="le-places-${k}" type="number" min="1" max="30" value="${places || 1}" inputmode="numeric" aria-describedby="le-places-aide-${k}"><span class="sr-only" id="le-places-aide-${k}">Nombre de personnes attendues sur cette t\xE2che</span></div>
+    <button class="btn-icone le-suppr" type="button" data-action="suppr-ligne">${ICO.corbeille}<span class="sr-only">Supprimer la t\xE2che ${nom}</span></button>
+    <details class="le-plus"${detail ? " open" : ""}><summary>${ICO.plus} Plus de d\xE9tails <span class="meta">horaires, date limite, responsable, consignes</span></summary>
+      <div class="le-plus__grille">
+        <div class="champ le-debut"><label for="le-debut-${k}">De</label><input id="le-debut-${k}" type="time" value="${plus.debut || ""}"></div>
+        <div class="champ le-fin"><label for="le-fin-${k}">\xC0</label><input id="le-fin-${k}" type="time" value="${plus.fin || ""}"></div>
+        <div class="champ le-echeance"><label for="le-echeance-${k}">\xC0 terminer avant le</label><input id="le-echeance-${k}" type="date" value="${plus.echeance || ""}"></div>
+        <div class="champ le-referent"><label for="le-referent-${k}">Responsable</label><select id="le-referent-${k}">${optionsReferent(plus.referent)}</select></div>
+        <div class="champ le-note"><label for="le-note-${k}">Consignes <span class="facultatif">(facultatif)</span></label><textarea id="le-note-${k}" rows="2" maxlength="300" placeholder="Ce qu\u2019il faut savoir ou apporter">${plus.note || ""}</textarea></div>
+      </div>
+    </details>
   </div>`;
 }
 function pageReserveBureau() {
@@ -8949,7 +9322,7 @@ const OPERATIONS_LOCALES = {
     if (id && !restaurer) {
       const { s } = trouverEtape(id);
       if (!s) return { erreur: "introuvable" };
-      ["heure", "note", "places", "inscrits"].forEach((k) => {
+      ["heure", "note", "places", "inscrits", "echeance", "referent"].forEach((k) => {
         delete s[k];
       });
       Object.assign(s, donnees);
@@ -8970,6 +9343,9 @@ const OPERATIONS_LOCALES = {
     const eid = fid || `fete-${Date.now().toString(36)}`;
     const liste = etapes.map((x, k) => {
       const s = { id: `${eid}-${k + 1}`, titre: x.titre, date: x.date || null, acces: x.acces };
+      ["heure", "note", "echeance", "referent"].forEach((c) => {
+        if (x[c]) s[c] = x[c];
+      });
       if (x.acces !== "info") {
         s.places = x.places;
         s.inscrits = [];
@@ -8984,6 +9360,26 @@ const OPERATIONS_LOCALES = {
   },
   publier({ eid }) {
     delete BROUILLONS[eid];
+    return {};
+  },
+  "etape-avancement"({ id, statut }) {
+    const { s } = trouverEtape(id);
+    if (!s) return { erreur: "introuvable" };
+    if (statut === "a-faire") delete s.statut;
+    else s.statut = statut;
+    return {};
+  },
+  "etape-suivi"({ id, texte }) {
+    const { s } = trouverEtape(id);
+    if (!s) return { erreur: "introuvable" };
+    (s.suivi = s.suivi || []).push({ id: `c-${Date.now().toString(36)}`, qui: SESSION.membre, le: (/* @__PURE__ */ new Date()).toISOString(), texte: echapper(texte) });
+    return {};
+  },
+  "etape-suivi-supprimer"({ id, message }) {
+    const { s } = trouverEtape(id);
+    if (!s || !s.suivi) return { erreur: "introuvable" };
+    s.suivi = s.suivi.filter((x) => x.id !== message);
+    if (!s.suivi.length) delete s.suivi;
     return {};
   }
 };
@@ -9026,6 +9422,72 @@ async function operer(nom, args) {
   }
   toast(MESSAGES_ERREUR[r.statut === 0 ? "reseau" : r.erreur] || "Cette action n\u2019a pas pu \xEAtre enregistr\xE9e.");
   return { ok: false, erreur: r.erreur };
+}
+async function changerAvancement(id, statut) {
+  const r = await operer("etape-avancement", { id, statut });
+  rendre({ garderScroll: true });
+  if (r.ok) toast({ "a-faire": "T\xE2che remise \xE0 faire.", "en-cours": "T\xE2che en cours.", termine: "T\xE2che termin\xE9e. Merci !" }[statut]);
+}
+async function envoyerSuivi(f) {
+  const id = f.dataset.etape;
+  const texte = f.texte.value.trim();
+  const fichier = f.piece && f.piece.files[0];
+  const err = $(".erreur", f);
+  const dire = (t) => {
+    err.textContent = t;
+    err.hidden = !t;
+  };
+  if (!texte && !fichier) {
+    dire("\xC9crivez un message ou joignez un fichier.");
+    f.texte.focus();
+    return;
+  }
+  dire("");
+  const bouton = $("button[type=submit]", f);
+  bouton.disabled = true;
+  bouton.setAttribute("aria-busy", "true");
+  let piece;
+  try {
+    if (fichier) {
+      const image = /^image\/(jpeg|png|webp|heic|heif)$/.test(fichier.type) || /\.(jpe?g|png|webp|heic)$/i.test(fichier.name);
+      const corps = new FormData();
+      if (image) {
+        const blob = await reduirePhoto(fichier, 1800, 0.82);
+        corps.append("fichier", blob, fichier.name.replace(/\.[^.]+$/, "") + ".jpg");
+      } else {
+        if (fichier.size > 5 * 1024 * 1024) {
+          dire("Ce fichier d\xE9passe 5 Mo.");
+          return;
+        }
+        corps.append("fichier", fichier, fichier.name);
+      }
+      const up = await appelApi("POST", "/api/espace/piece", corps);
+      if (up.statut === 401) {
+        sessionExpiree();
+        return;
+      }
+      if (!up.ok) {
+        dire(up.erreur === "type" ? "Ce type de fichier n\u2019est pas accept\xE9 : photo, PDF ou document (Word, Excel, LibreOffice)." : up.erreur === "taille" ? "Ce fichier d\xE9passe 5 Mo." : MESSAGES_ERREUR.reseau);
+        return;
+      }
+      piece = up.donnees.piece;
+    }
+    SUIVI_OUVERT.add(id);
+    const r = await operer("etape-suivi", { id, texte, ...piece ? { piece } : {} });
+    if (!r.ok) return;
+    rendre({ garderScroll: true });
+    const champ = $(`#suivi-${id}`);
+    if (champ) champ.focus({ preventScroll: true });
+  } finally {
+    bouton.disabled = false;
+    bouton.removeAttribute("aria-busy");
+  }
+}
+async function supprimerSuivi(etape2, message) {
+  const r = await operer("etape-suivi-supprimer", { id: etape2, message });
+  if (!r.ok) return;
+  rendre({ garderScroll: true });
+  toast("Message retir\xE9.");
 }
 async function inscrire(id, oui) {
   const { s } = trouverEtape(id);
@@ -9078,6 +9540,10 @@ async function enregistrerEtape(f) {
   if (deb) donnees.heure = fin ? `${versHeure(deb)} \u2013 ${versHeure(fin)}` : versHeure(deb);
   const note = $("#fe-note").value.trim();
   if (note) donnees.note = note;
+  const echeance = $("#fe-echeance").value;
+  if (echeance) donnees.echeance = echeance;
+  const referent = $("#fe-referent").value;
+  if (referent) donnees.referent = referent;
   if (acces !== "info") {
     donnees.places = places;
     donnees.inscrits = EDITION.inscrits.slice();
@@ -9139,7 +9605,17 @@ async function creerManifestation(f, brouillon) {
   const modele = $("input[name=modele]:checked", f).value;
   const etapes = $$(".ligne-etape", f).map((l) => {
     const acces = $(".le-qui select", l).value;
-    return { titre: $(".le-nom input", l).value.trim(), date: $(".le-date input", l).value || null, acces, places: Math.max(1, Math.min(30, Number($(".le-places input", l).value) || 1)) };
+    const x = { titre: $(".le-nom input", l).value.trim(), date: $(".le-date input", l).value || null, acces, places: Math.max(1, Math.min(30, Number($(".le-places input", l).value) || 1)) };
+    const deb = $(".le-debut input", l).value;
+    const fin = $(".le-fin input", l).value;
+    if (deb) x.heure = fin ? `${versHeure(deb)} \u2013 ${versHeure(fin)}` : versHeure(deb);
+    const echeance = $(".le-echeance input", l).value;
+    if (echeance) x.echeance = echeance;
+    const referent = $(".le-referent select", l).value;
+    if (referent) x.referent = referent;
+    const note = $(".le-note textarea", l).value.trim();
+    if (note) x.note = note;
+    return x;
   }).filter((x) => x.titre);
   etapes.sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
   const r = await operer("manifestation", { fete: fid, nom, date, lieu, helloasso, modele, etapes, brouillon });
@@ -10238,6 +10714,7 @@ async function soumettre(f) {
     return;
   }
   if (type === "nouvelle") creerManifestation(f, false);
+  if (type === "suivi") envoyerSuivi(f);
   if (type === "etape") enregistrerEtape(f);
   if (type === "benevole") ajouterBenevole(f);
 }
@@ -10552,6 +11029,9 @@ document.addEventListener("click", (ev) => {
     case "traiter":
       traiterBoite(el.dataset.type, id, el.dataset.traite === "oui");
       break;
+    case "suivi-supprimer":
+      supprimerSuivi(el.dataset.etape, id);
+      break;
     case "photo-decision":
       deciderPhotos(el.dataset.lot, el.dataset.photos.split(","), el.dataset.decision);
       break;
@@ -10583,6 +11063,12 @@ document.addEventListener("keydown", (ev) => {
   ev.preventDefault();
   soumettre(f);
 });
+document.addEventListener("toggle", (ev) => {
+  const d2 = ev.target;
+  if (!d2.matches || !d2.matches("details.suivi")) return;
+  if (d2.open) SUIVI_OUVERT.add(d2.dataset.suivi);
+  else SUIVI_OUVERT.delete(d2.dataset.suivi);
+}, true);
 document.addEventListener("submit", (ev) => {
   const f = ev.target.closest("form[data-form]");
   if (!f) return;
@@ -10591,7 +11077,7 @@ document.addEventListener("submit", (ev) => {
 });
 document.addEventListener("change", (ev) => {
   const t = ev.target;
-  if (t.type === "file" && t.id !== "ev-image-fichier") {
+  if (t.type === "file" && t.id !== "ev-image-fichier" && t.name !== "piece") {
     const ul = t.closest(".champ").querySelector(".fichiers");
     ul.innerHTML = Array.from(t.files).map((f) => `<li>${ICO.photo.replace('class="ico"', 'class="ico" style="width:18px;height:18px;display:inline-block;vertical-align:-3px"')} ${f.name.replace(/[<>&"]/g, "")}</li>`).join("");
   }
@@ -10620,6 +11106,12 @@ document.addEventListener("change", (ev) => {
     $("#ps-fonction-champ").hidden = t.value !== "bureau";
   }
   if (t.dataset && t.dataset.action === "photos-album") rangerPhotos(t.dataset.lot, t.value);
+  if (t.dataset && t.dataset.action === "avancement") changerAvancement(t.dataset.id, t.value);
+  if (t.name === "piece" && t.closest(".suivi__form")) {
+    const p = t.closest(".suivi__form").querySelector(".suivi__fichier-choisi");
+    p.hidden = !t.files[0];
+    p.textContent = t.files[0] ? `Pi\xE8ce jointe : ${t.files[0].name}` : "";
+  }
 });
 document.addEventListener("input", (ev) => {
   const t = ev.target;

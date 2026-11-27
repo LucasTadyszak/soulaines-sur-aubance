@@ -20,7 +20,14 @@ export class Conflit extends Error { constructor() { super('conflit de version')
 export class NonConfigure extends Error { constructor() { super('stockage non configuré'); this.name = 'NonConfigure'; } }
 
 const empreinte = t => crypto.createHash('sha1').update(t).digest('hex');
-const TYPES = { '.jpg': 'image/jpeg', '.json': 'application/json' };
+const TYPES = {
+  '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json', '.pdf': 'application/pdf',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.odt': 'application/vnd.oasis.opendocument.text', '.ods': 'application/vnd.oasis.opendocument.spreadsheet',
+  '.odp': 'application/vnd.oasis.opendocument.presentation',
+};
 
 /* ---------- Dossier (local) ---------- */
 export function stockageFichiers(dossier) {

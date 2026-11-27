@@ -116,8 +116,7 @@ function pageAssistantFete() {
         <h2 class="h-moyen" id="as-t4" tabindex="-1">${ETAPES_EVT[3].nom}</h2>
         <label class="case"><input type="checkbox" id="ev-gratuit" checked> <span>Gratuit</span></label>
         <div class="grille-champs">
-          <div id="ev-prix-champ" hidden>${champTexte('ev-prix', 'Prix', '', { max: 20, erreur: 'Indiquez le prix (10 €).', facultatif: true })}</div>
-          ${champTexte('ev-prixDetail', 'Précision du prix', '', { max: 40, facultatif: true })}
+          ${champPrix('', true)}
         </div>
         <div class="champ"><label for="ev-tarifs">Détail des tarifs <span class="facultatif">(une ligne par tarif, facultatif)</span></label><textarea id="ev-tarifs" rows="3" aria-describedby="ev-tarifs-err"></textarea><p class="erreur" id="ev-tarifs-err" hidden>Huit tarifs au plus, de 120 caractères chacun.</p></div>
         <div class="champ"><label for="ev-helloasso">Lien de la billetterie HelloAsso <span class="facultatif">(facultatif)</span></label>
@@ -181,7 +180,7 @@ function assistantRecap(f) {
       : `${dateLongue(v('date'))}, de ${heureTexte(minutesDe(v('debut')))} à ${heureTexte(minutesDe(v('fin')))}`],
     ['Où', v('lieu')],
     public_ ? ['Illustration', v('image') ? 'Votre image' : 'Le dessin du village'] : null,
-    public_ ? ['Tarif', gratuit ? 'Gratuit' : `${v('prix')}${v('prixDetail') ? ` (${v('prixDetail')})` : ''}`] : null,
+    public_ ? ['Tarif', gratuit ? 'Gratuit' : prixEuros(v('prix'))] : null,
     public_ ? ['Réservation', `${v('helloasso') ? 'En ligne (HelloAsso)' : 'Par e-mail'}${bientot ? `, ouverte le ${dateLongue(v('ouverture'))}${v('ouvertureHeure') ? ` à ${heureTexte(minutesDe(v('ouvertureHeure')))}` : ''}` : ''}`] : null,
     ['Programme', programme ? `${programme} moment${programme > 1 ? 's' : ''}` : 'Pas de programme'],
   ].filter(Boolean);

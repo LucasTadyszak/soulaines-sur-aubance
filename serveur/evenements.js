@@ -6,6 +6,13 @@
    ===================================================================== */
 import evenementsDepart from '../content/evenements.json' with { type: 'json' };
 import { texte as texteBrut, lienHelloAsso } from './regles.js';
+// Prix en euros, écrit à la française
+export function prixEuros(t) {
+  const m = /^(\d{1,5})(?:[,.](\d{1,2}))?$/.exec(String(t ?? '').replace(/€|\s|\u00a0|\u202f/g, ''));
+  if (!m) return '';
+  return m[2] ? `${m[1]},${m[2].padEnd(2, '0')} €` : `${m[1]} €`;
+}
+
 export { lienHelloAsso };
 
 // Les fiches sont insérées telles quelles dans les pages : plus de guillemets droits (ni de chevrons, déjà retirés)
@@ -130,7 +137,8 @@ export function fabriquerFiche(d, existante = null) {
   if (!acces) return ko('acces');
   const gratuit = d.gratuit === true;
   let prix = 'Gratuit';
-  if (!gratuit) { prix = texte(d.prix, 1, 20); if (!prix) return ko('prix'); }
+  // Toujours en euros : « 10 », « 7,50 » ou « 7,50 € » deviennent « 10 € », « 7,50 € »
+  if (!gratuit) { prix = prixEuros(d.prix); if (!prix) return ko('prix'); }
   let prixDetail = '';
   if (d.prixDetail !== undefined && d.prixDetail !== null && d.prixDetail !== '') { prixDetail = texte(d.prixDetail, 1, 40); if (!prixDetail) return ko('prixDetail'); }
   if (!Array.isArray(d.tarifs) || d.tarifs.length > 8) return ko('tarifs');

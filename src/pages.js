@@ -1423,6 +1423,15 @@ const estPresident = () => !!(SESSION && SESSION.president);
 const champMdp = (id, libelle, aide = '', auto = 'current-password') => `<div class="champ"><label for="${id}">${libelle}</label>
   <input id="${id}" type="password" autocomplete="${auto}" maxlength="128" required aria-describedby="${id}-err">${aide ? `<p class="aide">${aide}</p>` : ''}
   <p class="erreur" id="${id}-err" hidden></p></div>`;
+// Prix : toujours en euros. On tape le nombre (10, 7,50), le site affiche « 10 € »
+const prixEuros = t => {
+  const m = /^(\d{1,5})(?:[,.](\d{1,2}))?$/.exec(String(t || '').replace(/€|\s|\u00a0|\u202f/g, ''));
+  if (!m) return '';
+  return m[2] ? `${m[1]},${m[2].padEnd(2, '0')} €` : `${m[1]} €`;
+};
+const champPrix = (valeur = '', cache = false) => `<div id="ev-prix-champ"${cache ? ' hidden' : ''}><div class="champ"><label for="ev-prix">Prix</label>
+  <div class="champ-euros"><input id="ev-prix" type="text" inputmode="decimal" value="${val(String(valeur || '').replace(/\s*€\s*$/, ''))}" maxlength="8" autocomplete="off" placeholder="10" aria-describedby="ev-prix-err"><span aria-hidden="true">€</span></div>
+  <p class="erreur" id="ev-prix-err" hidden>Indiquez le prix en euros, par exemple 10 ou 7,50.</p></div></div>`;
 const champTexte = (id, libelle, valeur = '', { type = 'text', erreur = 'À remplir.', max = 80, liste = '', facultatif = false, auto = 'off' } = {}) => `<div class="champ"><label for="${id}">${libelle}${facultatif ? ' <span class="facultatif">(facultatif)</span>' : ''}</label>
   <input id="${id}" type="${type}" value="${val(valeur)}" maxlength="${max}" autocomplete="${auto}"${liste ? ` list="${liste}"` : ''}${facultatif ? '' : ' required'} aria-describedby="${id}-err">
   <p class="erreur" id="${id}-err" hidden>${erreur}</p></div>`;
@@ -1722,8 +1731,7 @@ function pageEvenementForm(id) {
       <fieldset class="groupe" data-public${pub}><legend class="legende h-moyen">2. Tarif et réservation</legend>
         <label class="case"><input type="checkbox" id="ev-gratuit"${e.gratuit ? ' checked' : ''}> <span>Gratuit</span></label>
         <div class="grille-champs">
-          <div id="ev-prix-champ"${e.gratuit ? ' hidden' : ''}>${champTexte('ev-prix', 'Prix', e.gratuit ? '' : e.prix, { max: 20, erreur: 'Indiquez le prix (10 €).', facultatif: true })}</div>
-          ${champTexte('ev-prixDetail', 'Précision du prix', e.prixDetail, { max: 40, facultatif: true })}
+          ${champPrix(e.gratuit ? '' : e.prix, e.gratuit)}
         </div>
         <div class="champ"><label for="ev-tarifs">Détail des tarifs <span class="facultatif">(une ligne par tarif)</span></label><textarea id="ev-tarifs" rows="3" aria-describedby="ev-tarifs-err">${val(aLignes(e.tarifs))}</textarea><p class="erreur" id="ev-tarifs-err" hidden>Un tarif est trop long ou invalide.</p></div>
         <div class="champ"><label for="ev-helloasso">Lien de la billetterie HelloAsso <span class="facultatif">(facultatif)</span></label>

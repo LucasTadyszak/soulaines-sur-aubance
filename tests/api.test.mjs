@@ -606,6 +606,8 @@ test('fêtes : le bureau crée, modifie et supprime ; le site public suit', asyn
   await mal({ date: '2027-02-31' }, 'date');
   await mal({ fin: '18:00' }, 'fin');
   await mal({ prix: '' }, 'prix');
+  await mal({ prix: 'dix euros' }, 'prix');
+  await mal({ prix: '10 $' }, 'prix');
   await mal({ helloasso: 'https://autre-site.example/paiement' }, 'helloasso');
   await mal({ helloasso: 'http://www.helloasso.com/x' }, 'helloasso');
   await mal({ helloasso: 'https://helloasso.com.pirate.example/x' }, 'helloasso');
@@ -615,6 +617,11 @@ test('fêtes : le bureau crée, modifie et supprime ; le site public suit', asyn
   assert.equal(m.statut, 200);
   const modif = m.donnees.evenements.find(e => e.id === 'soiree-crepes');
   assert.equal(modif.prix, '7 €');
+  // Toujours en euros : le nombre suffit, la virgule ou le point aussi
+  for (const [saisi, attendu] of [['12', '12 €'], ['7,5', '7,50 €'], ['8.25', '8,25 €'], [' 15 € ', '15 €']]) {
+    const r = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'soiree-crepes', donnees: ficheType({ prix: saisi }) }, cookie: pres });
+    assert.equal(r.donnees.evenements.find(e => e.id === 'soiree-crepes').prix, attendu, saisi);
+  }
   assert.equal(modif.helloasso, 'https://www.helloasso.com/associations/comite/evenements/crepes');
   assert.equal(modif.id, 'soiree-crepes', 'l’identifiant ne change pas');
   assert.equal((await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'inconnue', donnees: ficheType() }, cookie: pres })).statut, 404);

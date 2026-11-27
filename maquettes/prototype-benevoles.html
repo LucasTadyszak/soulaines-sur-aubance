@@ -6409,6 +6409,23 @@ label.avancement::after {
   width: 16px;
   height: 16px;
 }
+.champ-euros {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 220px;
+}
+.champ-euros input {
+  width: 100%;
+  padding-right: 40px;
+}
+.champ-euros span {
+  position: absolute;
+  right: 16px;
+  font-weight: 600;
+  color: var(--gris);
+  pointer-events: none;
+}
 </style>
 </head>
 <body>
@@ -7960,6 +7977,14 @@ const estPresident = () => !!(SESSION && SESSION.president);
 const champMdp = (id, libelle, aide = "", auto = "current-password") => `<div class="champ"><label for="${id}">${libelle}</label>
   <input id="${id}" type="password" autocomplete="${auto}" maxlength="128" required aria-describedby="${id}-err">${aide ? `<p class="aide">${aide}</p>` : ""}
   <p class="erreur" id="${id}-err" hidden></p></div>`;
+const prixEuros = (t) => {
+  const m = /^(\d{1,5})(?:[,.](\d{1,2}))?$/.exec(String(t || "").replace(/€|\s|\u00a0|\u202f/g, ""));
+  if (!m) return "";
+  return m[2] ? `${m[1]},${m[2].padEnd(2, "0")} \u20AC` : `${m[1]} \u20AC`;
+};
+const champPrix = (valeur = "", cache = false) => `<div id="ev-prix-champ"${cache ? " hidden" : ""}><div class="champ"><label for="ev-prix">Prix</label>
+  <div class="champ-euros"><input id="ev-prix" type="text" inputmode="decimal" value="${val(String(valeur || "").replace(/\s*€\s*$/, ""))}" maxlength="8" autocomplete="off" placeholder="10" aria-describedby="ev-prix-err"><span aria-hidden="true">\u20AC</span></div>
+  <p class="erreur" id="ev-prix-err" hidden>Indiquez le prix en euros, par exemple 10 ou 7,50.</p></div></div>`;
 const champTexte = (id, libelle, valeur = "", { type = "text", erreur = "\xC0 remplir.", max = 80, liste = "", facultatif = false, auto = "off" } = {}) => `<div class="champ"><label for="${id}">${libelle}${facultatif ? ' <span class="facultatif">(facultatif)</span>' : ""}</label>
   <input id="${id}" type="${type}" value="${val(valeur)}" maxlength="${max}" autocomplete="${auto}"${liste ? ` list="${liste}"` : ""}${facultatif ? "" : " required"} aria-describedby="${id}-err">
   <p class="erreur" id="${id}-err" hidden>${erreur}</p></div>`;
@@ -8243,8 +8268,7 @@ function pageEvenementForm(id) {
       <fieldset class="groupe" data-public${pub}><legend class="legende h-moyen">2. Tarif et r\xE9servation</legend>
         <label class="case"><input type="checkbox" id="ev-gratuit"${e.gratuit ? " checked" : ""}> <span>Gratuit</span></label>
         <div class="grille-champs">
-          <div id="ev-prix-champ"${e.gratuit ? " hidden" : ""}>${champTexte("ev-prix", "Prix", e.gratuit ? "" : e.prix, { max: 20, erreur: "Indiquez le prix (10 \u20AC).", facultatif: true })}</div>
-          ${champTexte("ev-prixDetail", "Pr\xE9cision du prix", e.prixDetail, { max: 40, facultatif: true })}
+          ${champPrix(e.gratuit ? "" : e.prix, e.gratuit)}
         </div>
         <div class="champ"><label for="ev-tarifs">D\xE9tail des tarifs <span class="facultatif">(une ligne par tarif)</span></label><textarea id="ev-tarifs" rows="3" aria-describedby="ev-tarifs-err">${val(aLignes(e.tarifs))}</textarea><p class="erreur" id="ev-tarifs-err" hidden>Un tarif est trop long ou invalide.</p></div>
         <div class="champ"><label for="ev-helloasso">Lien de la billetterie HelloAsso <span class="facultatif">(facultatif)</span></label>
@@ -8853,8 +8877,7 @@ function pageAssistantFete() {
         <h2 class="h-moyen" id="as-t4" tabindex="-1">${ETAPES_EVT[3].nom}</h2>
         <label class="case"><input type="checkbox" id="ev-gratuit" checked> <span>Gratuit</span></label>
         <div class="grille-champs">
-          <div id="ev-prix-champ" hidden>${champTexte("ev-prix", "Prix", "", { max: 20, erreur: "Indiquez le prix (10 \u20AC).", facultatif: true })}</div>
-          ${champTexte("ev-prixDetail", "Pr\xE9cision du prix", "", { max: 40, facultatif: true })}
+          ${champPrix("", true)}
         </div>
         <div class="champ"><label for="ev-tarifs">D\xE9tail des tarifs <span class="facultatif">(une ligne par tarif, facultatif)</span></label><textarea id="ev-tarifs" rows="3" aria-describedby="ev-tarifs-err"></textarea><p class="erreur" id="ev-tarifs-err" hidden>Huit tarifs au plus, de 120 caract\xE8res chacun.</p></div>
         <div class="champ"><label for="ev-helloasso">Lien de la billetterie HelloAsso <span class="facultatif">(facultatif)</span></label>
@@ -8918,7 +8941,7 @@ function assistantRecap(f) {
     ["Quand", v("dateFin") > v("date") ? `Du ${dateLongue(v("date"))} \xE0 ${heureTexte(minutesDe(v("debut")))} au ${dateLongue(v("dateFin"))} \xE0 ${heureTexte(minutesDe(v("fin")))}` : `${dateLongue(v("date"))}, de ${heureTexte(minutesDe(v("debut")))} \xE0 ${heureTexte(minutesDe(v("fin")))}`],
     ["O\xF9", v("lieu")],
     public_ ? ["Illustration", v("image") ? "Votre image" : "Le dessin du village"] : null,
-    public_ ? ["Tarif", gratuit ? "Gratuit" : `${v("prix")}${v("prixDetail") ? ` (${v("prixDetail")})` : ""}`] : null,
+    public_ ? ["Tarif", gratuit ? "Gratuit" : prixEuros(v("prix"))] : null,
     public_ ? ["R\xE9servation", `${v("helloasso") ? "En ligne (HelloAsso)" : "Par e-mail"}${bientot ? `, ouverte le ${dateLongue(v("ouverture"))}${v("ouvertureHeure") ? ` \xE0 ${heureTexte(minutesDe(v("ouvertureHeure")))}` : ""}` : ""}`] : null,
     ["Programme", programme ? `${programme} moment${programme > 1 ? "s" : ""}` : "Pas de programme"]
   ].filter(Boolean);
@@ -10125,8 +10148,7 @@ function lireFormEvenement(f) {
     illu: v("illu"),
     image: v("image") || null,
     gratuit,
-    prix: gratuit ? void 0 : v("prix"),
-    prixDetail: v("prixDetail"),
+    prix: gratuit ? void 0 : prixEuros(v("prix")),
     tarifs: lignes("tarifs"),
     helloasso: v("helloasso") || null,
     statut: statut ? statut.value : "ouvert",

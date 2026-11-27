@@ -1640,3 +1640,8 @@ label.avancement::after { content: ''; position: absolute; right: 10px; top: 50%
 .suivi__joindre:focus-within { outline: 3px solid var(--vert); outline-offset: 2px; border-radius: 8px; }
 .btn-icone--petit { width: 32px; height: 32px; min-width: 32px; }
 .btn-icone--petit .ico { width: 16px; height: 16px; }
+
+/* Prix : un nombre, en euros (le symbole est affiché à droite du champ) */
+.champ-euros { position: relative; display: flex; align-items: center; max-width: 220px; }
+.champ-euros input { width: 100%; padding-right: 40px; }
+.champ-euros span { position: absolute; right: 16px; font-weight: 600; color: var(--gris); pointer-events: none; }

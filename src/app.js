@@ -296,7 +296,7 @@ const urlPublique = h => (URLS_CHEMIN ? `${SITE_URL || location.origin}${h.slice
 function proposerPartage(e) {
   const url = urlPublique(`#/evenement/${e.id}`);
   const texte = `${e.titre}, ${dateLongue(e.date)} à Soulaines-sur-Aubance`;
-  feuille('Partager cette fête', `
+  feuille('Partager cet événement', `
     <div class="feuille__choix">
       ${navigator.share ? `<button class="btn btn--large" type="button" data-action="partage-natif" data-id="${e.id}">${ICO.partage} Avec une application</button>` : ''}
       <a class="btn btn--contour btn--large" href="https://wa.me/?text=${encodeURIComponent(`${texte} ${url}`)}" target="_blank" rel="noopener">${ICO.whatsapp} WhatsApp</a>

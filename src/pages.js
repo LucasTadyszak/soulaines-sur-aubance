@@ -166,7 +166,7 @@ function bandeLettre() {
       <div class="lettre__corps">
         <p class="une__etiquette">Restez informés</p>
         <h2 class="titre-bloc" id="t-lettre">La lettre du comité</h2>
-        <p class="lettre__chapo">Les dates des fêtes et l’ouverture des réservations, directement dans votre boîte mail.</p>
+        <p class="lettre__chapo">Les dates des événements et l’ouverture des réservations, directement dans votre boîte mail.</p>
         <form class="formulaire" data-form="lettre" novalidate>
           <div class="champ">
             <label for="lettre-email">Votre e-mail</label>
@@ -194,7 +194,7 @@ function vedette(e) {
     <a class="une__img fond-fete fond-fete--1" href="#/evenement/${e.id}" tabindex="-1" aria-hidden="true">${illuEvt(e, 'illu--vivant')}
       <span class="drapeau drapeau--grand"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span></a>
     <div class="une__corps">
-      <p class="une__sur"><span class="une__etiquette">Prochaine fête</span>${j >= 0 ? ` <span class="statut">${jTxt(j)}</span>` : ''}</p>
+      <p class="une__sur"><span class="une__etiquette">Prochain événement</span>${j >= 0 ? ` <span class="statut">${jTxt(j)}</span>` : ''}</p>
       <h2 class="une__titre" id="une-titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h2>
       ${e.resume ? `<p class="une__resume">${e.resume}</p>` : ''}
       <ul class="une__infos">
@@ -217,7 +217,7 @@ function aucuneDate() {
 // Mois sur le drapeau des cartes : en entier quand il est court
 const MOIS_DRAPEAU = ['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
-// Carte d'un prochain évènement : image colorée, drapeau de date, titre, genre, bouton
+// Carte d'un prochain événement : image colorée, drapeau de date, titre, genre, bouton
 function carteEvt(e, k) {
   const x = d(e.date);
   const bientot = statutDe(e) === 'bientot';
@@ -247,9 +247,9 @@ function pageAccueil() {
   <section class="bloc bloc--fete bloc--premier"><div class="wrap">${prochains[0] ? vedette(prochains[0]) : aucuneDate()}</div></section>
 
   ${suite.length ? `<section class="bloc bloc--fete" aria-labelledby="t-prochains"><div class="wrap">
-    <h2 class="titre-orne" id="t-prochains">Prochains évènements</h2>
+    <h2 class="titre-orne" id="t-prochains">Prochains événements</h2>
     <ul class="evts">${suite.map(carteEvt).join('')}</ul>
-    <p class="lien-suite"><a class="lien-ico" href="${versReservations()[0]}">Tous nos évènements à venir ${ICO.suivant}</a></p>
+    <p class="lien-suite"><a class="lien-ico" href="${versReservations()[0]}">Tous nos événements à venir ${ICO.suivant}</a></p>
   </div></section>` : ''}
 
   <section class="bloc bloc--fete" aria-labelledby="t-aide"><div class="wrap"><div class="coupdemain panneau-doux panneau-fete">
@@ -320,7 +320,7 @@ function pageEvenement(id) {
     ? `Du ${dateLongue(e.date)}, ${e.heure}<br>au ${dateLongue(e.dateFin)}, ${fh(e.fin)}`
     : `${cap(dateLongue(e.date))}<br>${e.heure} à ${fh(e.fin)}`;
   const action = passee
-    ? `<div class="resa-ligne"><p class="prix prix--attente">${ICO.ok}<span>Cette fête a eu lieu</span></p>
+    ? `<div class="resa-ligne"><p class="prix prix--attente">${ICO.ok}<span>Cet événement a eu lieu</span></p>
         ${album ? `<a class="btn btn--contour" href="#/album/${album.id}">${ICO.photo} Revoir les photos</a>` : `<a class="btn btn--contour" href="${versReservations()[0]}">${versReservations()[1]}</a>`}</div>`
     : boutonResa(e);
   return `
@@ -437,7 +437,7 @@ function pageReservations() {
   return `
   ${entete({ titre: 'Réservations', chapo: enligne ? 'Paiement sécurisé avec HelloAsso.' : '' })}
   <section class="bloc bloc--serre" aria-labelledby="t-billets"><div class="wrap">
-    <h2 class="sr-only" id="t-billets">Les fêtes à réserver</h2>
+    <h2 class="sr-only" id="t-billets">Les événements à réserver</h2>
     ${prochains.length ? `<ul class="tickets">${prochains.map((e, k) => ticket(e, k)).join('')}</ul>` : aucuneDate()}
   </div></section>
   <section class="bloc sans-haut" id="soutenir" aria-labelledby="t-soutenir"><div class="wrap">
@@ -455,7 +455,7 @@ function recapBillet(e) {
     <div class="recap__img fond-fete fond-fete--${soutien ? (e.id === 'don' ? 2 : 4) : 1}" aria-hidden="true">${image}
       ${soutien ? '' : `<span class="drapeau"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span>`}</div>
     <div class="recap__corps">
-      <p class="une__etiquette">${soutien ? 'Votre soutien' : 'Votre fête'}</p>
+      <p class="une__etiquette">${soutien ? 'Votre soutien' : 'Votre événement'}</p>
       <p class="recap__titre">${e.titre}</p>
       ${soutien ? `<p class="recap__texte">${e.texte}</p>` : `<ul class="ticket__infos recap__infos">
         <li>${ICO.date}<span>${cap(dateLongue(e.date))}</span></li>
@@ -476,7 +476,7 @@ function pageReserver(id) {
     return `
   ${entete({ titre: 'Réserver', retour })}
   <section class="bloc bloc--serre"><div class="wrap--etroit">
-    <div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><p>Cette fête a déjà eu lieu.</p><a class="btn btn--petit" href="${versReservations()[0]}">${versReservations()[1]}</a></div>
+    <div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><p>Cet événement a déjà eu lieu.</p><a class="btn btn--petit" href="${versReservations()[0]}">${versReservations()[1]}</a></div>
   </div></section>`;
   }
   const ligne = enLigne(e);
@@ -621,7 +621,7 @@ function pagePartager(params) {
         <p class="erreur" id="ph-email-err" hidden>Vérifiez l’adresse : il manque peut-être le @ ou le point.</p>
       </div>
       <div class="champ">
-        <label for="ph-fete">La fête</label>
+        <label for="ph-fete">L’événement</label>
         <select id="ph-fete" name="fete">${recents.map(a => `<option value="${a.id}"${a.id === choix ? ' selected' : ''}>${a.titre}, ${dateCourte(a.date)} ${d(a.date).getFullYear()}</option>`).join('')}</select>
       </div>
       <div class="champ">
@@ -692,7 +692,7 @@ function pageComite() {
 }
 
 /* ---------- Contact ---------- */
-const SUJETS = [['info', 'Un renseignement'], ['benevole', 'Devenir bénévole'], ['partenaire', 'Devenir partenaire'], ['idee', 'Une idée de fête'], ['photo', 'Une photo à retirer'], ['autre', 'Autre chose']];
+const SUJETS = [['info', 'Un renseignement'], ['benevole', 'Devenir bénévole'], ['partenaire', 'Devenir partenaire'], ['idee', 'Une idée d’événement'], ['photo', 'Une photo à retirer'], ['autre', 'Autre chose']];
 function pageContact(params) {
   const sujet = params.get('sujet') || 'info';
   return `
@@ -786,8 +786,8 @@ const ONGLETS = [
   ['agenda', '#/benevoles/agenda', 'Agenda', 'Agenda', 'agenda', false, true],
   ['planning', '#/benevoles/planning', 'Planning', 'Planning', 'date'],
   ['missions', '#/benevoles/missions', 'Mes missions', 'Missions', 'missions'],
-  ['nouvelle', '#/benevoles/nouvelle', 'Nouvelle fête', 'Créer', 'plus', true],
-  ['evenements', '#/benevoles/evenements', 'Événements', 'Fêtes', 'agenda', true, true],
+  ['nouvelle', '#/benevoles/nouvelle', 'Nouvel événement', 'Créer', 'plus', true],
+  ['evenements', '#/benevoles/evenements', 'Événements', 'Événements', 'agenda', true, true],
   ['equipe', '#/benevoles/equipe', 'Équipe', 'Équipe', 'groupe', true, true],
   ['gestion', '#/benevoles/gestion', 'Gestion', 'Gestion', 'reglages', true, true],
 ];
@@ -1038,7 +1038,7 @@ function pageManif(id) {
   const liste = ORGA[e.id].slice().sort(parDate);
   const isoVeille = isoPlus(e.date, -1);
   const phases = [
-    { titre: 'Avant la fête', l: liste.filter(s => !s.date || s.date < isoVeille) },
+    { titre: 'Avant l’événement', l: liste.filter(s => !s.date || s.date < isoVeille) },
     { titre: 'La veille', l: liste.filter(s => s.date === isoVeille) },
     { titre: 'Le jour J', l: liste.filter(s => s.date === e.date) },
     { titre: 'Le lendemain', l: liste.filter(s => s.date && s.date > e.date) },
@@ -1197,7 +1197,7 @@ function pageNouvelle(params) {
           <div class="fete-choisie">${tuile(date, true)}<div><p class="fete-choisie__titre">${existante.titre}</p><p class="meta">${existante.lieu}<span class="sr-only">, ${dateLongue(date)}</span></p></div></div>`
         : `<div class="grille-champs">
           <div class="champ"><label for="nm-nom">Nom</label><input id="nm-nom" type="text" value="${nom}" required aria-describedby="nm-nom-err"><p class="erreur" id="nm-nom-err" hidden>Donnez un nom à la manifestation.</p></div>
-          <div class="champ"><label for="nm-date">Date de la fête</label><input id="nm-date" type="date" value="${date}" required aria-describedby="nm-date-err"><p class="erreur" id="nm-date-err" hidden>Choisissez la date de la fête.</p></div>
+          <div class="champ"><label for="nm-date">Date de l’événement</label><input id="nm-date" type="date" value="${date}" required aria-describedby="nm-date-err"><p class="erreur" id="nm-date-err" hidden>Choisissez la date de l’événement.</p></div>
           <div class="champ champ--lieu"><label for="nm-lieu">Lieu</label>
             <div class="combo"><input id="nm-lieu" type="text" value="Salle des fêtes" maxlength="160" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="nm-lieu-liste" aria-autocomplete="list" aria-describedby="nm-lieu-aide">
               <ul class="combo__liste" id="nm-lieu-liste" role="listbox" aria-label="Adresses proposées" hidden></ul></div>
@@ -1540,7 +1540,7 @@ function pageEvenements() {
   <section class="bloc bloc--serre"><div class="wrap colonne">
     <div class="entete-bloc"><h1 class="titre-page" id="titre-page" tabindex="-1">Événements</h1>
       <a class="btn" href="#/benevoles/evenements/nouveau">${ICO.plus} Nouvel événement</a></div>
-    <p class="meta">Les fêtes du village sont celles du site public (agenda, réservations). Les événements privés ne sont visibles que de l’équipe.</p>
+    <p class="meta">Les événements publics sont ceux du site (agenda, réservations). Les événements privés ne sont visibles que de l’équipe.</p>
   </div></section>
   <section class="bloc bloc--serre sans-haut" aria-labelledby="t-avenir"><div class="wrap colonne">
     <h2 class="titre-bloc espace-bas-s" id="t-avenir">À venir</h2>
@@ -1610,7 +1610,7 @@ const champImage = (image = '') => `<div class="champ champ--image" data-public>
     </div>
   </div>
   <input type="hidden" id="ev-image" value="${val(image)}">
-  <p class="aide" id="ev-image-aide">Aperçu de l’illustration sur la fiche de la fête. Sans image, le dessin du village est utilisé ; une image est recadrée en carré.</p>
+  <p class="aide" id="ev-image-aide">Aperçu de l’illustration sur la fiche de l’événement. Sans image, le dessin du village est utilisé ; une image est recadrée en carré.</p>
   <p class="erreur" id="ev-image-err" hidden>Cette image n’a pas pu être lue ou envoyée : essayez-en une autre.</p></div>`;
 
 const aLignes = l => (l || []).join('\n');
@@ -1663,14 +1663,14 @@ function pageEvenementForm(id) {
         <div class="champ"><label for="ev-tarifs">Détail des tarifs <span class="facultatif">(une ligne par tarif)</span></label><textarea id="ev-tarifs" rows="3" aria-describedby="ev-tarifs-err">${val(aLignes(e.tarifs))}</textarea><p class="erreur" id="ev-tarifs-err" hidden>Un tarif est trop long ou invalide.</p></div>
         <div class="champ"><label for="ev-helloasso">Lien de la billetterie HelloAsso <span class="facultatif">(facultatif)</span></label>
           <input id="ev-helloasso" type="url" value="${val(e.helloasso || '')}" maxlength="300" placeholder="https://www.helloasso.com/associations/…" aria-describedby="ev-helloasso-err">
-          <p class="aide">Copiez l’adresse de la page publique de la campagne HelloAsso. Le formulaire s’affiche alors dans la fiche de la fête.</p>
+          <p class="aide">Copiez l’adresse de la page publique de la campagne HelloAsso. Le formulaire s’affiche alors dans la fiche de l’événement.</p>
           <p class="erreur" id="ev-helloasso-err" hidden>Ce lien doit commencer par https://www.helloasso.com/</p></div>
         <fieldset class="groupe"><legend class="legende">Réservations</legend>
           <div class="choix choix--2"><label><input type="radio" name="ev-statut" value="ouvert"${bientot ? '' : ' checked'}> Ouvertes</label><label><input type="radio" name="ev-statut" value="bientot"${bientot ? ' checked' : ''}> Bientôt (s’ouvrent à une date)</label></div></fieldset>
         <div id="ev-ouverture-champ"${bientot ? '' : ' hidden'}><fieldset class="groupe groupe--quand"><legend class="legende">Ouverture des réservations</legend>
           <div class="grille-champs">
-            ${champTexte('ev-ouverture', 'Jour', e.ouverture || '', { type: 'date', erreur: 'Choisissez un jour d’ouverture, avant la fête.', facultatif: true })}
-            ${champTexte('ev-ouvertureHeure', 'Heure', e.ouvertureHeure || '', { type: 'time', erreur: 'Le jour de la fête, l’heure doit précéder le début.', facultatif: true })}
+            ${champTexte('ev-ouverture', 'Jour', e.ouverture || '', { type: 'date', erreur: 'Choisissez un jour d’ouverture, avant l’événement.', facultatif: true })}
+            ${champTexte('ev-ouvertureHeure', 'Heure', e.ouvertureHeure || '', { type: 'time', erreur: 'Le jour de l’événement, l’heure doit précéder le début.', facultatif: true })}
           </div></fieldset></div>
       </fieldset>
       <fieldset class="groupe"><legend class="legende h-moyen">3. Programme et précisions</legend>
@@ -1722,7 +1722,7 @@ function pageMentions() {
     <p>Le site ne garde que ce que vous envoyez vous-même, et ne s’en sert que pour l’usage décrit ici.</p>
     <ul>
       <li><b>Formulaire de contact</b> : votre nom, votre e-mail ou téléphone et votre message, pour vous répondre. Le bureau les supprime une fois la réponse donnée.</li>
-      <li><b>La lettre du comité</b> : votre adresse e-mail, pour vous envoyer les nouvelles des fêtes. Gardée jusqu’à votre demande de retrait.</li>
+      <li><b>La lettre du comité</b> : votre adresse e-mail, pour vous envoyer les nouvelles des événements. Gardée jusqu’à votre demande de retrait.</li>
       <li><b>Vos photos</b> : vos photos, votre nom et votre e-mail, pour que le bureau les regarde et les publie. Gardés jusqu’à la publication ou à votre demande de retrait.</li>
     </ul>
     <p>Ces informations ne sont ni vendues ni transmises. Seul le bureau y a accès. Pour les consulter, les corriger ou les faire effacer, écrivez à <a href="mailto:${CONTACT.email}">${CONTACT.email}</a>.</p>

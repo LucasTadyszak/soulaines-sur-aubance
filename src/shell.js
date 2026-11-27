@@ -171,11 +171,11 @@ function metaDe(chemin) {
     if (e) return { titre: `Réserver : ${e.titre}`, description: `Réservation en ligne : ${e.titre}.`, privee: true };
   }
   const fixes = {
-    '': { titre: `${NOM_SITE}, fêtes et animations du village`, description: 'Le Comité des Fêtes de Soulaines-sur-Aubance organise les fêtes du village : concours de belote, randonnée, guinguette, balade contée. Agenda, réservations et photos.' },
-    agenda: { titre: `Agenda ${annee}`, description: 'Toutes les fêtes de l’année à Soulaines-sur-Aubance : dates, lieux, tarifs et réservations.' },
-    reservations: { titre: 'Réservations', description: 'Réservez votre place pour les fêtes de Soulaines-sur-Aubance, adhérez au comité ou faites un don : paiement sécurisé avec HelloAsso.' },
-    'retour-en-images': { titre: 'Retour en images', description: 'Les photos des fêtes de Soulaines-sur-Aubance, année après année.' },
-    'partager-mes-photos': { titre: 'Partagez vos photos', description: 'Vous étiez à la fête ? Envoyez vos photos : le bureau les publie après les avoir regardées.' },
+    '': { titre: `${NOM_SITE}, événements et animations du village`, description: 'Le Comité des Fêtes de Soulaines-sur-Aubance organise les événements du village : concours de belote, randonnée, guinguette, balade contée. Agenda, réservations et photos.' },
+    agenda: { titre: `Agenda ${annee}`, description: 'Tous les événements de l’année à Soulaines-sur-Aubance : dates, lieux, tarifs et réservations.' },
+    reservations: { titre: 'Réservations', description: 'Réservez votre place pour les événements de Soulaines-sur-Aubance, adhérez au comité ou faites un don : paiement sécurisé avec HelloAsso.' },
+    'retour-en-images': { titre: 'Retour en images', description: 'Les photos des événements de Soulaines-sur-Aubance, année après année.' },
+    'partager-mes-photos': { titre: 'Partagez vos photos', description: 'Vous étiez à l’événement ? Envoyez vos photos : le bureau les publie après les avoir regardées.' },
     'le-comite': { titre: 'Le comité', description: 'Le Comité des Fêtes de Soulaines-sur-Aubance, une association engagée pour son village : des bénévoles qui resserrent les liens entre les générations. Le bureau, les bénévoles et les documents de l’association.' },
     'mentions-legales': { titre: 'Mentions légales', description: 'Éditeur, hébergeur et protection de vos informations : mentions légales du site du Comité des Fêtes de Soulaines-sur-Aubance.' },
     accessibilite: { titre: 'Accessibilité', description: 'L’accessibilité du site du Comité des Fêtes de Soulaines-sur-Aubance : ce qui est prévu et comment signaler une difficulté.' },

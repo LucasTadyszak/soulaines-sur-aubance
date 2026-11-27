@@ -125,7 +125,7 @@ ecrire('benevoles.html', pageHtml('benevoles', { html: calculer('finaliser(pageC
 
 // Page de départ des fêtes créées par le bureau après cette publication : Vercel la sert pour /evenement/xxx et /reserver/xxx
 // qui n'ont pas de page construite ; le script cherche la fête auprès du back-end (voir vercel.json)
-ecrire('app.html', pageHtml('app', { html: calculer('finaliser(pageChargement())'), section: 'agenda', meta: { description: 'Fêtes et animations du village de Soulaines-sur-Aubance.', privee: true }, titre: 'Comité des Fêtes de Soulaines-sur-Aubance, fêtes et animations du village', ld: null, indexer: false }));
+ecrire('app.html', pageHtml('app', { html: calculer('finaliser(pageChargement())'), section: 'agenda', meta: { description: 'Événements et animations du village de Soulaines-sur-Aubance.', privee: true }, titre: 'Comité des Fêtes de Soulaines-sur-Aubance, événements et animations du village', ld: null, indexer: false }));
 
 // Page introuvable : Vercel la sert, avec le code 404, pour toute adresse qui n'existe pas
 const introuvable = calculer('({ html: finaliser(pageIntrouvable()) })');

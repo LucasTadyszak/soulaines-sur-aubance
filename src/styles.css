@@ -1348,7 +1348,7 @@ body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
 .titre-orne::before { text-align: right; background-position: left center; }
 .titre-orne::after { text-align: left; background-position: right center; }
 
-/* Prochains évènements : cartes à drapeau (défilement horizontal sur téléphone) */
+/* Prochains événements : cartes à drapeau (défilement horizontal sur téléphone) */
 .evts {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 70%); gap: 14px;
   margin-inline: calc(-1 * var(--gout)); padding: 8px var(--gout) 14px; scroll-padding-inline: var(--gout);

@@ -128,8 +128,8 @@ function pageAssistantFete() {
           <div class="choix choix--2"><label><input type="radio" name="ev-statut" value="ouvert" checked> Ouvertes dès maintenant</label><label><input type="radio" name="ev-statut" value="bientot"> Bientôt (s’ouvrent à une date)</label></div></fieldset>
         <div id="ev-ouverture-champ" hidden><fieldset class="groupe groupe--quand"><legend class="legende">Ouverture des réservations</legend>
           <div class="grille-champs">
-            ${champTexte('ev-ouverture', 'Jour', '', { type: 'date', erreur: 'Choisissez un jour d’ouverture, avant la fête.', facultatif: true })}
-            ${champTexte('ev-ouvertureHeure', 'Heure', '09:00', { type: 'time', erreur: 'Le jour de la fête, l’heure doit précéder le début.', facultatif: true })}
+            ${champTexte('ev-ouverture', 'Jour', '', { type: 'date', erreur: 'Choisissez un jour d’ouverture, avant l’événement.', facultatif: true })}
+            ${champTexte('ev-ouvertureHeure', 'Heure', '09:00', { type: 'time', erreur: 'Le jour de l’événement, l’heure doit précéder le début.', facultatif: true })}
           </div></fieldset></div>
       </section>
 

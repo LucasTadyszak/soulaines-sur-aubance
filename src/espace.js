@@ -264,7 +264,7 @@ const MESSAGES_ERREUR = {
   configuration: 'L’espace bénévoles n’est pas encore ouvert.',
   mdp: 'Le mot de passe n’est pas le bon.',
   'mdp-court': 'Le mot de passe doit faire au moins 10 caractères.',
-  planning: 'Cette fête a un planning de bénévoles : confirmez sa suppression aussi.',
+  planning: 'Cet événement a un planning de bénévoles : confirmez sa suppression aussi.',
 };
 
 async function operer(nom, args) {
@@ -812,7 +812,7 @@ async function enregistrerEvenement(f) {
     if (r.erreur === 'invalide' && r.donnees && r.donnees.champ && $(`#ev-${r.donnees.champ}`, f)) {
       marquer($(`#ev-${r.donnees.champ}`, f), $(`#ev-${r.donnees.champ}-err`, f), true); assistantMontrer(f, $(`#ev-${r.donnees.champ}`, f)); $(`#ev-${r.donnees.champ}`, f).focus(); return;
     }
-    messageForm(f, '#ev-err', r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === 'plein' ? 'Il y a déjà trop de fêtes : supprimez les plus anciennes.' : 'L’enregistrement n’a pas abouti : vérifiez les champs.');
+    messageForm(f, '#ev-err', r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === 'plein' ? 'Il y a déjà trop d’événements : supprimez les plus anciennes.' : 'L’enregistrement n’a pas abouti : vérifiez les champs.');
     return;
   }
   appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives);
@@ -828,7 +828,7 @@ function confirmerSuppressionEvenement(id) {
   feuille('Supprimer ?', `<form class="formulaire" id="form-sup-evt" data-form="evenement-sup" data-id="${id}" novalidate>
     <p><b>${e.titre}</b>, ${dateLongue(e.date)}</p>
     <p class="meta">${prive ? 'Il disparaît de l’espace bénévoles.' : 'Il disparaît du site (agenda, réservations). Le lien HelloAsso, lui, n’est pas touché : pensez à fermer la billetterie si besoin.'}</p>
-    ${planning ? `<label class="case"><input type="checkbox" id="se-planning"> <span>Supprimer aussi son planning de bénévoles (étapes et inscriptions)</span></label><p class="erreur" id="se-planning-err" hidden>Cochez la case pour confirmer, ou gardez la fête.</p>` : ''}</form>`, { valider: 'Supprimer', formulaire: 'form-sup-evt', danger: true });
+    ${planning ? `<label class="case"><input type="checkbox" id="se-planning"> <span>Supprimer aussi son planning de bénévoles (étapes et inscriptions)</span></label><p class="erreur" id="se-planning-err" hidden>Cochez la case pour confirmer, ou gardez l’événement.</p>` : ''}</form>`, { valider: 'Supprimer', formulaire: 'form-sup-evt', danger: true });
 }
 async function supprimerEvenement(f) {
   const id = f.dataset.id;

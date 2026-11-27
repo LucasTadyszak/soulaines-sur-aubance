@@ -6481,7 +6481,7 @@ function bandeLettre() {
       <div class="lettre__corps">
         <p class="une__etiquette">Restez inform\xE9s</p>
         <h2 class="titre-bloc" id="t-lettre">La lettre du comit\xE9</h2>
-        <p class="lettre__chapo">Les dates des f\xEAtes et l\u2019ouverture des r\xE9servations, directement dans votre bo\xEEte mail.</p>
+        <p class="lettre__chapo">Les dates des \xE9v\xE9nements et l\u2019ouverture des r\xE9servations, directement dans votre bo\xEEte mail.</p>
         <form class="formulaire" data-form="lettre" novalidate>
           <div class="champ">
             <label for="lettre-email">Votre e-mail</label>
@@ -6506,7 +6506,7 @@ function vedette(e) {
     <a class="une__img fond-fete fond-fete--1" href="#/evenement/${e.id}" tabindex="-1" aria-hidden="true">${illuEvt(e, "illu--vivant")}
       <span class="drapeau drapeau--grand"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span></a>
     <div class="une__corps">
-      <p class="une__sur"><span class="une__etiquette">Prochaine f\xEAte</span>${j >= 0 ? ` <span class="statut">${jTxt(j)}</span>` : ""}</p>
+      <p class="une__sur"><span class="une__etiquette">Prochain \xE9v\xE9nement</span>${j >= 0 ? ` <span class="statut">${jTxt(j)}</span>` : ""}</p>
       <h2 class="une__titre" id="une-titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h2>
       ${e.resume ? `<p class="une__resume">${e.resume}</p>` : ""}
       <ul class="une__infos">
@@ -6551,9 +6551,9 @@ function pageAccueil() {
   <section class="bloc bloc--fete bloc--premier"><div class="wrap">${prochains[0] ? vedette(prochains[0]) : aucuneDate()}</div></section>
 
   ${suite.length ? `<section class="bloc bloc--fete" aria-labelledby="t-prochains"><div class="wrap">
-    <h2 class="titre-orne" id="t-prochains">Prochains \xE9v\xE8nements</h2>
+    <h2 class="titre-orne" id="t-prochains">Prochains \xE9v\xE9nements</h2>
     <ul class="evts">${suite.map(carteEvt).join("")}</ul>
-    <p class="lien-suite"><a class="lien-ico" href="${versReservations()[0]}">Tous nos \xE9v\xE8nements \xE0 venir ${ICO.suivant}</a></p>
+    <p class="lien-suite"><a class="lien-ico" href="${versReservations()[0]}">Tous nos \xE9v\xE9nements \xE0 venir ${ICO.suivant}</a></p>
   </div></section>` : ""}
 
   <section class="bloc bloc--fete" aria-labelledby="t-aide"><div class="wrap"><div class="coupdemain panneau-doux panneau-fete">
@@ -6619,7 +6619,7 @@ function pageEvenement(id) {
   const album = ALBUMS.find((a) => a.id === `${e.id}-${d(e.date).getFullYear()}`);
   const fh = (h) => h === "23:59" ? "minuit" : h.replace(":00", " h").replace(":", " h ");
   const quand2 = e.dateFin && e.dateFin > e.date ? `Du ${dateLongue(e.date)}, ${e.heure}<br>au ${dateLongue(e.dateFin)}, ${fh(e.fin)}` : `${cap(dateLongue(e.date))}<br>${e.heure} \xE0 ${fh(e.fin)}`;
-  const action = passee2 ? `<div class="resa-ligne"><p class="prix prix--attente">${ICO.ok}<span>Cette f\xEAte a eu lieu</span></p>
+  const action = passee2 ? `<div class="resa-ligne"><p class="prix prix--attente">${ICO.ok}<span>Cet \xE9v\xE9nement a eu lieu</span></p>
         ${album ? `<a class="btn btn--contour" href="#/album/${album.id}">${ICO.photo} Revoir les photos</a>` : `<a class="btn btn--contour" href="${versReservations()[0]}">${versReservations()[1]}</a>`}</div>` : boutonResa(e);
   return `
   <div class="wrap"><a class="lien-retour" href="${AGENDA_RESERVE ? "#/reservations" : "#/agenda"}">${ICO.retour} ${AGENDA_RESERVE ? "R\xE9servations" : "Agenda"}</a></div>
@@ -6723,7 +6723,7 @@ function pageReservations() {
   return `
   ${entete({ titre: "R\xE9servations", chapo: enligne ? "Paiement s\xE9curis\xE9 avec HelloAsso." : "" })}
   <section class="bloc bloc--serre" aria-labelledby="t-billets"><div class="wrap">
-    <h2 class="sr-only" id="t-billets">Les f\xEAtes \xE0 r\xE9server</h2>
+    <h2 class="sr-only" id="t-billets">Les \xE9v\xE9nements \xE0 r\xE9server</h2>
     ${prochains.length ? `<ul class="tickets">${prochains.map((e, k) => ticket(e, k)).join("")}</ul>` : aucuneDate()}
   </div></section>
   <section class="bloc sans-haut" id="soutenir" aria-labelledby="t-soutenir"><div class="wrap">
@@ -6739,7 +6739,7 @@ function recapBillet(e) {
     <div class="recap__img fond-fete fond-fete--${soutien ? e.id === "don" ? 2 : 4 : 1}" aria-hidden="true">${image}
       ${soutien ? "" : `<span class="drapeau"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span>`}</div>
     <div class="recap__corps">
-      <p class="une__etiquette">${soutien ? "Votre soutien" : "Votre f\xEAte"}</p>
+      <p class="une__etiquette">${soutien ? "Votre soutien" : "Votre \xE9v\xE9nement"}</p>
       <p class="recap__titre">${e.titre}</p>
       ${soutien ? `<p class="recap__texte">${e.texte}</p>` : `<ul class="ticket__infos recap__infos">
         <li>${ICO.date}<span>${cap(dateLongue(e.date))}</span></li>
@@ -6759,7 +6759,7 @@ function pageReserver(id) {
     return `
   ${entete({ titre: "R\xE9server", retour })}
   <section class="bloc bloc--serre"><div class="wrap--etroit">
-    <div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu("village")}</span><p>Cette f\xEAte a d\xE9j\xE0 eu lieu.</p><a class="btn btn--petit" href="${versReservations()[0]}">${versReservations()[1]}</a></div>
+    <div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu("village")}</span><p>Cet \xE9v\xE9nement a d\xE9j\xE0 eu lieu.</p><a class="btn btn--petit" href="${versReservations()[0]}">${versReservations()[1]}</a></div>
   </div></section>`;
   }
   const ligne = enLigne(e);
@@ -6896,7 +6896,7 @@ function pagePartager(params) {
         <p class="erreur" id="ph-email-err" hidden>V\xE9rifiez l\u2019adresse : il manque peut-\xEAtre le @ ou le point.</p>
       </div>
       <div class="champ">
-        <label for="ph-fete">La f\xEAte</label>
+        <label for="ph-fete">L\u2019\xE9v\xE9nement</label>
         <select id="ph-fete" name="fete">${recents.map((a) => `<option value="${a.id}"${a.id === choix ? " selected" : ""}>${a.titre}, ${dateCourte(a.date)} ${d(a.date).getFullYear()}</option>`).join("")}</select>
       </div>
       <div class="champ">
@@ -6963,7 +6963,7 @@ function pageComite() {
     ${docs.length ? `<ul class="documents">${docs.map((x) => `<li><a href="${x.url || "#"}"${x.url ? " download" : ' data-action="doc"'}>${ICO.telecharger}<span>${x.titre}<small>${x.detail}</small></span></a></li>`).join("")}</ul>` : ""}
   </div></section>` : ""}`;
 }
-const SUJETS = [["info", "Un renseignement"], ["benevole", "Devenir b\xE9n\xE9vole"], ["partenaire", "Devenir partenaire"], ["idee", "Une id\xE9e de f\xEAte"], ["photo", "Une photo \xE0 retirer"], ["autre", "Autre chose"]];
+const SUJETS = [["info", "Un renseignement"], ["benevole", "Devenir b\xE9n\xE9vole"], ["partenaire", "Devenir partenaire"], ["idee", "Une id\xE9e d\u2019\xE9v\xE9nement"], ["photo", "Une photo \xE0 retirer"], ["autre", "Autre chose"]];
 function pageContact(params) {
   const sujet = params.get("sujet") || "info";
   return `
@@ -7050,8 +7050,8 @@ const ONGLETS = [
   ["agenda", "#/benevoles/agenda", "Agenda", "Agenda", "agenda", false, true],
   ["planning", "#/benevoles/planning", "Planning", "Planning", "date"],
   ["missions", "#/benevoles/missions", "Mes missions", "Missions", "missions"],
-  ["nouvelle", "#/benevoles/nouvelle", "Nouvelle f\xEAte", "Cr\xE9er", "plus", true],
-  ["evenements", "#/benevoles/evenements", "\xC9v\xE9nements", "F\xEAtes", "agenda", true, true],
+  ["nouvelle", "#/benevoles/nouvelle", "Nouvel \xE9v\xE9nement", "Cr\xE9er", "plus", true],
+  ["evenements", "#/benevoles/evenements", "\xC9v\xE9nements", "\xC9v\xE9nements", "agenda", true, true],
   ["equipe", "#/benevoles/equipe", "\xC9quipe", "\xC9quipe", "groupe", true, true],
   ["gestion", "#/benevoles/gestion", "Gestion", "Gestion", "reglages", true, true]
 ];
@@ -7282,7 +7282,7 @@ function pageManif(id) {
   const liste = ORGA[e.id].slice().sort(parDate);
   const isoVeille = isoPlus(e.date, -1);
   const phases = [
-    { titre: "Avant la f\xEAte", l: liste.filter((s) => !s.date || s.date < isoVeille) },
+    { titre: "Avant l\u2019\xE9v\xE9nement", l: liste.filter((s) => !s.date || s.date < isoVeille) },
     { titre: "La veille", l: liste.filter((s) => s.date === isoVeille) },
     { titre: "Le jour J", l: liste.filter((s) => s.date === e.date) },
     { titre: "Le lendemain", l: liste.filter((s) => s.date && s.date > e.date) }
@@ -7437,7 +7437,7 @@ function pageNouvelle(params) {
         ${existante ? `<input type="hidden" id="nm-fete" value="${existante.id}"><input type="hidden" id="nm-date" value="${date}">
           <div class="fete-choisie">${tuile(date, true)}<div><p class="fete-choisie__titre">${existante.titre}</p><p class="meta">${existante.lieu}<span class="sr-only">, ${dateLongue(date)}</span></p></div></div>` : `<div class="grille-champs">
           <div class="champ"><label for="nm-nom">Nom</label><input id="nm-nom" type="text" value="${nom}" required aria-describedby="nm-nom-err"><p class="erreur" id="nm-nom-err" hidden>Donnez un nom \xE0 la manifestation.</p></div>
-          <div class="champ"><label for="nm-date">Date de la f\xEAte</label><input id="nm-date" type="date" value="${date}" required aria-describedby="nm-date-err"><p class="erreur" id="nm-date-err" hidden>Choisissez la date de la f\xEAte.</p></div>
+          <div class="champ"><label for="nm-date">Date de l\u2019\xE9v\xE9nement</label><input id="nm-date" type="date" value="${date}" required aria-describedby="nm-date-err"><p class="erreur" id="nm-date-err" hidden>Choisissez la date de l\u2019\xE9v\xE9nement.</p></div>
           <div class="champ champ--lieu"><label for="nm-lieu">Lieu</label>
             <div class="combo"><input id="nm-lieu" type="text" value="Salle des f\xEAtes" maxlength="160" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="nm-lieu-liste" aria-autocomplete="list" aria-describedby="nm-lieu-aide">
               <ul class="combo__liste" id="nm-lieu-liste" role="listbox" aria-label="Adresses propos\xE9es" hidden></ul></div>
@@ -7763,7 +7763,7 @@ function pageEvenements() {
   <section class="bloc bloc--serre"><div class="wrap colonne">
     <div class="entete-bloc"><h1 class="titre-page" id="titre-page" tabindex="-1">\xC9v\xE9nements</h1>
       <a class="btn" href="#/benevoles/evenements/nouveau">${ICO.plus} Nouvel \xE9v\xE9nement</a></div>
-    <p class="meta">Les f\xEAtes du village sont celles du site public (agenda, r\xE9servations). Les \xE9v\xE9nements priv\xE9s ne sont visibles que de l\u2019\xE9quipe.</p>
+    <p class="meta">Les \xE9v\xE9nements publics sont ceux du site (agenda, r\xE9servations). Les \xE9v\xE9nements priv\xE9s ne sont visibles que de l\u2019\xE9quipe.</p>
   </div></section>
   <section class="bloc bloc--serre sans-haut" aria-labelledby="t-avenir"><div class="wrap colonne">
     <h2 class="titre-bloc espace-bas-s" id="t-avenir">\xC0 venir</h2>
@@ -7825,7 +7825,7 @@ const champImage = (image = "") => `<div class="champ champ--image" data-public>
     </div>
   </div>
   <input type="hidden" id="ev-image" value="${val(image)}">
-  <p class="aide" id="ev-image-aide">Aper\xE7u de l\u2019illustration sur la fiche de la f\xEAte. Sans image, le dessin du village est utilis\xE9 ; une image est recadr\xE9e en carr\xE9.</p>
+  <p class="aide" id="ev-image-aide">Aper\xE7u de l\u2019illustration sur la fiche de l\u2019\xE9v\xE9nement. Sans image, le dessin du village est utilis\xE9 ; une image est recadr\xE9e en carr\xE9.</p>
   <p class="erreur" id="ev-image-err" hidden>Cette image n\u2019a pas pu \xEAtre lue ou envoy\xE9e : essayez-en une autre.</p></div>`;
 const aLignes = (l) => (l || []).join("\n");
 function pageEvenementForm(id) {
@@ -7876,14 +7876,14 @@ function pageEvenementForm(id) {
         <div class="champ"><label for="ev-tarifs">D\xE9tail des tarifs <span class="facultatif">(une ligne par tarif)</span></label><textarea id="ev-tarifs" rows="3" aria-describedby="ev-tarifs-err">${val(aLignes(e.tarifs))}</textarea><p class="erreur" id="ev-tarifs-err" hidden>Un tarif est trop long ou invalide.</p></div>
         <div class="champ"><label for="ev-helloasso">Lien de la billetterie HelloAsso <span class="facultatif">(facultatif)</span></label>
           <input id="ev-helloasso" type="url" value="${val(e.helloasso || "")}" maxlength="300" placeholder="https://www.helloasso.com/associations/\u2026" aria-describedby="ev-helloasso-err">
-          <p class="aide">Copiez l\u2019adresse de la page publique de la campagne HelloAsso. Le formulaire s\u2019affiche alors dans la fiche de la f\xEAte.</p>
+          <p class="aide">Copiez l\u2019adresse de la page publique de la campagne HelloAsso. Le formulaire s\u2019affiche alors dans la fiche de l\u2019\xE9v\xE9nement.</p>
           <p class="erreur" id="ev-helloasso-err" hidden>Ce lien doit commencer par https://www.helloasso.com/</p></div>
         <fieldset class="groupe"><legend class="legende">R\xE9servations</legend>
           <div class="choix choix--2"><label><input type="radio" name="ev-statut" value="ouvert"${bientot ? "" : " checked"}> Ouvertes</label><label><input type="radio" name="ev-statut" value="bientot"${bientot ? " checked" : ""}> Bient\xF4t (s\u2019ouvrent \xE0 une date)</label></div></fieldset>
         <div id="ev-ouverture-champ"${bientot ? "" : " hidden"}><fieldset class="groupe groupe--quand"><legend class="legende">Ouverture des r\xE9servations</legend>
           <div class="grille-champs">
-            ${champTexte("ev-ouverture", "Jour", e.ouverture || "", { type: "date", erreur: "Choisissez un jour d\u2019ouverture, avant la f\xEAte.", facultatif: true })}
-            ${champTexte("ev-ouvertureHeure", "Heure", e.ouvertureHeure || "", { type: "time", erreur: "Le jour de la f\xEAte, l\u2019heure doit pr\xE9c\xE9der le d\xE9but.", facultatif: true })}
+            ${champTexte("ev-ouverture", "Jour", e.ouverture || "", { type: "date", erreur: "Choisissez un jour d\u2019ouverture, avant l\u2019\xE9v\xE9nement.", facultatif: true })}
+            ${champTexte("ev-ouvertureHeure", "Heure", e.ouvertureHeure || "", { type: "time", erreur: "Le jour de l\u2019\xE9v\xE9nement, l\u2019heure doit pr\xE9c\xE9der le d\xE9but.", facultatif: true })}
           </div></fieldset></div>
       </fieldset>
       <fieldset class="groupe"><legend class="legende h-moyen">3. Programme et pr\xE9cisions</legend>
@@ -7930,7 +7930,7 @@ function pageMentions() {
     <p>Le site ne garde que ce que vous envoyez vous-m\xEAme, et ne s\u2019en sert que pour l\u2019usage d\xE9crit ici.</p>
     <ul>
       <li><b>Formulaire de contact</b> : votre nom, votre e-mail ou t\xE9l\xE9phone et votre message, pour vous r\xE9pondre. Le bureau les supprime une fois la r\xE9ponse donn\xE9e.</li>
-      <li><b>La lettre du comit\xE9</b> : votre adresse e-mail, pour vous envoyer les nouvelles des f\xEAtes. Gard\xE9e jusqu\u2019\xE0 votre demande de retrait.</li>
+      <li><b>La lettre du comit\xE9</b> : votre adresse e-mail, pour vous envoyer les nouvelles des \xE9v\xE9nements. Gard\xE9e jusqu\u2019\xE0 votre demande de retrait.</li>
       <li><b>Vos photos</b> : vos photos, votre nom et votre e-mail, pour que le bureau les regarde et les publie. Gard\xE9s jusqu\u2019\xE0 la publication ou \xE0 votre demande de retrait.</li>
     </ul>
     <p>Ces informations ne sont ni vendues ni transmises. Seul le bureau y a acc\xE8s. Pour les consulter, les corriger ou les faire effacer, \xE9crivez \xE0 <a href="mailto:${CONTACT.email}">${CONTACT.email}</a>.</p>
@@ -8103,11 +8103,11 @@ function metaDe(chemin) {
     if (e) return { titre: `R\xE9server : ${e.titre}`, description: `R\xE9servation en ligne : ${e.titre}.`, privee: true };
   }
   const fixes = {
-    "": { titre: `${NOM_SITE}, f\xEAtes et animations du village`, description: "Le Comit\xE9 des F\xEAtes de Soulaines-sur-Aubance organise les f\xEAtes du village : concours de belote, randonn\xE9e, guinguette, balade cont\xE9e. Agenda, r\xE9servations et photos." },
-    agenda: { titre: `Agenda ${annee}`, description: "Toutes les f\xEAtes de l\u2019ann\xE9e \xE0 Soulaines-sur-Aubance : dates, lieux, tarifs et r\xE9servations." },
-    reservations: { titre: "R\xE9servations", description: "R\xE9servez votre place pour les f\xEAtes de Soulaines-sur-Aubance, adh\xE9rez au comit\xE9 ou faites un don : paiement s\xE9curis\xE9 avec HelloAsso." },
-    "retour-en-images": { titre: "Retour en images", description: "Les photos des f\xEAtes de Soulaines-sur-Aubance, ann\xE9e apr\xE8s ann\xE9e." },
-    "partager-mes-photos": { titre: "Partagez vos photos", description: "Vous \xE9tiez \xE0 la f\xEAte ? Envoyez vos photos : le bureau les publie apr\xE8s les avoir regard\xE9es." },
+    "": { titre: `${NOM_SITE}, \xE9v\xE9nements et animations du village`, description: "Le Comit\xE9 des F\xEAtes de Soulaines-sur-Aubance organise les \xE9v\xE9nements du village : concours de belote, randonn\xE9e, guinguette, balade cont\xE9e. Agenda, r\xE9servations et photos." },
+    agenda: { titre: `Agenda ${annee}`, description: "Tous les \xE9v\xE9nements de l\u2019ann\xE9e \xE0 Soulaines-sur-Aubance : dates, lieux, tarifs et r\xE9servations." },
+    reservations: { titre: "R\xE9servations", description: "R\xE9servez votre place pour les \xE9v\xE9nements de Soulaines-sur-Aubance, adh\xE9rez au comit\xE9 ou faites un don : paiement s\xE9curis\xE9 avec HelloAsso." },
+    "retour-en-images": { titre: "Retour en images", description: "Les photos des \xE9v\xE9nements de Soulaines-sur-Aubance, ann\xE9e apr\xE8s ann\xE9e." },
+    "partager-mes-photos": { titre: "Partagez vos photos", description: "Vous \xE9tiez \xE0 l\u2019\xE9v\xE9nement ? Envoyez vos photos : le bureau les publie apr\xE8s les avoir regard\xE9es." },
     "le-comite": { titre: "Le comit\xE9", description: "Le Comit\xE9 des F\xEAtes de Soulaines-sur-Aubance, une association engag\xE9e pour son village : des b\xE9n\xE9voles qui resserrent les liens entre les g\xE9n\xE9rations. Le bureau, les b\xE9n\xE9voles et les documents de l\u2019association." },
     "mentions-legales": { titre: "Mentions l\xE9gales", description: "\xC9diteur, h\xE9bergeur et protection de vos informations : mentions l\xE9gales du site du Comit\xE9 des F\xEAtes de Soulaines-sur-Aubance." },
     accessibilite: { titre: "Accessibilit\xE9", description: "L\u2019accessibilit\xE9 du site du Comit\xE9 des F\xEAtes de Soulaines-sur-Aubance : ce qui est pr\xE9vu et comment signaler une difficult\xE9." },
@@ -8492,8 +8492,8 @@ function pageAssistantFete() {
           <div class="choix choix--2"><label><input type="radio" name="ev-statut" value="ouvert" checked> Ouvertes d\xE8s maintenant</label><label><input type="radio" name="ev-statut" value="bientot"> Bient\xF4t (s\u2019ouvrent \xE0 une date)</label></div></fieldset>
         <div id="ev-ouverture-champ" hidden><fieldset class="groupe groupe--quand"><legend class="legende">Ouverture des r\xE9servations</legend>
           <div class="grille-champs">
-            ${champTexte("ev-ouverture", "Jour", "", { type: "date", erreur: "Choisissez un jour d\u2019ouverture, avant la f\xEAte.", facultatif: true })}
-            ${champTexte("ev-ouvertureHeure", "Heure", "09:00", { type: "time", erreur: "Le jour de la f\xEAte, l\u2019heure doit pr\xE9c\xE9der le d\xE9but.", facultatif: true })}
+            ${champTexte("ev-ouverture", "Jour", "", { type: "date", erreur: "Choisissez un jour d\u2019ouverture, avant l\u2019\xE9v\xE9nement.", facultatif: true })}
+            ${champTexte("ev-ouvertureHeure", "Heure", "09:00", { type: "time", erreur: "Le jour de l\u2019\xE9v\xE9nement, l\u2019heure doit pr\xE9c\xE9der le d\xE9but.", facultatif: true })}
           </div></fieldset></div>
       </section>
 
@@ -8999,7 +8999,7 @@ const MESSAGES_ERREUR = {
   configuration: "L\u2019espace b\xE9n\xE9voles n\u2019est pas encore ouvert.",
   mdp: "Le mot de passe n\u2019est pas le bon.",
   "mdp-court": "Le mot de passe doit faire au moins 10 caract\xE8res.",
-  planning: "Cette f\xEAte a un planning de b\xE9n\xE9voles : confirmez sa suppression aussi."
+  planning: "Cet \xE9v\xE9nement a un planning de b\xE9n\xE9voles : confirmez sa suppression aussi."
 };
 async function operer(nom, args) {
   if (!API_ACTIVE) {
@@ -9715,7 +9715,7 @@ async function enregistrerEvenement(f) {
       $(`#ev-${r.donnees.champ}`, f).focus();
       return;
     }
-    messageForm(f, "#ev-err", r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === "plein" ? "Il y a d\xE9j\xE0 trop de f\xEAtes : supprimez les plus anciennes." : "L\u2019enregistrement n\u2019a pas abouti : v\xE9rifiez les champs.");
+    messageForm(f, "#ev-err", r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === "plein" ? "Il y a d\xE9j\xE0 trop d\u2019\xE9v\xE9nements : supprimez les plus anciennes." : "L\u2019enregistrement n\u2019a pas abouti : v\xE9rifiez les champs.");
     return;
   }
   appliquerEvenements(r.donnees.evenements, void 0, r.donnees.prives);
@@ -9731,7 +9731,7 @@ function confirmerSuppressionEvenement(id) {
   feuille("Supprimer ?", `<form class="formulaire" id="form-sup-evt" data-form="evenement-sup" data-id="${id}" novalidate>
     <p><b>${e.titre}</b>, ${dateLongue(e.date)}</p>
     <p class="meta">${prive ? "Il dispara\xEEt de l\u2019espace b\xE9n\xE9voles." : "Il dispara\xEEt du site (agenda, r\xE9servations). Le lien HelloAsso, lui, n\u2019est pas touch\xE9 : pensez \xE0 fermer la billetterie si besoin."}</p>
-    ${planning ? `<label class="case"><input type="checkbox" id="se-planning"> <span>Supprimer aussi son planning de b\xE9n\xE9voles (\xE9tapes et inscriptions)</span></label><p class="erreur" id="se-planning-err" hidden>Cochez la case pour confirmer, ou gardez la f\xEAte.</p>` : ""}</form>`, { valider: "Supprimer", formulaire: "form-sup-evt", danger: true });
+    ${planning ? `<label class="case"><input type="checkbox" id="se-planning"> <span>Supprimer aussi son planning de b\xE9n\xE9voles (\xE9tapes et inscriptions)</span></label><p class="erreur" id="se-planning-err" hidden>Cochez la case pour confirmer, ou gardez l\u2019\xE9v\xE9nement.</p>` : ""}</form>`, { valider: "Supprimer", formulaire: "form-sup-evt", danger: true });
 }
 async function supprimerEvenement(f) {
   const id = f.dataset.id;
@@ -10056,7 +10056,7 @@ const urlPublique = (h) => URLS_CHEMIN ? `${SITE_URL || location.origin}${h.slic
 function proposerPartage(e) {
   const url = urlPublique(`#/evenement/${e.id}`);
   const texte = `${e.titre}, ${dateLongue(e.date)} \xE0 Soulaines-sur-Aubance`;
-  feuille("Partager cette f\xEAte", `
+  feuille("Partager cet \xE9v\xE9nement", `
     <div class="feuille__choix">
       ${navigator.share ? `<button class="btn btn--large" type="button" data-action="partage-natif" data-id="${e.id}">${ICO.partage} Avec une application</button>` : ""}
       <a class="btn btn--contour btn--large" href="https://wa.me/?text=${encodeURIComponent(`${texte} ${url}`)}" target="_blank" rel="noopener">${ICO.whatsapp} WhatsApp</a>

@@ -1466,7 +1466,7 @@ body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
 .bandeau__contenu { padding-top: var(--entete-total); }
 @media (min-width: 720px) { .bandeau { height: calc(380px + var(--entete-total)); } }
 @media (min-width: 1024px) { .bandeau { height: calc(460px + var(--entete-total)); } }
-.bandeau__photo { object-position: center 40%; }
+.bandeau__photo { object-position: center 30%; }
 
 /* ---------- La lettre du comité (accueil) : enveloppe colorée, puis le formulaire en pilule ---------- */
 .lettre--fete {

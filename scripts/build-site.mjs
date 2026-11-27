@@ -33,6 +33,7 @@ const polices = Object.fromEntries(POLICES.map(nom => [nom, deposer(nom, 'woff2'
 const police = polices['inter-latin-opsz-normal'];
 const logo = deposer('logo-comite', 'webp', fs.readFileSync(chemin('src/assets/logo-comite.webp')));
 const village = deposer('village', 'webp', fs.readFileSync(chemin('src/assets/village.webp')));
+const bandeau = deposer('bandeau', 'webp', fs.readFileSync(chemin('src/assets/bandeau.webp')));
 
 /* ---------- QR code vers le site (sinon : le QR d'exemple) ---------- */
 let qr = fs.readFileSync(chemin('src/assets/qr-comite.svg'), 'utf8');
@@ -41,7 +42,7 @@ qr = qr.replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
 
 /* ---------- Style et script ---------- */
 const feuille = deposer('site', 'css', css(polices, { minifier: true }));
-const cfg = { mode: 'production', urls: 'chemin', api: true, siteUrl, logo, village, qr };
+const cfg = { mode: 'production', urls: 'chemin', api: true, siteUrl, logo, village, bandeau, qr };
 const script = deposer('app', 'js', js(assembler(cfg), { minifier: true }));
 
 /* ---------- Pré-rendu : les mêmes fonctions que dans le navigateur, exécutées à la construction ---------- */

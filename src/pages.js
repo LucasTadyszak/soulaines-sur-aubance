@@ -432,7 +432,7 @@ function pageReservations() {
   const prochains = prochainsEvenements();
   const enligne = MODE !== 'production' || [...prochains, ...Object.values(SOUTIENS)].some(e => e.helloasso);
   return `
-  ${entete({ titre: 'Réservations', chapo: enligne ? 'Paiement sécurisé avec HelloAsso.' : `Pour réserver, écrivez-nous : <a href="mailto:${CONTACT.email}">${CONTACT.email}</a>.` })}
+  ${entete({ titre: 'Réservations', chapo: enligne ? 'Paiement sécurisé avec HelloAsso.' : '' })}
   <section class="bloc bloc--serre" aria-labelledby="t-billets"><div class="wrap">
     <h2 class="sr-only" id="t-billets">Les fêtes à réserver</h2>
     ${prochains.length ? `<ul class="tickets">${prochains.map((e, k) => ticket(e, k)).join('')}</ul>` : aucuneDate()}

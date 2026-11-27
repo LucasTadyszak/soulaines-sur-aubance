@@ -6560,7 +6560,7 @@ function pageReservations() {
   const prochains = prochainsEvenements();
   const enligne = MODE !== "production" || [...prochains, ...Object.values(SOUTIENS)].some((e) => e.helloasso);
   return `
-  ${entete({ titre: "R\xE9servations", chapo: enligne ? "Paiement s\xE9curis\xE9 avec HelloAsso." : `Pour r\xE9server, \xE9crivez-nous : <a href="mailto:${CONTACT.email}">${CONTACT.email}</a>.` })}
+  ${entete({ titre: "R\xE9servations", chapo: enligne ? "Paiement s\xE9curis\xE9 avec HelloAsso." : "" })}
   <section class="bloc bloc--serre" aria-labelledby="t-billets"><div class="wrap">
     <h2 class="sr-only" id="t-billets">Les f\xEAtes \xE0 r\xE9server</h2>
     ${prochains.length ? `<ul class="tickets">${prochains.map((e, k) => ticket(e, k)).join("")}</ul>` : aucuneDate()}

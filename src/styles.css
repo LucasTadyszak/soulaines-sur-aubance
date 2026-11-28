@@ -1335,8 +1335,12 @@ body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
   background: transparent;
 }
 @media (min-width: 1024px) { .bandeau__bulle { padding: 18px 32px 20px; } }
-.bandeau__titre { text-shadow: 0 1px 2px rgba(255, 255, 255, .9), 0 0 14px rgba(255, 255, 255, .75); }
-.bandeau__titre { font-family: var(--manuscrit); font-weight: 400; font-size: clamp(1.875rem, 6.5vw, 3rem); line-height: 1.05; letter-spacing: 0; color: var(--vert-nuit); }
+.bandeau__bulle { position: relative; isolation: isolate; }
+/* Voile sombre et doux, sans bord visible : le texte blanc reste lisible sur les arbres comme sur les toits clairs */
+.bandeau__bulle::before { content: ''; position: absolute; inset: -34px -56px; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(10, 40, 28, .58), rgba(10, 40, 28, .34) 60%, rgba(10, 40, 28, 0)); }
+.bandeau__titre { text-shadow: 0 2px 4px rgba(6, 30, 20, .7), 0 0 18px rgba(6, 30, 20, .55); }
+.bandeau__titre { font-family: var(--manuscrit); font-weight: 400; font-size: clamp(1.875rem, 6.5vw, 3rem); line-height: 1.05; letter-spacing: 0; color: #fff; }
 .bandeau__titre::after { content: ''; display: block; width: 70%; height: 6px; margin: 10px auto 0; border-radius: 6px; background: linear-gradient(90deg, var(--soleil), #F6C453); }
 
 

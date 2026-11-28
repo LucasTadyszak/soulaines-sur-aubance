@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, preprod]
+
+jobs:
+  # Garde-fou : on ne peut arriver sur main que depuis preprod.
+  # À déclarer comme « check obligatoire » dans la protection de main.
+  source-branch:
+    name: Branche source autorisée
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier la branche source
+        run: |
+          if [ "${{ github.base_ref }}" = "main" ] && [ "${{ github.head_ref }}" != "preprod" ]; then
+            echo "::error::Une PR vers main doit venir de preprod (reçu : ${{ github.head_ref }})."
+            exit 1
+          fi
+
+  tests:
+    name: Build et tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test

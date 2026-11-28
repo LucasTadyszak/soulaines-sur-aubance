@@ -202,3 +202,21 @@ et le QR code du pied de page, généré à partir de l'adresse du site.
 
 - Avertir le bureau par e-mail à chaque nouveau message (nécessite un service d'envoi d'e-mails).
 - Brancher un nom de domaine propre (*Settings → Domains* sur Vercel).
+
+## Environnements et workflow de publication
+
+| Branche | Environnement Vercel | Adresse |
+|---|---|---|
+| `main` | **Production** | `soulaines-sur-aubance.vercel.app` (et domaine propre) |
+| `preprod` | **Preview** (pré-production, recette) | `soulaines-sur-aubance-git-preprod-lucastadyszaks-projects.vercel.app` |
+| autres branches / PR | Preview éphémère | générée par Vercel à chaque push |
+
+Circuit normal :
+
+1. Travailler sur une branche de travail (`feature/...`, `fix/...`) créée depuis `preprod`.
+2. Ouvrir une PR de cette branche vers `preprod`, la fusionner : Vercel déploie la pré-prod.
+3. Le testeur valide sur l'adresse de pré-prod.
+4. Si validé : ouvrir une PR `preprod` → `main`. Après revue et CI verte, la fusionner : Vercel déploie la production.
+
+`main` est protégée (aucun push direct, PR obligatoire, CI obligatoire, source limitée à `preprod`).
+La CI (`.github/workflows/ci.yml`) lance build et tests sur chaque PR.

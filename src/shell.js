@@ -78,7 +78,7 @@ function enteteHtml() {
           <span><span class="marque__nom">Comité des Fêtes</span><span class="marque__lieu">de Soulaines-sur-Aubance</span></span>
           <span class="sr-only">, accueil</span>
         </a>
-        <p class="slogan" aria-hidden="true">Faisons vivre notre village !</p>
+        <p class="slogan" aria-hidden="true">Ensemble, faisons vivre notre village !</p>
         <button class="btn-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="menu">${ICO.menu} Menu</button>
       </div>
       <div class="entete-site__nav"><div class="wrap">

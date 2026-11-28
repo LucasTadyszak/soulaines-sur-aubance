@@ -32,7 +32,7 @@ export function prelude(cfg) {
     `const CONTACT = ${J(site.contact)};`,
     `const ASSEMBLEE = ${J(site.assemblee || null)};`,
     `const DOCUMENTS = ${J(site.documents || [])};`,
-    `const BUREAU = ${J(espace.membres.filter(m => m.role === 'bureau').map(m => ({ prenom: m.prenom, fonction: m.fonction })))};`,
+    `const BUREAU = ${J(site.bureau || [])};`,
     `const PARTENAIRES = ${J(site.partenaires)};`,
     `const SOUTIENS = ${J(site.soutiens)};`,
     `const EVENEMENTS = ${J(evenements)};`,

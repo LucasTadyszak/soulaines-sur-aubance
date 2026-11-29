@@ -680,7 +680,6 @@ function pageComite() {
   <section class="bloc" aria-labelledby="t-benevoles"><div class="wrap deux-col">
     <div class="flux">
       <h2 class="titre-bloc" id="t-benevoles">Les bénévoles</h2>
-      <p class="chapo">Une trentaine, de 16 à 82 ans.</p>
       <p><a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je deviens bénévole</a></p>
     </div>
     <div class="groupe-photo">${photo('foule', 'doux', 0)}</div>

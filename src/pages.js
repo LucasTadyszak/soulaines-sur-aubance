@@ -57,7 +57,9 @@ const jTxt = j => (j === 0 ? 'Aujourd’hui' : `J-${j}`);
 // « Bientôt » devient « ouvert » à la date d'ouverture, sans rien modifier dans les contenus
 const statutDe = e => (e.statut === 'bientot' && e.ouverture && new Date(`${e.ouverture}T${e.ouvertureHeure || '00:00'}`) <= new Date() ? 'ouvert' : e.statut);
 // « le 1 mars » ou « le 1 mars à 18 h »
-const ouvertureTexte = e => `${dateCourte(e.ouverture)}${e.ouvertureHeure ? ` à ${e.ouvertureHeure.replace(':00', ' h').replace(':', ' h ')}` : ''}`;
+const ouvertureTexte = e => (e.ouverture
+  ? `Ouverture le ${dateCourte(e.ouverture)}${e.ouvertureHeure ? ` à ${e.ouvertureHeure.replace(':00', ' h').replace(':', ' h ')}` : ''}`
+  : 'Ouverture prochainement');
 const echapper = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* Description d'un événement : du HTML déjà nettoyé par le serveur (mise en forme du bureau), ou un ancien texte brut */
 const resumeHtml = r => { const t = String(r == null ? '' : r).trim(); return /<\/?[a-z][^>]*>/i.test(t) ? t : !t ? '' : t.split(/\n{2,}/).map(x => `<p>${echapper(x.trim()).replace(/\n/g, '<br>')}</p>`).join(''); };
@@ -120,7 +122,7 @@ function prixPastille(e) {
 function boutonResa(e, petit = false) {
   const taille = petit ? ' btn--petit' : '';
   if (statutDe(e) === 'bientot') {
-    return `<div class="resa-ligne"><p class="prix prix--attente">${ICO.heure}<span>Ouverture le ${ouvertureTexte(e)}</span></p>
+    return `<div class="resa-ligne"><p class="prix prix--attente">${ICO.heure}<span>${ouvertureTexte(e)}</span></p>
       <a class="btn btn--contour${taille}" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`;
   }
   return `<div class="resa-ligne">${prixBloc(e)}<a class="btn${taille}" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
@@ -437,7 +439,7 @@ function prixBloc(e, extra = '') {
 function ticket(e, k = 0) {
   const x = d(e.date);
   const talon = statutDe(e) === 'bientot'
-    ? `<p class="prix prix--attente ticket__prix">${ICO.heure}<span>Ouverture le ${ouvertureTexte(e)}</span></p>
+    ? `<p class="prix prix--attente ticket__prix">${ICO.heure}<span>${ouvertureTexte(e)}</span></p>
        <div class="ticket__action"><a class="btn btn--contour btn--petit" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`
     : `${prixBloc(e, 'ticket__prix')}
        <div class="ticket__action"><a class="btn btn--petit" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;

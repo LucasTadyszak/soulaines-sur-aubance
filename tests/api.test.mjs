@@ -1222,3 +1222,36 @@ test('profil du bureau : prénom, nom, e-mail, photo', async () => {
   assert.equal((await api.appel('GET', `bureau-photo/${a2.donnees.avatar}`)).statut, 404);
   assert.equal((await api.appel('GET', `avatar/${a2.donnees.avatar}`, { cookie: paul })).statut, 404);
 });
+
+test('partenaires : recherche du logo à partir du site (présidence seule, jamais d’adresse interne)', async () => {
+  const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(200, 3)]);
+  const pages = {
+    'https://boulangerie.exemple.fr/': () => new Response('<html><head><link rel="icon" href="/petit.png" sizes="16x16"><link rel="apple-touch-icon" sizes="180x180" href="/grand.png"></head></html>', { headers: { 'content-type': 'text/html' } }),
+    'https://boulangerie.exemple.fr/grand.png': () => new Response(PNG, { headers: { 'content-type': 'image/png' } }),
+    'https://vide.exemple.fr/': () => new Response('<html></html>', { headers: { 'content-type': 'text/html' } }),
+    'https://redirige.exemple.fr/': () => new Response(null, { status: 302, headers: { location: 'http://192.168.0.1/' } }),
+  };
+  const demandes = [];
+  const recuperer = async url => { demandes.push(url); const f = pages[url]; return f ? f() : new Response('', { status: 404 }); };
+  const resoudre = async h => (h === 'interne.exemple.fr' ? ['10.0.0.5'] : ['93.184.216.34']);
+  const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'cdf-'));
+  const app = creerApp({ stockage: stockageFichiers(dossier), env: { ...ENV }, maintenant: () => Date.parse('2026-11-23T10:00:00Z'), externe: { recuperer, resoudre } });
+  const appel = async (chemin, cookie) => { const r = await app(new Request(`http://localhost/api/${chemin}`, { headers: { host: 'localhost', ...(cookie ? { cookie } : {}) } })); return { statut: r.status, donnees: await r.json() }; };
+  const ins = await app(new Request('http://localhost/api/bureau/inscription', { method: 'POST', headers: { host: 'localhost', 'content-type': 'application/json', 'x-forwarded-for': '10.9.9.9' }, body: JSON.stringify({ prenom: 'Martine', email: 'martine@exemple.fr', fonction: 'Présidente', motDePasse: 'un-mot-de-passe-solide', code: CODE_BUREAU }) }));
+  const pres = ins.headers.getSetCookie()[0].split(';')[0];
+
+  assert.equal((await appel('espace/partenaire-logo?site=boulangerie.exemple.fr')).statut, 401, 'sans session');
+  const ok = await appel('espace/partenaire-logo?site=boulangerie.exemple.fr', pres);
+  assert.equal(ok.statut, 200);
+  assert.equal(ok.donnees.type, 'image/png');
+  assert.equal(ok.donnees.source, 'https://boulangerie.exemple.fr/grand.png', 'l’apple-touch-icon passe avant la petite icône');
+  assert.deepEqual(Buffer.from(ok.donnees.donnees, 'base64'), PNG);
+
+  assert.equal((await appel('espace/partenaire-logo?site=vide.exemple.fr', pres)).statut, 404, 'aucune icône : introuvable');
+  assert.equal((await appel('espace/partenaire-logo?site=redirige.exemple.fr', pres)).statut, 404);
+  const avant = demandes.length;
+  for (const site of ['interne.exemple.fr', 'http://127.0.0.1/', 'http://[::1]/', 'localhost', 'javascript:alert(1)', '']) {
+    assert.notEqual((await appel(`espace/partenaire-logo?site=${encodeURIComponent(site)}`, pres)).statut, 200, site);
+  }
+  assert.ok(!demandes.slice(avant).some(u => /interne|127\.0|::1|192\.168/.test(u)), 'aucune requête vers une adresse interne');
+});

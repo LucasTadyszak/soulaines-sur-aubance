@@ -562,10 +562,10 @@ function pageSouvenirs() {
     </div>
     <div id="panneau-albums" role="tabpanel" aria-labelledby="onglet-${choisie}">${grilleAlbums(choisie)}</div>` : '<p class="vide-titre">Les premiers albums arrivent bientôt.</p>'}
   </div></section>
-  <section class="bloc sans-haut"><div class="wrap"><div class="bandeau-photos panneau-doux">
+  ${annees.length ? `<section class="bloc sans-haut"><div class="wrap"><div class="bandeau-photos panneau-doux">
     <h2 class="titre-bloc">Vous y étiez ?</h2>
     <a class="btn" href="#/partager-mes-photos">${ICO.photo} Envoyer mes photos</a>
-  </div></div></section>`;
+  </div></div></section>` : ''}`;
 }
 
 const RATIOS = ['4 / 5', '4 / 3', '1 / 1', '3 / 4', '16 / 11', '4 / 5', '1 / 1', '4 / 3'];

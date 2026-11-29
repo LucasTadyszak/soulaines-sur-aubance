@@ -1273,7 +1273,7 @@ body:not(.dans-espace) .titre-bloc,
 }
 body:not(.dans-espace) .titre-page { font-size: clamp(2.75rem, 10vw, 4.5rem); }
 body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
-.vide-titre { font-family: var(--manuscrit); font-weight: 400; font-size: clamp(1.5rem, 4.5vw, 2rem); line-height: 1.15; color: var(--vert-nuit); }
+.vide-titre { margin: clamp(16px, 3vw, 28px) 0 clamp(32px, 6vw, 56px); font-family: var(--manuscrit); font-weight: 400; font-size: clamp(1.5rem, 4.5vw, 2rem); line-height: 1.15; color: var(--vert-nuit); }
 
 /* ---------- En-tête : logo, nom et slogan, puis la ligne du menu ---------- */
 .entete-site { background: rgba(255, 255, 255, .96); border-bottom: 1px solid #DDEEDF; }

@@ -28,12 +28,12 @@ et un **espace réservé aux bénévoles** (planning partagé des fêtes, inscri
 
 ## Modifier les contenus
 
-Tout ce qui s'affiche vient de quatre fichiers, dans `content/`. Après une modification, le site
+Tout ce qui s'affiche vient de quatre fichiers, dans `content/`. Les fichiers `evenements.json`, `albums.json` et `espace.json` (membres, plannings, historique) sont **livrés vides** : les fêtes, bénévoles et plannings se créent depuis l'espace du bureau. Les tests utilisent leurs propres données d'exemple (`tests/fixtures/`). Les albums se créent tout seuls : chaque fête **publique** a son album (`id-année`) dès le jour où elle a lieu, et l'envoi de photos n'est accepté que pour un album existant (fêtes à venir et événements privés : jamais). La règle est dans `albumsDesFetes` (`serveur/evenements.js`) ; `albums.json` ne sert qu'à ajouter des albums à la main. Après une modification, le site
 se met à jour tout seul à la prochaine publication.
 
 | Fichier | Contenu |
 | --- | --- |
-| `content/site.json` | téléphone, e-mail, adresse, réseaux sociaux ; partenaires ; documents de l'association ; assemblée générale ; adhésion et don |
+| `content/site.json` | téléphone, e-mail, adresse, réseaux sociaux ; documents de l'association ; assemblée générale ; adhésion et don |
 | `content/evenements.json` | les fêtes : date, horaires, lieu, tarifs, déroulé, ouverture des réservations |
 | `content/albums.json` | les albums du « Retour en images » |
 | `content/espace.json` | les prénoms de départ de l'espace bénévoles, les plannings modèles |
@@ -81,8 +81,17 @@ Ils ne sont écrits nulle part dans le dépôt : ce sont des variables d'environ
 | `CODE_SECOURS` | accès de secours, à garder par la personne qui gère l'hébergement (présidence perdue ou injoignable) |
 | `SESSION_SECRET` | clé qui protège les connexions (au moins 32 caractères, ne jamais la communiquer) |
 
-Pour changer un code : modifier la variable, puis relancer une publication (*Deployments → Redeploy*).
-Les personnes connectées avec l'ancien code doivent alors le saisir de nouveau.
+**`CODE_BENEVOLE` et `CODE_BUREAU` ne sont que des valeurs de départ.** Une fois la présidence en place, elle les change
+elle-même depuis le site (*Équipe → Codes d'accès*, avec son mot de passe pour confirmer), sans toucher à
+l'hébergement ni redéployer. Le code choisi est gardé dans `espace/acces.json` et remplace la variable ; le code
+en vigueur s'affiche dans cette page. Changer le code des bénévoles déconnecte les bénévoles (ils saisissent le nouveau) ;
+changer le code du bureau ne touche pas les comptes existants. Les deux codes (et `CODE_SECOURS`) doivent rester
+différents. Les changements sont notés au journal, sans le code. `CODE_SECOURS` et `SESSION_SECRET` ne se changent que
+dans l'hébergement.
+
+Pour changer un code depuis l'hébergement (par exemple si la présidence est bloquée) : un code choisi sur le site
+l'emporte sur la variable ; il faut alors le changer depuis le site, ou supprimer `espace/acces.json` du stockage.
+Les personnes connectées avec l'ancien code doivent le saisir de nouveau.
 Les prénoms proposés à l'entrée se gèrent dans **Gestion → Bénévoles et bureau**.
 
 ## Le bureau et la présidence

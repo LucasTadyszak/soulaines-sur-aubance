@@ -316,10 +316,147 @@ async function operer(nom, args) {
 }
 
 /* ---------- Suivi des tâches : avancement, commentaires, pièces jointes ---------- */
-async function changerAvancement(id, statut) {
+
+/* Planning : le tiroir des étapes terminées (ouvert ou fermé, il le reste d'un affichage à l'autre) */
+function basculerTiroir(bouton, eid) {
+  const t = bouton.closest('.termines');
+  const ouvert = t.dataset.ouvert !== 'true';
+  t.dataset.ouvert = String(ouvert);
+  bouton.setAttribute('aria-expanded', String(ouvert));
+  if (ouvert) TERMINEES_OUVERTES.add(eid || bouton.dataset.id); else TERMINEES_OUVERTES.delete(eid || bouton.dataset.id);
+}
+function clignoter(li) {
+  li.classList.remove('etape--flash'); void li.offsetWidth; li.classList.add('etape--flash');
+  setTimeout(() => li.classList.remove('etape--flash'), 1400);
+}
+// Saut vers une étape (case d'avancement, « Prochaine étape ») ; une étape rangée dans le tiroir : on l'ouvre d'abord
+async function allerEtape(id) {
+  const li = $(`.etape[data-etape="${id}"]`);
+  if (!li) return;
+  const t = li.closest('.termines');
+  if (t && t.dataset.ouvert !== 'true') { basculerTiroir($('.termines__bascule', t)); await attendre(animationsPermises() ? 520 : 0); }
+  li.scrollIntoView({ block: 'center', behavior: animationsPermises() ? 'smooth' : 'auto' });
+  clignoter(li);
+}
+
+/* Planning : mouvements d'une étape qui passe à « Terminé » (ou qui en sort). Ils jouent sur la page
+   affichée ; la page est ensuite redessinée avec les nouvelles données (sans animation si l'appareil la refuse). */
+const COURBE_ETAPE = 'cubic-bezier(.28, .11, .32, 1)';
+function replierLigne(el) {
+  if (!el.animate) return Promise.resolve();
+  const cs = getComputedStyle(el), h = el.getBoundingClientRect().height;
+  el.style.overflow = 'hidden';
+  return el.animate([
+    { height: `${h}px`, opacity: 1, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, borderTopWidth: cs.borderTopWidth },
+    { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px' },
+  ], { duration: 460, easing: COURBE_ETAPE, fill: 'forwards' }).finished.catch(() => {});
+}
+function deplierLigne(el) {
+  if (!el.animate || !animationsPermises()) return;
+  const cs = getComputedStyle(el), h = el.getBoundingClientRect().height;
+  el.style.overflow = 'hidden';
+  el.animate([
+    { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px' },
+    { height: `${h}px`, opacity: 1, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom },
+  ], { duration: 460, easing: COURBE_ETAPE }).finished.then(() => { el.style.overflow = ''; }).catch(() => {});
+}
+// La pastille de l'étape s'envole vers le tiroir et atterrit à la place de la prochaine pastille (ou en haut de la liste s'il n'existe pas encore)
+function cibleVol() {
+  const pu = $('.termines__puces');
+  if (!pu || !pu.offsetParent) { const z = $('.liste-etapes').getBoundingClientRect(); return { left: z.left + 44, top: z.top + 8, width: 30, height: 30 }; }
+  const r = pu.getBoundingClientRect(), complet = $$('.puce', pu).length >= 4;
+  return { left: complet ? r.right - 30 : r.right - 4, top: r.top + (r.height - 30) / 2, width: 30, height: 30 };
+}
+function volerVers(depuis, b) {
+  if (!depuis || !document.body.animate) return;
+  const a = depuis.getBoundingClientRect();
+  const rond = document.createElement('span');
+  rond.className = 'vol'; rond.setAttribute('aria-hidden', 'true'); rond.innerHTML = ICO.ok;
+  Object.assign(rond.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` });
+  document.body.append(rond);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+  const dy = Math.min(Math.max(b.top + b.height / 2, 24), innerHeight - 40) - (a.top + a.height / 2);
+  rond.animate([
+    { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+    { transform: `translate(${dx * 0.3}px, ${dy * 0.3 - 60}px) scale(1.3)`, opacity: 1, offset: 0.35 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.55)`, opacity: 0.95 },
+  ], { duration: 900, easing: 'cubic-bezier(.45, .05, .3, 1)' }).finished.then(() => rond.remove(), () => rond.remove());
+}
+// Cases, anneau de la prochaine étape et chiffres, mis à jour sur la page affichée
+function majAvance() {
+  const segs = $$('.seg'), faites = segs.filter(x => x.classList.contains('seg--fait')).length;
+  const prochaine = segs.find(x => !x.classList.contains('seg--fait'));
+  segs.forEach(x => x.classList.toggle('seg--suite', x === prochaine));
+  const ch = $('.avance__chiffres');
+  if (!ch || !segs.length) return;
+  $('b', ch).textContent = `${faites} sur ${segs.length}`;
+  const pct = $('span', ch); if (pct) pct.textContent = ` · ${Math.round(100 * faites / segs.length)} %`;
+}
+async function animerAvancement(id, avant, apres) {
+  const li = $(`.etape[data-etape="${id}"]`), seg = $(`.seg[data-id="${id}"]`);
+  if (!li || !seg) return;
+  const etiquette = $('.avancement', li);
+  if (etiquette) etiquette.className = `avancement avancement--${apres}`;
+  seg.classList.toggle('seg--fait', apres === 'termine');
+  seg.classList.toggle('seg--cours', apres === 'en-cours');
+  majAvance();
+  if (avant !== 'termine' && apres === 'termine') {
+    // la ligne se coche et se barre, la case se remplit, la pastille s'envole vers le tiroir, la ligne se replie
+    const rond = $('.etape__num', li);
+    li.classList.add('etape--fait-anim');
+    rond.innerHTML = ICO.ok.replace('class="ico"', 'class="ico coche"');
+    const suite = $('.avance__suite'); if (suite) suite.classList.add('suite--sort');
+    await attendre(300);
+    volerVers(rond, cibleVol());
+    await attendre(350);
+    const phase = li.closest('.phase');
+    await replierLigne(phase && $$('.etape', phase).length === 1 ? phase : li);
+  } else if (avant === 'termine' && apres !== 'termine') {
+    // l'étape est rouverte : elle quitte le tiroir
+    const t = li.closest('.termines');
+    await replierLigne(t && $$('.etape', t).length === 1 ? t : li);
+  }
+}
+// Après le redessin de la page : le tiroir et son compteur réagissent, l'étape rouverte reprend sa place
+function apresAvancement(id, avant, apres, { avaitFocus, avaitTiroir }) {
+  const anime = animationsPermises();
+  const suite = $('.avance__suite');
+  if (anime && suite && (avant === 'termine') !== (apres === 'termine')) suite.classList.add('suite--entre');
+  if (avant !== 'termine' && apres === 'termine') {
+    const t = $('.termines');
+    if (t && anime) {
+      if (!avaitTiroir) t.classList.add('termines--arrive');
+      $('.termines__n', t).classList.add('termines__n--rebond');
+      const puce = $(`.puce[data-s="${id}"]`, t) || $('.puce--plus', t);
+      if (puce) puce.classList.add('puce--nouvelle');
+      const li = $(`.etape[data-etape="${id}"]`, t);
+      if (li && t.dataset.ouvert === 'true') { deplierLigne(li); clignoter(li); }
+    }
+    // la ligne a disparu avec le menu qui avait le focus : il passe au tiroir
+    if (avaitFocus) { const b = $('.termines__bascule'); if (b) b.focus({ preventScroll: true }); }
+  } else if (avant === 'termine' && apres !== 'termine') {
+    const li = $(`.etape[data-etape="${id}"]`);
+    if (!li) return;
+    if (anime) { deplierLigne(li); clignoter(li); }
+    if (avaitFocus) { const sel = $('select', li); if (sel) sel.focus({ preventScroll: true }); }
+  }
+}
+let FILE_AVANCEMENT = Promise.resolve();   // les changements s'enchaînent : une animation à la fois
+function changerAvancement(id, statut) {
+  FILE_AVANCEMENT = FILE_AVANCEMENT.then(() => appliquerAvancement(id, statut)).catch(() => {});
+  return FILE_AVANCEMENT;
+}
+async function appliquerAvancement(id, statut) {
+  const { s } = trouverEtape(id);
+  const avant = (s && s.statut) || 'a-faire';
   const r = await operer('etape-avancement', { id, statut });
+  if (!r.ok) { rendre({ garderScroll: true }); return; }
+  const li = $(`.etape[data-etape="${id}"]`);
+  const contexte = { avaitFocus: !!li && li.contains(document.activeElement), avaitTiroir: !!$('.termines') };
+  if (animationsPermises()) await animerAvancement(id, avant, statut);
   rendre({ garderScroll: true });
-  if (r.ok) toast({ 'a-faire': 'Tâche remise à faire.', 'en-cours': 'Tâche en cours.', termine: 'Tâche terminée. Merci !' }[statut]);
+  apresAvancement(id, avant, statut, contexte);
+  toast({ 'a-faire': 'Tâche remise à faire.', 'en-cours': 'Tâche en cours.', termine: 'Tâche terminée. Merci !' }[statut]);
 }
 async function envoyerSuivi(f) {
   const id = f.dataset.etape;

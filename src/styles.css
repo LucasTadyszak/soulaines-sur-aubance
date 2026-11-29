@@ -904,9 +904,6 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
 .orga__titre { font-size: clamp(1.875rem, 6vw, 2.5rem); line-height: 1.06; letter-spacing: -.03em; }
 .orga__titre + .meta { margin-top: 4px; }
 .orga__statut { align-self: center; }
-.orga__jauge { display: grid; gap: 6px; }
-.jauge { display: block; height: 6px; border-radius: 999px; overflow: hidden; background: var(--creme); }
-.jauge > span { display: block; height: 100%; border-radius: 999px; background: var(--vert); }
 /* filtres : contrôle segmenté */
 .filtres { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; width: 100%; max-width: 480px; padding: 3px; border-radius: 12px; background: var(--creme); }
 .filtre { min-height: 44px; padding: 6px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--nuit); font-weight: 600; font-size: .9375rem; line-height: 1.15; }
@@ -1604,6 +1601,105 @@ label.avancement::after { content: ''; position: absolute; right: 10px; top: 50%
 .etape__echeance--retard { color: var(--rouge); }
 .pastille-retard { display: inline-flex; align-items: center; margin-left: 6px; padding: 5px 10px; border-radius: 999px; background: #FBE4E1; color: var(--rouge); font-family: var(--texte); font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1; vertical-align: middle; }
 .etape--terminee .etape__titre { text-decoration: line-through; text-decoration-color: rgba(0, 0, 0, .25); }
+
+/* ---------- Planning : avancement (une case par étape) et tiroir des étapes terminées ----------
+   Les états (cases pleines, tiroir fermé) sont dans le HTML : sans animation, tout s'affiche tel quel.
+   Les mouvements (entrée des cases, étape qui s'envole vers le tiroir) sont ajoutés par app.js et espace.js. */
+.avance { display: grid; gap: 10px; }
+.avance__tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; }
+.avance__titre { font-family: var(--texte); font-size: 1rem; font-weight: 700; letter-spacing: -.012em; }
+.avance__chiffres { font-size: .9375rem; color: var(--gris); font-variant-numeric: tabular-nums; }
+.avance__chiffres b { color: var(--nuit); font-weight: 700; }
+.avance__postes { display: flex; align-items: center; gap: 10px; font-size: .875rem; color: var(--gris); }
+.avance__postes b { font-weight: 600; color: var(--lien-gris); }
+.avance__postes .mini-jauge { flex: none; width: 110px; margin: 0; }
+/* les cases : pleine = terminée, à moitié = en cours, anneau jaune = la prochaine */
+.segs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; height: 14px; }
+.seg { position: relative; border-radius: 6px; background: var(--creme); cursor: pointer; }
+.seg > i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: var(--vert); transition: width .55s var(--courbe); }
+.seg--fait > i { width: 100%; }
+.seg--cours > i { width: 55%; background: repeating-linear-gradient(135deg, #F2A93B 0 5px, #F6C26E 5px 10px); }
+.seg--suite { box-shadow: 0 0 0 2px rgba(242, 169, 59, .6); animation: seg-respire 2.2s ease-in-out infinite; }
+.avance--intro .seg--fait > i, .avance--intro .seg--cours > i { animation: seg-remplit .55s var(--courbe) backwards; animation-delay: calc(var(--i) * 55ms); }
+@keyframes seg-remplit { from { width: 0; } }
+@keyframes seg-respire { 50% { box-shadow: 0 0 0 4px rgba(242, 169, 59, .3); } }
+.seg::after { content: attr(data-nom); position: absolute; z-index: 5; bottom: calc(100% + 9px); left: 50%; padding: 5px 10px; border-radius: 8px; background: var(--nuit); color: #fff; font-size: .8125rem; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transform: translate(-50%, 4px); transition: opacity .18s, transform .18s var(--courbe); }
+.seg:hover::after { opacity: 1; transform: translate(-50%, 0); }
+.seg:nth-child(-n+3)::after { left: 0; transform: translate(0, 4px); }
+.seg:nth-child(-n+3):hover::after { transform: none; }
+.seg:nth-last-child(-n+3)::after { left: auto; right: 0; transform: translate(0, 4px); }
+.seg:nth-last-child(-n+3):hover::after { transform: none; }
+/* rappel de la prochaine étape */
+.avance__suite { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; font-size: .9375rem; transition: opacity .2s, transform .2s var(--courbe); }
+.suite__lib { font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #8A5300; }
+.suite__btn { padding: 0; border: 0; background: none; color: var(--vert); font: inherit; font-weight: 700; text-align: left; text-decoration: underline; text-decoration-color: rgba(30, 107, 74, .3); text-underline-offset: 3px; cursor: pointer; }
+.suite__btn:hover { text-decoration-color: currentColor; }
+.suite__btn:focus-visible { outline: 3px solid var(--vert); outline-offset: 2px; border-radius: 4px; }
+.suite__date { color: var(--gris); }
+.suite--sort { opacity: 0; transform: translateY(-6px); }
+.suite--entre { animation: suite-entre .45s var(--courbe) both; }
+@keyframes suite-entre { from { opacity: 0; transform: translateY(8px); } }
+.pastille-suite { display: inline-flex; padding: 2px 10px; border-radius: 999px; background: var(--soleil-pale); color: #8A5300; font-size: .75rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.etape--prochaine { background: linear-gradient(90deg, rgba(255, 240, 207, .6), rgba(255, 240, 207, 0) 60%); box-shadow: inset 3px 0 0 var(--soleil); }
+.orga__vide--bravo { color: var(--vert); text-align: center; }
+/* le tiroir : pastilles numérotées des étapes rangées */
+.termines { border-bottom: 1px solid var(--trait-doux); }
+.termines__titre { margin: 0; font: inherit; }
+.termines__bascule { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 12px clamp(20px, 4vw, 28px); border: 0; background: var(--blanc); color: var(--nuit); font: inherit; text-align: left; cursor: pointer; transition: background-color .2s var(--courbe); }
+.termines__bascule:hover { background: var(--doux); }
+.termines__bascule:focus-visible { outline: 3px solid var(--vert); outline-offset: -3px; }
+.termines__puces { display: flex; flex: none; padding-left: 4px; }
+.puce { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-left: -4px; border-radius: 50%; background: var(--vert); box-shadow: 0 0 0 2.5px var(--blanc); color: #fff; font-size: .6875rem; font-weight: 700; font-variant-numeric: tabular-nums; transition: margin-left .45s var(--courbe); }
+.puce--plus { background: var(--menthe-fonce); color: var(--vert); }
+.termines[data-ouvert="true"] .puce, .termines__bascule:hover .puce { margin-left: 2px; }
+.termines__texte { display: grid; flex: 1; min-width: 0; gap: 1px; }
+.termines__texte b { font-weight: 700; font-size: 1rem; letter-spacing: -.012em; font-variant-numeric: tabular-nums; }
+.termines__texte small { overflow: hidden; font-size: .875rem; color: var(--gris); text-overflow: ellipsis; white-space: nowrap; }
+.termines__n { display: inline-block; }
+.termines__chevron { display: grid; flex: none; place-items: center; color: var(--vert); }
+.termines__chevron .ico { width: 20px; height: 20px; transform: rotate(90deg); transition: transform .4s var(--courbe); }
+.termines[data-ouvert="true"] .termines__chevron .ico { transform: rotate(-90deg); }
+/* ouverture : la hauteur se déplie, puis les lignes arrivent l'une après l'autre (fermé : invisible et hors de la navigation au clavier) */
+.termines__zone { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s var(--courbe); }
+.termines[data-ouvert="true"] .termines__zone { grid-template-rows: 1fr; }
+.termines__interieur { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s .5s; }
+.termines[data-ouvert="true"] .termines__interieur { visibility: visible; transition-delay: 0s; }
+.etapes--finies .etape { padding-top: 12px; padding-bottom: 12px; opacity: 0; transform: translateY(-10px); transition: opacity .3s var(--courbe), transform .3s var(--courbe); }
+.termines[data-ouvert="true"] .etapes--finies .etape { opacity: 1; transform: none; transition-duration: .45s; transition-delay: calc(var(--k, 0) * 55ms + 90ms); }
+.etapes--finies .etape__titre { font-size: 1rem; }
+.etapes--finies .suivi, .etapes--finies .etape__inscrits, .etapes--finies .etape__consignes { display: none; }
+.etapes--finies .etape__num { background: var(--menthe); color: var(--vert); }
+.liste-etapes:not([data-filtre="tout"]) .termines { display: none; }
+/* mouvements ajoutés par le script quand une étape passe à « Terminé » */
+.etape__intitule { background: linear-gradient(currentColor, currentColor) 0 58% / 0% 2px no-repeat; transition: background-size .5s var(--courbe) .15s, color .4s .25s; }
+.etape--fait-anim .etape__intitule { background-size: 100% 2px; color: var(--gris); }
+.etape--fait-anim { box-shadow: none; background: var(--menthe); transition: background-color .5s; }
+.etape--fait-anim .etape__num { background: var(--vert); color: #fff; animation: pop-rond .55s cubic-bezier(.2, 1.4, .4, 1) both; }
+.etape--fait-anim .etape__num .ico { width: 16px; height: 16px; stroke-width: 2.6; }
+.etape--fait-anim .etape__action, .etape--fait-anim .pastille-suite { opacity: 0; transition: opacity .3s; }
+@keyframes pop-rond { 0% { transform: scale(.7); } 55% { transform: scale(1.25); } 100% { transform: none; } }
+.coche path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: trace-coche .4s ease-out .1s forwards; }
+@keyframes trace-coche { to { stroke-dashoffset: 0; } }
+.etape--flash { animation: etape-flash 1.3s var(--courbe); }
+@keyframes etape-flash { 0%, 40% { box-shadow: inset 0 0 0 2px var(--vert); } }
+.termines__n--rebond { animation: rebond-n .6s cubic-bezier(.2, 1.6, .4, 1) .05s both; }
+@keyframes rebond-n { 40% { transform: scale(1.5); color: var(--vert); } }
+.termines--arrive { animation: tiroir-arrive .55s var(--courbe) both; }
+@keyframes tiroir-arrive { from { opacity: 0; transform: translateY(-14px); } }
+.puce--nouvelle { animation: puce-arrive .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes puce-arrive { from { opacity: 0; transform: scale(.3); } }
+.vol { position: fixed; z-index: 70; display: grid; place-items: center; border-radius: 50%; background: var(--vert); color: #fff; box-shadow: 0 8px 22px rgba(30, 107, 74, .5); pointer-events: none; }
+.vol .ico { width: 16px; height: 16px; stroke-width: 2.6; }
+/* « réduire les animations » : la case suivante garde son anneau fixe, rien ne bouge */
+@media (prefers-reduced-motion: reduce) { .seg--suite { animation: none; } }
+/* impression : le tiroir est déplié, la feuille de route liste toutes les étapes */
+@media print {
+  .termines__zone { grid-template-rows: 1fr; }
+  .termines__interieur { overflow: visible; visibility: visible; }
+  .etapes--finies .etape { opacity: 1; transform: none; }
+  .termines__puces, .termines__chevron, .segs, .avance__suite, .pastille-suite { display: none; }
+  .termines__bascule { background: none; }
+}
 
 /* ---------- Planning : fil de suivi d'une tâche ---------- */
 .suivi { margin-top: 6px; border-radius: var(--r-s); }

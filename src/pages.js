@@ -1004,6 +1004,7 @@ const BADGES = {
 
 let FILTRE_ORGA = 'tout';
 const SUIVI_OUVERT = new Set();   // tâches dont le fil de suivi est déplié (gardé d'un affichage à l'autre)
+const TERMINEES_OUVERTES = new Set();   // plannings dont le tiroir des étapes terminées est ouvert (fermé par défaut)
 const AVANCEMENTS = [['a-faire', 'À faire'], ['en-cours', 'En cours'], ['termine', 'Terminé']];
 // Peut suivre une tâche (avancement, commentaires, pièces) : les personnes inscrites, sa ou son responsable, le bureau
 const peutSuivre = (s, moi) => estBureau(moi) || (s.inscrits || []).includes(moi.id) || s.referent === moi.id;
@@ -1042,7 +1043,10 @@ function filSuivi(s, moi) {
     </form>` : '<p class="meta">Inscrivez-vous à la tâche pour participer au suivi.</p>'}
   </details>`;
 }
-function etape(s, moi, n) {
+const estTerminee = s => (s.statut || 'a-faire') === 'termine';
+const numEtape = n => String(n).padStart(2, '0');
+// suivante : c'est la prochaine étape à faire (elle porte une pastille) ; k : rang dans le tiroir des terminées (apparition en cascade)
+function etape(s, moi, n, { suivante = false, k = 0 } = {}) {
   const finie = passee(s);
   const libres = (s.places || 0) - (s.inscrits || []).length;
   const inscrit = (s.inscrits || []).includes(moi.id);
@@ -1063,10 +1067,10 @@ function etape(s, moi, n) {
   const avancement = peutSuivre(s, moi)
     ? `<label class="avancement avancement--${statut}"><span class="sr-only">Avancement de « ${s.titre} »</span><select data-action="avancement" data-id="${s.id}">${AVANCEMENTS.map(([v, l]) => `<option value="${v}"${v === statut ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`
     : `<span class="avancement avancement--${statut}">${AVANCEMENTS.find(x => x[0] === statut)[1]}</span>`;
-  return `<li class="etape${statut === 'termine' ? ' etape--passee' : ''}${statut === 'termine' ? ' etape--terminee' : ''}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
-    <span class="etape__num" aria-hidden="true">${String(n).padStart(2, '0')}</span>
+  return `<li class="etape${statut === 'termine' ? ' etape--passee' : ''}${statut === 'termine' ? ' etape--terminee' : ''}${suivante ? ' etape--prochaine' : ''}" style="--k:${k}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
+    <span class="etape__num" aria-hidden="true">${numEtape(n)}</span>
     <div class="etape__corps">
-      <h3 class="etape__titre">${s.titre} ${BADGES[s.acces]()} ${avancement}${pastilleRetard}</h3>
+      <h3 class="etape__titre"><span class="etape__intitule">${s.titre}</span> ${BADGES[s.acces]()} ${avancement}${suivante ? '<span class="pastille-suite">Prochaine étape</span>' : ''}${pastilleRetard}</h3>
       ${s.note ? `<p class="etape__consignes">${s.note}</p>` : ''}
       <p class="etape__infos">
         <span>${ICO.date} ${s.date ? dateAbregee(s.date) : 'Date à fixer'}</span>
@@ -1080,6 +1084,41 @@ function etape(s, moi, n) {
     </div>
     <div class="etape__action">${action}${modifier}</div>
   </li>`;
+}
+
+/* Planning : avancement (une case par étape, dans l'ordre du calendrier) et postes pourvus */
+function avanceHtml(ordre, numeros, suivante, c) {
+  const total = ordre.length, faites = ordre.filter(estTerminee).length;
+  const enCours = ordre.filter(s => s.statut === 'en-cours').length;
+  const s_ = total > 1 ? 's' : '';
+  const texte = `${faites} sur ${total} étape${s_} terminée${s_}`;
+  const cases = ordre.map((s, k) => `<span class="seg${estTerminee(s) ? ' seg--fait' : s.statut === 'en-cours' ? ' seg--cours' : ''}${suivante && suivante.id === s.id ? ' seg--suite' : ''}" style="--i:${k}" data-action="aller-etape" data-id="${s.id}" data-nom="${numEtape(numeros[s.id])} · ${s.titre}"><i></i></span>`).join('');
+  const suite = suivante
+    ? `<span class="suite__lib">Prochaine étape</span><button class="suite__btn" type="button" data-action="aller-etape" data-id="${suivante.id}">${numEtape(numeros[suivante.id])} · ${suivante.titre}</button>${suivante.date ? `<span class="suite__date">${dateCourte(suivante.date)}</span>` : ''}`
+    : '<span class="suite__lib">Toutes les étapes sont terminées</span>';
+  return `<section class="avance" aria-labelledby="titre-avance">
+          <div class="avance__tete">
+            <h2 class="avance__titre" id="titre-avance">Avancement</h2>
+            <p class="avance__chiffres"><b>${faites} sur ${total}</b> étape${s_} terminée${s_}<span aria-hidden="true"> · ${Math.round(100 * faites / total)} %</span></p>
+          </div>
+          <div class="segs" role="progressbar" aria-labelledby="titre-avance" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${faites}" aria-valuetext="${texte}${enCours ? `, ${enCours} en cours` : ''}">${cases}</div>
+          <p class="avance__suite">${suite}</p>
+          <p class="avance__postes"><span class="mini-jauge" aria-hidden="true"><span style="width:${c.pct}%"></span></span><b>${c.pris} postes pourvus sur ${c.total}</b></p>
+        </section>`;
+}
+
+/* Planning : les étapes terminées sont rangées dans un tiroir fermé, pour garder les prochaines étapes en tête */
+function tiroirHtml(finies, numeros, moi, eid) {
+  const n = finies.length, ouvert = TERMINEES_OUVERTES.has(eid);
+  const puces = finies.slice(0, 4).map((s, k) => `<span class="puce" data-s="${s.id}" style="--k:${k}">${numEtape(numeros[s.id])}</span>`).join('') + (n > 4 ? `<span class="puce puce--plus">+${n - 4}</span>` : '');
+  return `<section class="termines" data-ouvert="${ouvert}" aria-labelledby="titre-termines">
+        <h2 class="termines__titre" id="titre-termines"><button class="termines__bascule" type="button" data-action="tiroir" data-id="${eid}" aria-expanded="${ouvert}" aria-controls="zone-termines">
+          <span class="termines__puces" aria-hidden="true">${puces}</span>
+          <span class="termines__texte"><b><span class="termines__n">${n}</span> ${n > 1 ? 'étapes terminées' : 'étape terminée'}</b><small>${finies.map(s => s.titre).join(', ')}</small></span>
+          <span class="termines__chevron" aria-hidden="true">${ICO.suivant}</span>
+        </button></h2>
+        <div class="termines__zone" id="zone-termines"><div class="termines__interieur"><ol class="etapes etapes--finies">${finies.map((s, k) => etape(s, moi, numeros[s.id], { k })).join('')}</ol></div></div>
+      </section>`;
 }
 
 function pageManif(id) {
@@ -1096,15 +1135,20 @@ function pageManif(id) {
   }
   const liste = ORGA[e.id].slice().sort(parDate);
   const isoVeille = isoPlus(e.date, -1);
-  const phases = [
-    { titre: 'Avant l’événement', l: liste.filter(s => !s.date || s.date < isoVeille) },
-    { titre: 'La veille', l: liste.filter(s => s.date === isoVeille) },
-    { titre: 'Le jour J', l: liste.filter(s => s.date === e.date) },
-    { titre: 'Le lendemain', l: liste.filter(s => s.date && s.date > e.date) },
+  const parPhase = l => [
+    { titre: 'Avant l’événement', l: l.filter(s => !s.date || s.date < isoVeille) },
+    { titre: 'La veille', l: l.filter(s => s.date === isoVeille) },
+    { titre: 'Le jour J', l: l.filter(s => s.date === e.date) },
+    { titre: 'Le lendemain', l: l.filter(s => s.date && s.date > e.date) },
   ].filter(p => p.l.length);
+  // Les numéros suivent le calendrier, terminées comprises : une étape garde son numéro quand elle passe dans le tiroir
+  const ordre = parPhase(liste).flatMap(p => p.l);
+  const numeros = Object.fromEntries(ordre.map((s, k) => [s.id, k + 1]));
+  const finies = ordre.filter(estTerminee);
+  const phases = parPhase(liste.filter(s => !estTerminee(s)));
+  const suivante = phases.length ? phases[0].l[0] : null;
   const c = compte(e.id);
   const brouillon = enBrouillon(e.id);
-  let n = 0;
   return `${bandeCoulisses('planning')}
   <section class="bloc bloc--serre"><div class="wrap orga">
     <nav class="orga__liste" aria-label="Manifestations">
@@ -1123,13 +1167,15 @@ function pageManif(id) {
           <span class="statut orga__statut${brouillon ? ' statut--brouillon' : ''}">${brouillon ? 'Brouillon' : 'Inscriptions ouvertes'}</span>
         </div>
         ${brouillon ? `<div class="orga__brouillon"><p>${ICO.cadenas} Seul le bureau voit ce planning.</p><button class="btn btn--petit" type="button" data-action="publier" data-id="${e.id}">${ICO.ok} Ouvrir les inscriptions</button></div>` : ''}
-        <div class="orga__jauge"><span class="jauge" aria-hidden="true"><span style="width:${c.pct}%"></span></span><p class="meta"><b>${c.pris} postes pourvus sur ${c.total}</b></p></div>
+        ${ordre.length ? avanceHtml(ordre, numeros, suivante, c) : ''}
         <div class="filtres" role="group" aria-label="Afficher les étapes">
           ${[['tout', 'Toutes'], ['manque', 'À pourvoir'], ['moi', 'Mes inscriptions']].map(([v, l]) => `<button class="filtre" type="button" aria-pressed="${FILTRE_ORGA === v}" data-action="filtre" data-filtre="${v}">${l}</button>`).join('')}
         </div>
       </header>
       <div class="liste-etapes" data-filtre="${FILTRE_ORGA}">
-        ${phases.length ? phases.map(p => `<section class="phase"><h2 class="phase__titre">${p.titre}</h2><ol class="etapes">${p.l.map(s => etape(s, moi, ++n)).join('')}</ol></section>`).join('')
+        ${finies.length ? tiroirHtml(finies, numeros, moi, e.id) : ''}
+        ${phases.length ? phases.map(p => `<section class="phase"><h2 class="phase__titre">${p.titre}</h2><ol class="etapes">${p.l.map(s => etape(s, moi, numeros[s.id], { suivante: !!suivante && s.id === suivante.id })).join('')}</ol></section>`).join('')
+          : finies.length ? '<p class="orga__vide orga__vide--bravo">Toutes les étapes sont terminées : bravo à l’équipe !</p>'
           : '<p class="orga__vide">Aucune étape pour l’instant.</p>'}
       </div>
       <footer class="orga__pied">

@@ -6,14 +6,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { creerApp } from '../serveur/app.js';
 import { stockageFichiers, avecPrefixe, stockageDeEnv } from '../serveur/stockage.js';
+import { graine, ALBUMS_TEST } from './fixtures/donnees.mjs';
 
 const ENV = { SESSION_SECRET: 'x'.repeat(40), CODE_BENEVOLE: 'ABCD-2345', CODE_BUREAU: 'WXYZ-6789-KLMN', PAUSE_ECHEC_MS: '0', LOGS_HTTP: '0' };
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(400, 7), Buffer.from([0xff, 0xd9])]);
 
 function nouveau(extra = {}) {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'cdf-'));
+  graine(dossier);
   const horloge = { t: Date.parse('2026-11-23T10:00:00Z') };
-  const app = creerApp({ stockage: stockageFichiers(dossier), env: { ...ENV, ...extra }, maintenant: () => horloge.t });
+  const app = creerApp({ stockage: stockageFichiers(dossier), env: { ...ENV, ...extra }, maintenant: () => horloge.t, albums: ALBUMS_TEST });
   const appel = async (methode, chemin, { corps, cookie, ip = '10.0.0.1', formData, entetes = {} } = {}) => {
     const h = new Headers({ host: 'localhost', 'x-forwarded-for': ip, ...entetes });
     if (cookie) h.set('cookie', cookie);
@@ -352,6 +354,74 @@ test('session : expiration, changement de code, déconnexion', async () => {
   assert.match(sortie.set[0], /Max-Age=0/);
 });
 
+test('code des bénévoles : la présidence le lit et le change depuis le site', async () => {
+  const api = nouveau({ CODE_SECOURS: 'SECOURS-1234' });
+  const pres = await presidente(api);
+  const MDP = 'un-mot-de-passe-solide';
+  // Au départ : le code de l'hébergement
+  const lu = await api.appel('GET', 'espace/code-benevole', { cookie: pres });
+  assert.deepEqual(lu.donnees, { code: 'ABCD-2345', personnalise: false });
+
+  // Réservé à la présidence : ni les bénévoles, ni un autre membre du bureau, ni un visiteur
+  const benevole = await entrer(api, 'ABCD-2345', 'nadia');
+  assert.equal((await api.appel('GET', 'espace/code-benevole', { cookie: benevole })).statut, 403);
+  assert.equal((await api.appel('POST', 'espace/code-benevole', { cookie: benevole, corps: { code: 'PIRATE-1234', motDePasse: MDP } })).statut, 403);
+  assert.equal((await api.appel('GET', 'espace/code-benevole')).statut, 401);
+  await inscrireBureau(api, { prenom: 'Paul', email: 'paul@exemple.fr' });
+  await api.appel('POST', 'espace/compte-accepter', { cookie: pres, corps: { id: (await api.appel('GET', 'espace/etat', { cookie: pres })).donnees.etat.equipe.demandes[0].id } });
+  const paul = (await connecterBureau(api, 'paul@exemple.fr')).cookie;
+  assert.equal((await api.appel('GET', 'espace/code-benevole', { cookie: paul })).statut, 403, 'un membre du bureau n’est pas la présidence');
+
+  // Confirmation par mot de passe, longueur minimale, pas le code du bureau ni celui de secours
+  const change = corps => api.appel('POST', 'espace/code-benevole', { cookie: pres, corps });
+  assert.equal((await change({ code: 'NOUVEAU-2027', motDePasse: 'mauvais-mot-de-passe' })).statut, 403);
+  assert.equal((await change({ code: 'ab-1', motDePasse: MDP })).donnees.erreur, 'code-court');
+  assert.equal((await change({ code: 'wxyz 6789 klmn', motDePasse: MDP })).donnees.erreur, 'code-pris', 'le code du bureau ne peut pas servir aux bénévoles');
+  assert.equal((await change({ code: 'secours-1234', motDePasse: MDP })).donnees.erreur, 'code-pris');
+  assert.equal((await api.appel('GET', 'espace/code-benevole', { cookie: pres })).donnees.code, 'ABCD-2345', 'rien n’a changé');
+
+  // Changement : l'ancien code et les anciennes sessions s'arrêtent, le nouveau fonctionne
+  const ok = await change({ code: ' Nouveau-2027 ', motDePasse: MDP });
+  assert.equal(ok.statut, 200);
+  assert.deepEqual((await api.appel('GET', 'espace/code-benevole', { cookie: pres })).donnees, { code: 'Nouveau-2027', personnalise: true });
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: benevole })).statut, 401, 'les bénévoles connectés doivent ressaisir le code');
+  assert.equal((await api.appel('POST', 'espace/connexion', { corps: { code: 'ABCD-2345' } })).statut, 401);
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: pres })).statut, 200, 'la présidence reste connectée');
+  const apres = await entrer(api, 'nouveau 2027', 'nadia');
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: apres })).statut, 200);
+  // Une opération de bénévole fonctionne avec le nouveau code
+  assert.equal((await api.appel('GET', 'espace/session', { cookie: apres })).donnees.role, 'benevole');
+
+  // Le code est gardé même si la variable de l'hébergement change ; jamais écrit dans le journal
+  const meme = JSON.stringify((await api.appel('GET', 'espace/journal', { cookie: pres })).donnees);
+  assert.match(meme, /acces\.code-benevole/);
+  assert.doesNotMatch(meme, /ouveau-2027/i);
+});
+
+test('code du bureau : la présidence le change depuis le site', async () => {
+  const api = nouveau({ CODE_SECOURS: 'SECOURS-1234' });
+  const pres = await presidente(api);
+  const MDP = 'un-mot-de-passe-solide';
+  assert.deepEqual((await api.appel('GET', 'espace/code-bureau', { cookie: pres })).donnees, { code: CODE_BUREAU, personnalise: false });
+  const benevole = await entrer(api, 'ABCD-2345', 'nadia');
+  assert.equal((await api.appel('GET', 'espace/code-bureau', { cookie: benevole })).statut, 403);
+  assert.equal((await api.appel('GET', 'espace/code-bureau')).statut, 401);
+  const change = corps => api.appel('POST', 'espace/code-bureau', { cookie: pres, corps });
+  assert.equal((await change({ code: 'BUREAU-2027', motDePasse: 'mauvais-mot-de-passe' })).statut, 403);
+  assert.equal((await change({ code: 'abcd 2345', motDePasse: MDP })).donnees.erreur, 'code-pris', 'pas le code des bénévoles');
+  assert.equal((await change({ code: 'secours-1234', motDePasse: MDP })).donnees.erreur, 'code-pris');
+  assert.equal((await change({ code: 'court', motDePasse: MDP })).donnees.erreur, 'code-court');
+  assert.equal((await change({ code: 'Bureau-2027', motDePasse: MDP })).statut, 200);
+  // Ancien code refusé, nouveau accepté ; la présidence et les bénévoles restent connectés
+  assert.equal((await inscrireBureau(api, { prenom: 'Paul', email: 'paul@exemple.fr', code: CODE_BUREAU })).statut, 401);
+  assert.equal((await inscrireBureau(api, { prenom: 'Paul', email: 'paul@exemple.fr', code: 'bureau 2027' })).statut, 200);
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: pres })).statut, 200);
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: benevole })).statut, 200);
+  // Le code des bénévoles ne peut plus être celui du bureau (nouveau)
+  const r = await api.appel('POST', 'espace/code-benevole', { cookie: pres, corps: { code: 'BUREAU-2027', motDePasse: MDP } });
+  assert.equal(r.donnees.erreur, 'code-pris');
+});
+
 test('souvenir : cookie durable seulement si demandé', async () => {
   const api = nouveau();
   const c = await api.appel('POST', 'espace/connexion', { corps: { code: 'ABCD-2345' } });
@@ -496,7 +566,7 @@ test('requêtes venant d’un autre site refusées ; route inconnue', async () =
 test('mode Vercel : le chemin arrive en paramètre (?path=)', async () => {
   const api = nouveau();
   const dossier = api.dossier;
-  const app = creerApp({ stockage: stockageFichiers(dossier), env: ENV });
+  const app = creerApp({ stockage: stockageFichiers(dossier), env: ENV, albums: ALBUMS_TEST });
   const r = await app(new Request('https://exemple.vercel.app/api/app?path=espace%2Fsession', { headers: { host: 'exemple.vercel.app' } }));
   assert.equal(r.status, 200);
   assert.deepEqual(await r.json(), {});
@@ -980,4 +1050,36 @@ test('fonctions du bureau : catalogue géré par la présidence, attribué aux m
   assert.equal(await fonctionDe('karim'), 'Membre du bureau', 'fonction supprimée : retour à « Membre du bureau »');
   assert.equal((await appel('fonction-supprimer', { nom: 'Responsable buvette' })).statut, 404);
   assert.equal((await etat()).equipe.actifs.filter(a => a.president).length, 1, 'il reste toujours une présidence');
+});
+
+test('albums : un par fête publique déjà commencée, jamais pour une fête à venir ou privée', async () => {
+  const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'cdf-'));
+  const fete = (id, date, visibilite) => ({ id, titre: `Fête ${id}`, categorie: 'Test', date, illu: 'cartes', couleur: 'terre', ...(visibilite ? { visibilite } : {}) });
+  fs.mkdirSync(path.join(dossier, 'espace'), { recursive: true });
+  fs.writeFileSync(path.join(dossier, 'espace', 'evenements.json'), JSON.stringify({ v: 1, modifie: true, liste: [
+    fete('vieille', '2026-05-01'), fete('aujourdhui', '2026-11-23'), fete('demain', '2026-11-24'), fete('privee', '2026-05-02', 'bureau'),
+  ] }));
+  const horloge = { t: Date.parse('2026-11-23T10:00:00Z') };
+  const app = creerApp({ stockage: stockageFichiers(dossier), env: ENV, maintenant: () => horloge.t, albums: [] });
+  const appel = async (methode, chemin, formData) => {
+    const r = await app(new Request(`http://localhost/api/${chemin}`, { method: methode, headers: { host: 'localhost', 'x-forwarded-for': '10.0.0.1' }, body: formData }));
+    return { statut: r.status, donnees: await r.json().catch(() => null) };
+  };
+  const envoi = fetes => {
+    const f = new FormData();
+    Object.entries({ lot: 'lot-album-123', n: '1', sur: '1', nom: 'Paul', email: 'paul@exemple.fr', fete: fetes, site: '' }).forEach(([k, v]) => f.append(k, v));
+    f.append('fichier', new Blob([JPEG], { type: 'image/jpeg' }), 'p.jpg');
+    return appel('POST', 'photos', f);
+  };
+  const ids = async () => (await appel('GET', 'evenements')).donnees.albums.map(a => a.id).sort();
+  assert.deepEqual(await ids(), ['aujourdhui-2026', 'vieille-2026'], 'fêtes publiques commencées seulement');
+  const a = (await appel('GET', 'evenements')).donnees.albums.find(x => x.id === 'vieille-2026');
+  assert.deepEqual({ annee: a.annee, titre: a.titre, date: a.date, photos: a.photos, illu: a.illu }, { annee: 2026, titre: 'Fête vieille', date: '2026-05-01', photos: 0, illu: 'cartes' });
+  assert.equal((await envoi('vieille-2026')).statut, 200, 'photos acceptées pour une fête passée');
+  assert.equal((await envoi('aujourdhui-2026')).statut, 200, 'et dès le jour de la fête');
+  assert.equal((await envoi('demain-2026')).statut, 400, 'pas avant la fête');
+  assert.equal((await envoi('privee-2026')).statut, 400, 'jamais pour une fête privée');
+  horloge.t = Date.parse('2026-11-24T10:00:00Z');
+  assert.deepEqual(await ids(), ['aujourdhui-2026', 'demain-2026', 'vieille-2026'], 'l’album apparaît tout seul le jour venu');
+  assert.equal((await envoi('demain-2026')).statut, 200);
 });

@@ -10,6 +10,7 @@ let SESSION_LUE = !API_ACTIVE;     // site : la session est lue une fois auprès
 let ETAT_LE = 0;                   // site : moment du dernier chargement des données
 let BOITE = null;                  // site : messages, abonnés et photos reçus (bureau)
 let EQUIPE = null;                 // site : équipe du bureau (comptes, demandes, présidence)
+let CODES = null;                  // site : codes d'accès actuels { benevole, bureau } (présidence seulement)
 let EVENEMENTS_LUS = !API_ACTIVE;  // site : les fêtes en vigueur ont été relues auprès du back-end
 let CHARGEMENT_EVENEMENTS = null;
 let PHOTOS_LUES = !API_ACTIVE;     // site : les photos publiées (deux approbations du bureau) ont été lues
@@ -76,6 +77,11 @@ async function chargerEtat() {
   if (r.statut === 401) sessionExpiree(false);
   return false;
 }
+async function chargerCodes() {
+  const [b, u] = await Promise.all([appelApi('GET', '/api/espace/code-benevole'), appelApi('GET', '/api/espace/code-bureau')]);
+  CODES = b.ok && u.ok ? { benevole: b.donnees, bureau: u.donnees } : null;
+  return !!CODES;
+}
 async function chargerBoite() {
   const r = await appelApi('GET', '/api/espace/boite');
   if (r.ok) BOITE = r.donnees;
@@ -83,11 +89,16 @@ async function chargerBoite() {
 }
 /* ---------- Site : les fêtes en vigueur et le bureau viennent du back-end (le bureau peut les modifier) ----------
    Les pages construites à la publication servent de point de départ ; si le back-end répond autre chose, on met à jour sur place. */
-function appliquerEvenements(liste, bureau, prives) {
+function appliquerEvenements(liste, bureau, prives, albums) {
   let change = false;
+  if (Array.isArray(albums) && JSON.stringify(albums) !== JSON.stringify(ALBUMS)) { ALBUMS.splice(0, ALBUMS.length, ...albums); change = true; }
   if (Array.isArray(prives) && JSON.stringify(prives) !== JSON.stringify(PRIVES)) { PRIVES.splice(0, PRIVES.length, ...prives); change = true; }
   if (Array.isArray(liste) && JSON.stringify(liste) !== JSON.stringify(EVENEMENTS)) { EVENEMENTS.splice(0, EVENEMENTS.length, ...liste); change = true; }
-  // Le bureau affiché sur le site est une liste publique (content/site.json), indépendante des comptes.
+  // Le bureau affiché sur le site : les comptes validés (prénom + fonction). Sans compte validé, on garde la liste de content/site.json.
+  if (Array.isArray(bureau) && bureau.length) {
+    const comptes = bureau.filter(m => m && m.prenom).map(m => ({ nom: proteger(String(m.prenom)), fonction: proteger(String(m.fonction || 'Membre du bureau')), photo: null }));
+    if (comptes.length && JSON.stringify(comptes) !== JSON.stringify(BUREAU)) { BUREAU.splice(0, BUREAU.length, ...comptes); change = true; }
+  }
   return change;
 }
 function chargerEvenements() {
@@ -95,7 +106,7 @@ function chargerEvenements() {
   if (!CHARGEMENT_EVENEMENTS) {
     CHARGEMENT_EVENEMENTS = appelApi('GET', '/api/evenements').then(r => {
       EVENEMENTS_LUS = true;
-      return r.ok && r.donnees ? appliquerEvenements(r.donnees.evenements, r.donnees.bureau) : false;
+      return r.ok && r.donnees ? appliquerEvenements(r.donnees.evenements, r.donnees.bureau, undefined, r.donnees.albums) : false;
     });
   }
   return CHARGEMENT_EVENEMENTS;
@@ -129,6 +140,7 @@ async function preparerEspace(chemin) {
   if (SESSION && SESSION.membre) {
     if (!ETAT_LE) await chargerEtat();
     if (chemin === 'benevoles/gestion' && SESSION && SESSION.role === 'bureau') await chargerBoite();
+    if (chemin === 'benevoles/equipe' && SESSION && SESSION.president) await chargerCodes();
   }
 }
 // Les données ont pu changer chez les autres : on les relit en arrière-plan quand elles sont un peu anciennes
@@ -139,7 +151,7 @@ async function rafraichirEspace() {
   if (await chargerEtat() && JSON.stringify([ORGA, PERSO, BROUILLONS, PRIVES]) !== avant) rendre({ garderScroll: true });
 }
 function sessionExpiree(avecMessage = true) {
-  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null;
+  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null; CODES = null;
   if (avecMessage) toast('Votre session a expiré : connectez-vous de nouveau.');
   aller('#/benevoles', true);
 }
@@ -636,6 +648,32 @@ async function changerMdpForm(f) {
   toast('Mot de passe changé. Vos autres appareils devront se reconnecter.');
 }
 
+/* ----- Codes d'accès (présidence) : code des bénévoles, code d'inscription au bureau ----- */
+async function enregistrerCode(f) {
+  const type = f.dataset.type;
+  const code = $(`#cd-${type}-nouveau`); const mdp = $(`#cd-${type}-mdp`);
+  const kos = [
+    erreurChamp(code, `#cd-${type}-nouveau-err`, code.value.trim().length >= 6 ? '' : 'Au moins 6 caractères.'),
+    erreurChamp(mdp, `#cd-${type}-mdp-err`, mdp.value ? '' : 'Indiquez votre mot de passe pour confirmer.'),
+  ];
+  if (kos.includes(true)) { $$('[aria-invalid="true"]', f)[0].focus(); return; }
+  const bouton = $('button[type=submit]', f);
+  bouton.disabled = true;
+  const r = await appelApi('POST', `/api/espace/code-${type}`, { code: code.value.trim(), motDePasse: mdp.value });
+  bouton.disabled = false;
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) {
+    if (r.erreur === 'mdp') { erreurChamp(mdp, `#cd-${type}-mdp-err`, 'Ce n’est pas votre mot de passe.'); mdp.value = ''; mdp.focus(); }
+    else if (r.erreur === 'code-court') { erreurChamp(code, `#cd-${type}-nouveau-err`, 'Au moins 6 caractères.'); code.focus(); }
+    else if (r.erreur === 'code-pris') { erreurChamp(code, `#cd-${type}-nouveau-err`, 'Ce code est déjà utilisé pour un autre accès : choisissez-en un différent.'); code.focus(); }
+    else messageForm(f, `#cd-${type}-err`, r.statut === 429 ? 'Trop d’essais : patientez quelques minutes.' : MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'Le changement n’a pas abouti.');
+    return;
+  }
+  CODES = { ...(CODES || {}), [type]: { code: r.donnees.code, personnalise: true } };
+  rendre({ garderScroll: true });
+  toast(type === 'benevole' ? 'Code des bénévoles changé. Les bénévoles connectés devront saisir le nouveau code : pensez à le leur donner.' : 'Code d’inscription au bureau changé.');
+}
+
 /* ----- Équipe (présidence) ----- */
 const comptePar = id => (EQUIPE ? [...EQUIPE.actifs, ...EQUIPE.demandes].find(c => c.id === id) : null);
 
@@ -900,7 +938,7 @@ async function enregistrerEvenement(f) {
     messageForm(f, '#ev-err', r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === 'plein' ? 'Il y a déjà trop d’événements : supprimez les plus anciennes.' : 'L’enregistrement n’a pas abouti : vérifiez les champs.');
     return;
   }
-  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives);
+  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives, r.donnees.albums);
   const ou = donnees.visibilite === 'bureau' ? 'visible du bureau seulement' : donnees.visibilite === 'benevoles' ? 'visible du bureau et des bénévoles' : 'sur le site';
   // Nouvel événement : on enchaîne sur la préparation de son planning (la page propose aussi « plus tard »)
   if (!id && r.donnees.id && !ORGA[r.donnees.id]) {
@@ -930,7 +968,7 @@ async function supprimerEvenement(f) {
   if (r.statut === 401) { sessionExpiree(); return; }
   if (!r.ok) { toast(MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'La suppression n’a pas abouti.'); return; }
   fermerFeuille();
-  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives);
+  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives, r.donnees.albums);
   await chargerEtat();
   aller('#/benevoles/evenements');
   toast(`« ${e ? e.titre : 'L’événement'} » est supprimé.`);

@@ -10,6 +10,7 @@ let SESSION_LUE = !API_ACTIVE;     // site : la session est lue une fois auprès
 let ETAT_LE = 0;                   // site : moment du dernier chargement des données
 let BOITE = null;                  // site : messages, abonnés et photos reçus (bureau)
 let EQUIPE = null;                 // site : équipe du bureau (comptes, demandes, présidence)
+let CODES = null;                  // site : codes d'accès actuels { benevole, bureau } (présidence seulement)
 let EVENEMENTS_LUS = !API_ACTIVE;  // site : les fêtes en vigueur ont été relues auprès du back-end
 let CHARGEMENT_EVENEMENTS = null;
 let PHOTOS_LUES = !API_ACTIVE;     // site : les photos publiées (deux approbations du bureau) ont été lues
@@ -76,6 +77,11 @@ async function chargerEtat() {
   if (r.statut === 401) sessionExpiree(false);
   return false;
 }
+async function chargerCodes() {
+  const [b, u] = await Promise.all([appelApi('GET', '/api/espace/code-benevole'), appelApi('GET', '/api/espace/code-bureau')]);
+  CODES = b.ok && u.ok ? { benevole: b.donnees, bureau: u.donnees } : null;
+  return !!CODES;
+}
 async function chargerBoite() {
   const r = await appelApi('GET', '/api/espace/boite');
   if (r.ok) BOITE = r.donnees;
@@ -134,6 +140,7 @@ async function preparerEspace(chemin) {
   if (SESSION && SESSION.membre) {
     if (!ETAT_LE) await chargerEtat();
     if (chemin === 'benevoles/gestion' && SESSION && SESSION.role === 'bureau') await chargerBoite();
+    if (chemin === 'benevoles/equipe' && SESSION && SESSION.president) await chargerCodes();
   }
 }
 // Les données ont pu changer chez les autres : on les relit en arrière-plan quand elles sont un peu anciennes
@@ -144,7 +151,7 @@ async function rafraichirEspace() {
   if (await chargerEtat() && JSON.stringify([ORGA, PERSO, BROUILLONS, PRIVES]) !== avant) rendre({ garderScroll: true });
 }
 function sessionExpiree(avecMessage = true) {
-  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null;
+  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null; CODES = null;
   if (avecMessage) toast('Votre session a expiré : connectez-vous de nouveau.');
   aller('#/benevoles', true);
 }
@@ -639,6 +646,32 @@ async function changerMdpForm(f) {
   if (!r.ok) { if (r.erreur === 'mdp') { erreurChamp(a, '#mp-actuel-err', 'Ce n’est pas votre mot de passe actuel.'); a.focus(); } else messageForm(f, '#mp-err', MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'Le changement n’a pas abouti.'); return; }
   a.value = ''; n.value = '';
   toast('Mot de passe changé. Vos autres appareils devront se reconnecter.');
+}
+
+/* ----- Codes d'accès (présidence) : code des bénévoles, code d'inscription au bureau ----- */
+async function enregistrerCode(f) {
+  const type = f.dataset.type;
+  const code = $(`#cd-${type}-nouveau`); const mdp = $(`#cd-${type}-mdp`);
+  const kos = [
+    erreurChamp(code, `#cd-${type}-nouveau-err`, code.value.trim().length >= 6 ? '' : 'Au moins 6 caractères.'),
+    erreurChamp(mdp, `#cd-${type}-mdp-err`, mdp.value ? '' : 'Indiquez votre mot de passe pour confirmer.'),
+  ];
+  if (kos.includes(true)) { $$('[aria-invalid="true"]', f)[0].focus(); return; }
+  const bouton = $('button[type=submit]', f);
+  bouton.disabled = true;
+  const r = await appelApi('POST', `/api/espace/code-${type}`, { code: code.value.trim(), motDePasse: mdp.value });
+  bouton.disabled = false;
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) {
+    if (r.erreur === 'mdp') { erreurChamp(mdp, `#cd-${type}-mdp-err`, 'Ce n’est pas votre mot de passe.'); mdp.value = ''; mdp.focus(); }
+    else if (r.erreur === 'code-court') { erreurChamp(code, `#cd-${type}-nouveau-err`, 'Au moins 6 caractères.'); code.focus(); }
+    else if (r.erreur === 'code-pris') { erreurChamp(code, `#cd-${type}-nouveau-err`, 'Ce code est déjà utilisé pour un autre accès : choisissez-en un différent.'); code.focus(); }
+    else messageForm(f, `#cd-${type}-err`, r.statut === 429 ? 'Trop d’essais : patientez quelques minutes.' : MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'Le changement n’a pas abouti.');
+    return;
+  }
+  CODES = { ...(CODES || {}), [type]: { code: r.donnees.code, personnalise: true } };
+  rendre({ garderScroll: true });
+  toast(type === 'benevole' ? 'Code des bénévoles changé. Les bénévoles connectés devront saisir le nouveau code : pensez à le leur donner.' : 'Code d’inscription au bureau changé.');
 }
 
 /* ----- Équipe (présidence) ----- */

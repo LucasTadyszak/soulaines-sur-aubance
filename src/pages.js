@@ -1554,6 +1554,22 @@ function pageEquipe() {
         <button class="btn btn--contour btn--petit" type="button" data-action="compte-refuser" data-id="${c.id}">Refuser<span class="sr-only"> ${c.prenom}</span></button>
       </div></li>`).join('')}</ul>
   </div></section>` : '';
+  const blocCode = (type, titre, aide, apres) => {
+    const actuel = CODES && CODES[type];
+    return `<div class="carte-blanche carte-blanche--form">
+      <h3 class="titre-bloc titre-bloc--petit">${titre}</h3>
+      <p class="meta">${aide}</p>
+      <p class="espace-bas-s">Code actuel : ${actuel ? `<strong class="code-acces">${val(actuel.code)}</strong>${actuel.personnalise ? '' : ' <span class="meta">(défini par l’hébergement)</span>'}` : '<span class="meta">indisponible pour le moment</span>'}</p>
+      <form class="formulaire" data-form="code-acces" data-type="${type}" novalidate>
+        <div class="champ"><label for="cd-${type}-nouveau">Nouveau code</label>
+          <input id="cd-${type}-nouveau" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" required aria-describedby="cd-${type}-nouveau-aide cd-${type}-nouveau-err">
+          <p class="aide" id="cd-${type}-nouveau-aide">Au moins 6 caractères. ${apres}</p>
+          <p class="erreur" id="cd-${type}-nouveau-err" hidden></p></div>
+        ${champMdp(`cd-${type}-mdp`, 'Votre mot de passe, pour confirmer')}
+        <p class="erreur erreur-envoi" id="cd-${type}-err" role="alert" hidden></p>
+        <button class="btn btn--contour" type="submit">Changer ce code</button>
+      </form></div>`;
+  };
   const actions = a => !pres ? '' : `<div class="boite__actions">
       ${a.president ? '' : `<button class="btn-icone" type="button" data-action="compte-fonction" data-id="${a.id}" data-fonction="${val(a.fonction)}">${ICO.crayon}<span class="sr-only">Changer la fonction de ${a.prenom}</span></button>`}
       <button class="btn-icone" type="button" data-action="compte-mdp" data-id="${a.id}">${ICO.cadenas}<span class="sr-only">Nouveau mot de passe pour ${a.prenom}</span></button>
@@ -1593,6 +1609,12 @@ function pageEquipe() {
       <p class="erreur erreur-envoi" id="ps-err" role="alert" hidden></p>
       <button class="btn" type="submit">Passer la présidence</button>
     </form>` : '<p class="panneau-doux panneau-doux--petit">Pour passer la présidence, la personne qui vous succède doit d’abord demander l’accès (Accès du bureau → Demander l’accès). Sa demande apparaîtra ici.</p>'}
+  </div></section>` : ''}
+  ${pres ? `<section class="bloc bloc--serre" aria-labelledby="t-codes"><div class="wrap colonne">
+    <h2 class="titre-bloc" id="t-codes">Codes d’accès</h2>
+    <p class="meta espace-bas-s">Ces deux codes se changent ici : inutile de passer par l’hébergement. Ils doivent rester différents l’un de l’autre. Ne les communiquez qu’aux bonnes personnes.</p>
+    ${blocCode('benevole', 'Code des bénévoles', 'Celui que tous les bénévoles saisissent pour entrer dans l’espace.', 'Les bénévoles connectés devront saisir le nouveau code.')}
+    ${blocCode('bureau', 'Code d’inscription au bureau', 'Il permet de demander un compte du bureau, que vous acceptez ensuite dans « Demandes d’accès ». Il ne suffit pas pour entrer.', 'Les personnes déjà inscrites ne sont pas touchées.')}
   </div></section>` : ''}
   <section class="bloc bloc--serre" aria-labelledby="t-compte"><div class="wrap colonne">
     <h2 class="titre-bloc" id="t-compte">Mon compte</h2>

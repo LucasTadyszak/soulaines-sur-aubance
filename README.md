@@ -81,8 +81,17 @@ Ils ne sont écrits nulle part dans le dépôt : ce sont des variables d'environ
 | `CODE_SECOURS` | accès de secours, à garder par la personne qui gère l'hébergement (présidence perdue ou injoignable) |
 | `SESSION_SECRET` | clé qui protège les connexions (au moins 32 caractères, ne jamais la communiquer) |
 
-Pour changer un code : modifier la variable, puis relancer une publication (*Deployments → Redeploy*).
-Les personnes connectées avec l'ancien code doivent alors le saisir de nouveau.
+**`CODE_BENEVOLE` et `CODE_BUREAU` ne sont que des valeurs de départ.** Une fois la présidence en place, elle les change
+elle-même depuis le site (*Équipe → Codes d'accès*, avec son mot de passe pour confirmer), sans toucher à
+l'hébergement ni redéployer. Le code choisi est gardé dans `espace/acces.json` et remplace la variable ; le code
+en vigueur s'affiche dans cette page. Changer le code des bénévoles déconnecte les bénévoles (ils saisissent le nouveau) ;
+changer le code du bureau ne touche pas les comptes existants. Les deux codes (et `CODE_SECOURS`) doivent rester
+différents. Les changements sont notés au journal, sans le code. `CODE_SECOURS` et `SESSION_SECRET` ne se changent que
+dans l'hébergement.
+
+Pour changer un code depuis l'hébergement (par exemple si la présidence est bloquée) : un code choisi sur le site
+l'emporte sur la variable ; il faut alors le changer depuis le site, ou supprimer `espace/acces.json` du stockage.
+Les personnes connectées avec l'ancien code doivent le saisir de nouveau.
 Les prénoms proposés à l'entrée se gèrent dans **Gestion → Bénévoles et bureau**.
 
 ## Le bureau et la présidence

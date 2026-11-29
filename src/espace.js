@@ -178,7 +178,7 @@ async function connecter(f) {
     role = r.donnees.role;
     MEMBRES.splice(0, MEMBRES.length, ...proteger(r.donnees.membres));
   } else {
-    role = CODES[code.toUpperCase()];
+    role = CODES_ESSAI[code.toUpperCase()];
     if (marquer(i, $('#code-err'), !role)) { i.focus(); return; }
   }
   SESSION = { role };

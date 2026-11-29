@@ -15,11 +15,10 @@
     "@vercel/blob": "^2.9.0"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2",
-    "qrcode": "^1.5.4"
+    "esbuild": "^0.28.2"
   },
   "engines": {
-    "node": "22.x"
+    "node": "22.x || 24.x"
   },
   "overrides": {
     "zod": "^4.6.6"

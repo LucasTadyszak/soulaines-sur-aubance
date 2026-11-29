@@ -78,7 +78,7 @@ function enteteHtml() {
           <span><span class="marque__nom">Comité des Fêtes</span><span class="marque__lieu">de Soulaines-sur-Aubance</span></span>
           <span class="sr-only">, accueil</span>
         </a>
-        <p class="slogan" aria-hidden="true">Faisons vivre notre village !</p>
+        <p class="slogan" aria-hidden="true">Ensemble, faisons vivre notre village !</p>
         <button class="btn-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="menu">${ICO.menu} Menu</button>
       </div>
       <div class="entete-site__nav"><div class="wrap">
@@ -123,8 +123,7 @@ function piedHtml() {
           <li><a href="mailto:${CONTACT.email}">${ICO.email}<span class="pied__libelle">${CONTACT.email}</span></a></li></ul></div>
         <div class="pied__col pied__col--contact"><h2 class="pied__titre">Nous suivre</h2><ul class="pied__icones">
           <li><a href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook}<span class="pied__libelle">Facebook</span></a></li>
-          <li><a href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram}<span class="pied__libelle">Instagram</span></a></li></ul>
-          <div class="pied__qr"><div class="qr" role="img" aria-label="QR code vers la page du comité">${QR_SVG}</div></div></div>
+          <li><a href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram}<span class="pied__libelle">Instagram</span></a></li></ul></div>
         <div class="pied__col pied__col--site"><h2 class="pied__titre">Le site</h2><ul class="pied__liens">
           <li><a href="#/benevoles">${ICO.cadenas} Espace bénévoles</a></li>
           <li><a href="#/accessibilite">Accessibilité</a></li>
@@ -164,7 +163,8 @@ function metaDe(chemin) {
   }
   if ((m = chemin.match(/^album\/([\w-]+)$/))) {
     const a = ALBUMS.find(x => x.id === m[1]);
-    if (a) return { titre: `${a.titre}, photos (${dateMois(a.date).toLowerCase()})`, description: `Les photos de « ${a.titre} » (${dateMois(a.date).toLowerCase()}), à Soulaines-sur-Aubance.`, privee };
+    // Site : les photos ne sont connues qu'au chargement, la page construite d'avance est vide : elle n'est pas indexée
+    if (a) return { titre: `${a.titre}, photos (${dateMois(a.date).toLowerCase()})`, description: `Les photos de « ${a.titre} » (${dateMois(a.date).toLowerCase()}), à Soulaines-sur-Aubance.`, privee: privee || (MODE === 'production' && !photosAlbum(a.id).length) };
   }
   if ((m = chemin.match(/^reserver\/([\w-]+)$/))) {
     const e = evt(m[1]) || SOUTIENS[m[1]];

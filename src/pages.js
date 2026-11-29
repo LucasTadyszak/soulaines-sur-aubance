@@ -560,7 +560,7 @@ function pageSouvenirs() {
     ${annees.length ? `<div class="onglets" role="tablist" aria-label="Choisir l’année">
       ${annees.map(a => `<button class="onglet" type="button" role="tab" id="onglet-${a}" aria-selected="${a === choisie}" aria-controls="panneau-albums" tabindex="${a === choisie ? 0 : -1}" data-action="annee" data-annee="${a}">${a}</button>`).join('')}
     </div>
-    <div id="panneau-albums" role="tabpanel" aria-labelledby="onglet-${choisie}">${grilleAlbums(choisie)}</div>` : '<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">' + illu('village') + '</span><p>Les premiers albums arrivent bientôt.</p></div>'}
+    <div id="panneau-albums" role="tabpanel" aria-labelledby="onglet-${choisie}">${grilleAlbums(choisie)}</div>` : '<p class="vide-titre">Les premiers albums arrivent bientôt.</p>'}
   </div></section>
   <section class="bloc sans-haut"><div class="wrap"><div class="bandeau-photos panneau-doux">
     <h2 class="titre-bloc">Vous y étiez ?</h2>
@@ -582,7 +582,7 @@ function pageAlbum(id) {
         <img class="vignette__img" src="/api/photo/${p.id}" alt="" loading="lazy" decoding="async">
       </button></li>`).join('')}</ul>`
     : MODE === 'production'
-      ? `<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><p>Les photos de cet événement arrivent bientôt.</p></div>`
+      ? '<p class="vide-titre">Les photos de cet événement arrivent bientôt.</p>'
       : `<ul class="photos">${items.map(it => `<li>
       <button class="vignette" type="button" data-action="voir" data-album="${a.id}" data-index="${it.k}">
         <span class="sr-only">${it.video ? 'Lire la vidéo' : 'Agrandir la photo'} ${it.k + 1} sur ${a.photos}</span>

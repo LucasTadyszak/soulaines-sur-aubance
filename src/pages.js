@@ -361,8 +361,6 @@ function pageEvenement(id) {
       <ol class="deroule espace-haut">${e.deroule.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>` : ''}
     </div>
     <aside class="cote" aria-label="Venir et aider">
-      <div class="cote__carte">${plan()}</div>
-      <a class="btn btn--contour btn--petit" href="${URL_ITINERAIRE}" target="_blank" rel="noopener">${ICO.lieu} Itinéraire<span class="sr-only"> (nouvel onglet)</span></a>
       <div class="panneau-doux panneau-doux--petit">
         <p><b>Un coup de main ?</b> ${e.benevoles}</p>
         <a class="lien-ico" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je propose mon aide</a>

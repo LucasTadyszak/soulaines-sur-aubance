@@ -25,7 +25,7 @@ const estPrive = e => !!e.visibilite && e.visibilite !== 'public';
 // Illustration d'une fête : l'image envoyée par le bureau, sinon le dessin du village
 const imagePerso = id => `<img class="illu-perso" src="/api/evenement-image/${echapper(id)}" alt="" loading="lazy" decoding="async">`;
 const illuEvt = (e, cls = '') => (e.image ? imagePerso(e.image) : illu(e.illu, cls));
-const badgeVisibilite = e => (estPrive(e) ? ` <span class="badge badge--gris">Privé : ${e.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'}</span>` : '');
+const badgeVisibilite = e => (e.visibilite === 'association' ? ' <span class="badge badge--gris">Association</span>' : estPrive(e) ? ` <span class="badge badge--gris">Privé : ${e.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'}</span>` : '');
 const membre = id => MEMBRES.find(m => m.id === id);
 const prenomDe = id => (membre(id) || { prenom: 'Ancien bénévole' }).prenom;
 const pluriel = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
@@ -652,7 +652,7 @@ function pagePartager(params) {
 /* ---------- Le comité ---------- */
 function pageComite() {
   const docs = DOCUMENTS.filter(x => x.url || MODE !== 'production');
-  const ag = ASSEMBLEE && joursAvant(ASSEMBLEE.date) >= 0 ? ASSEMBLEE : null;
+  const asso = ASSOCIATION.filter(x => joursAvant(x.dateFin || x.date) >= 0).sort((a, b) => a.date.localeCompare(b.date) || a.debut.localeCompare(b.debut));
   return `
   <header class="entete-page entete-page--photo">
     <div class="wrap intro-comite">
@@ -686,10 +686,10 @@ function pageComite() {
     </div>
     <div class="groupe-photo"><img src="/benevoles.webp" alt="Des bénévoles du Comité des Fêtes en t-shirt « Bénévole » accueillent le public à leur stand" width="695" height="520" loading="lazy" decoding="async"></div>
   </div></section>
-  ${ag || docs.length ? `<section class="bloc bloc--creme" aria-labelledby="t-asso"><div class="wrap deux-col">
+  ${asso.length || docs.length ? `<section class="bloc bloc--creme" aria-labelledby="t-asso"><div class="wrap deux-col">
     <div class="flux">
       <h2 class="titre-bloc" id="t-asso">L’association</h2>
-      ${ag ? `<div class="ag carte-blanche">${tuile(ag.date)}<div><p class="ag__titre">Assemblée générale</p><p class="meta">${ag.heure} / ${ag.lieu}</p></div></div>` : ''}
+      ${asso.map(x => `<div class="ag carte-blanche">${tuile(x.date)}<div><p class="ag__titre">${x.titre}</p><p class="meta">${x.heure} / ${x.lieu}</p></div></div>`).join('')}
     </div>
     ${docs.length ? `<ul class="documents">${docs.map(x => `<li><a href="${x.url || '#'}"${x.url ? ' download' : ' data-action="doc"'}>${ICO.telecharger}<span>${x.titre}<small>${x.detail}</small></span></a></li>`).join('')}</ul>` : ''}
   </div></section>` : ''}`;
@@ -1724,7 +1724,7 @@ function sectionPrives() {
   if (!l.length) return '';
   return `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-prives"><div class="wrap">
     <h2 class="titre-bloc espace-bas-s" id="t-prives">Réunions et événements privés</h2>
-    <p class="meta">Visibles seulement dans l’espace bénévoles : ils n’apparaissent pas sur le site.</p>
+    <p class="meta">Visibles seulement dans l’espace bénévoles, sauf ceux de l’association, affichés sur la page « Le comité ».</p>
     <ul class="agenda-liste carte-blanche espace-haut-s">${l.map(lignePrive).join('')}</ul>
   </div></section>`;
 }
@@ -1741,7 +1741,7 @@ function pageEvenementPrive(id) {
     : `${cap(dateLongue(e.date))}<br>${e.heure} à ${fh(e.fin)}`;
   const lien = e.lien ? `<div>${ICO.externe}<dt>Lien</dt><dd><a class="lien-ico" href="${echapper(e.lien)}" target="_blank" rel="noopener">${echapper(e.lien.replace(/^https:\/\//, '').slice(0, 60))}<span class="sr-only"> (nouvel onglet)</span></a></dd></div>` : '';
   return `${bandeCoulisses('agenda')}
-  ${entete({ titre: e.titre, chapo: `${e.categorie && e.categorie !== 'Événement' ? `${e.categorie} · ` : ''}${e.visibilite === 'bureau' ? 'Visible du bureau seulement' : 'Visible du bureau et des bénévoles'}`, retour: [estBureau(moi) ? '#/benevoles/evenements' : '#/benevoles/agenda', estBureau(moi) ? 'Événements' : 'Agenda'], actions: estBureau(moi) ? `<a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon} Modifier</a>` : '' })}
+  ${entete({ titre: e.titre, chapo: `${e.categorie && e.categorie !== 'Événement' ? `${e.categorie} · ` : ''}${e.visibilite === 'bureau' ? 'Visible du bureau seulement' : e.visibilite === 'association' ? 'Affiché sur le site, rubrique « L’association »' : 'Visible du bureau et des bénévoles'}`, retour: [estBureau(moi) ? '#/benevoles/evenements' : '#/benevoles/agenda', estBureau(moi) ? 'Événements' : 'Agenda'], actions: estBureau(moi) ? `<a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon} Modifier</a>` : '' })}
   <section class="bloc bloc--serre"><div class="wrap fiche">
     <div>
       <p class="affiche__resume">${e.resume}</p>
@@ -1834,7 +1834,7 @@ function pageEvenementForm(id) {
       <fieldset class="groupe"><legend class="legende h-moyen">3. Programme et précisions</legend>
         ${champDeroule(lignesDeroule(e), 'Programme ou ordre du jour')}
         ${champTexte('ev-benevoles', `<span id="ev-benevoles-lbl">${prive ? 'Personnes attendues' : 'Appel aux bénévoles'}</span>`, e.benevoles === 'Un coup de main est le bienvenu.' ? '' : e.benevoles, { max: 160, facultatif: true })}
-        <div data-prive${pri}>${champTexte('ev-lien', 'Lien : visioconférence, document, compte rendu', e.lien || '', { type: 'url', max: 300, facultatif: true, erreur: 'Ce lien doit commencer par https://' })}</div>
+        <div data-prive data-sans-asso${visibilite === 'association' ? ' hidden' : pri}>${champTexte('ev-lien', 'Lien : visioconférence, document, compte rendu', e.lien || '', { type: 'url', max: 300, facultatif: true, erreur: 'Ce lien doit commencer par https://' })}</div>
         <div class="grille-champs" data-public${pub}>
           ${champ('pourQui', 'Pour qui', { max: 100 })}
           ${champ('acces', 'Accès', { max: 120 })}

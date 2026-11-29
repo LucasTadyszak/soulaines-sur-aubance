@@ -89,8 +89,9 @@ async function chargerBoite() {
 }
 /* ---------- Site : les fêtes en vigueur et le bureau viennent du back-end (le bureau peut les modifier) ----------
    Les pages construites à la publication servent de point de départ ; si le back-end répond autre chose, on met à jour sur place. */
-function appliquerEvenements(liste, bureau, prives, albums) {
+function appliquerEvenements(liste, bureau, prives, albums, association) {
   let change = false;
+  if (Array.isArray(association) && JSON.stringify(association) !== JSON.stringify(ASSOCIATION)) { ASSOCIATION.splice(0, ASSOCIATION.length, ...association); change = true; }
   if (Array.isArray(albums) && JSON.stringify(albums) !== JSON.stringify(ALBUMS)) { ALBUMS.splice(0, ALBUMS.length, ...albums); change = true; }
   if (Array.isArray(prives) && JSON.stringify(prives) !== JSON.stringify(PRIVES)) { PRIVES.splice(0, PRIVES.length, ...prives); change = true; }
   if (Array.isArray(liste) && JSON.stringify(liste) !== JSON.stringify(EVENEMENTS)) { EVENEMENTS.splice(0, EVENEMENTS.length, ...liste); change = true; }
@@ -106,7 +107,7 @@ function chargerEvenements() {
   if (!CHARGEMENT_EVENEMENTS) {
     CHARGEMENT_EVENEMENTS = appelApi('GET', '/api/evenements').then(r => {
       EVENEMENTS_LUS = true;
-      return r.ok && r.donnees ? appliquerEvenements(r.donnees.evenements, r.donnees.bureau, undefined, r.donnees.albums) : false;
+      return r.ok && r.donnees ? appliquerEvenements(r.donnees.evenements, r.donnees.bureau, undefined, r.donnees.albums, r.donnees.association) : false;
     });
   }
   return CHARGEMENT_EVENEMENTS;
@@ -953,7 +954,7 @@ function lireFormEvenement(f) {
 // Un événement privé n'a ni tarif, ni réservation, ni « pour qui / accès » : ces champs ne sont pas contrôlés.
 function verifierEvenement(f, donnees, ids = null) {
   const creation = !f.dataset.id;
-  const prive = donnees.visibilite === 'benevoles' || donnees.visibilite === 'bureau';
+  const prive = donnees.visibilite === 'benevoles' || donnees.visibilite === 'bureau' || donnees.visibilite === 'association';
   const public_ = k => !prive || !['pourQui', 'acces', 'prix', 'tarifs', 'helloasso', 'ouverture', 'ouvertureHeure'].includes(k);
   const regles = [
     ...['titre', 'lieu', 'resume', 'debut'].map(k => [k, !donnees[k]]),
@@ -994,8 +995,8 @@ async function enregistrerEvenement(f) {
     messageForm(f, '#ev-err', r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === 'plein' ? 'Il y a déjà trop d’événements : supprimez les plus anciennes.' : 'L’enregistrement n’a pas abouti : vérifiez les champs.');
     return;
   }
-  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives, r.donnees.albums);
-  const ou = donnees.visibilite === 'bureau' ? 'visible du bureau seulement' : donnees.visibilite === 'benevoles' ? 'visible du bureau et des bénévoles' : 'sur le site';
+  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives, r.donnees.albums, r.donnees.association);
+  const ou = donnees.visibilite === 'association' ? 'affiché sur le site, rubrique « L’association »' : donnees.visibilite === 'bureau' ? 'visible du bureau seulement' : donnees.visibilite === 'benevoles' ? 'visible du bureau et des bénévoles' : 'sur le site';
   // Nouvel événement : on enchaîne sur la préparation de son planning (la page propose aussi « plus tard »)
   if (!id && r.donnees.id && !ORGA[r.donnees.id]) {
     aller(`#/benevoles/nouvelle?fete=${r.donnees.id}`);
@@ -1012,7 +1013,7 @@ function confirmerSuppressionEvenement(id) {
   const prive = !!e.visibilite && e.visibilite !== 'public';
   feuille('Supprimer ?', `<form class="formulaire" id="form-sup-evt" data-form="evenement-sup" data-id="${id}" novalidate>
     <p><b>${e.titre}</b>, ${dateLongue(e.date)}</p>
-    <p class="meta">${prive ? 'Il disparaît de l’espace bénévoles.' : 'Il disparaît du site (agenda, réservations). Le lien HelloAsso, lui, n’est pas touché : pensez à fermer la billetterie si besoin.'}</p>
+    <p class="meta">${e.visibilite === 'association' ? 'Il disparaît de la page « Le comité » et de l’espace bénévoles.' : prive ? 'Il disparaît de l’espace bénévoles.' : 'Il disparaît du site (agenda, réservations). Le lien HelloAsso, lui, n’est pas touché : pensez à fermer la billetterie si besoin.'}</p>
     ${planning ? `<label class="case"><input type="checkbox" id="se-planning"> <span>Supprimer aussi son planning de bénévoles (étapes et inscriptions)</span></label><p class="erreur" id="se-planning-err" hidden>Cochez la case pour confirmer, ou gardez l’événement.</p>` : ''}</form>`, { valider: 'Supprimer', formulaire: 'form-sup-evt', danger: true });
 }
 async function supprimerEvenement(f) {
@@ -1024,7 +1025,7 @@ async function supprimerEvenement(f) {
   if (r.statut === 401) { sessionExpiree(); return; }
   if (!r.ok) { toast(MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'La suppression n’a pas abouti.'); return; }
   fermerFeuille();
-  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives, r.donnees.albums);
+  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives, r.donnees.albums, r.donnees.association);
   await chargerEtat();
   aller('#/benevoles/evenements');
   toast(`« ${e ? e.titre : 'L’événement'} » est supprimé.`);

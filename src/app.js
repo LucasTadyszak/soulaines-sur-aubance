@@ -426,6 +426,7 @@ async function soumettre(f) {
   if (type === 'bureau-secours') { secoursForm(f); return; }
   if (type === 'mdp') { changerMdpForm(f); return; }
   if (type === 'passation') { passerPresidence(f); return; }
+  if (type === 'code-acces') { enregistrerCode(f); return; }
   if (type === 'fonction') { enregistrerFonction(f); return; }
   if (type === 'mdp-membre') { enregistrerMdpMembre(f); return; }
   if (type === 'retrait') { enregistrerRetrait(f); return; }

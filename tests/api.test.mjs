@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { creerApp } from '../serveur/app.js';
+import { assembleeDepart } from '../serveur/evenements.js';
 import { stockageFichiers, avecPrefixe, stockageDeEnv } from '../serveur/stockage.js';
 import { graine, ALBUMS_TEST } from './fixtures/donnees.mjs';
 
@@ -806,16 +807,18 @@ test('événements « association » : sur le site dans la rubrique L’associat
   const nadia = await entrer(api, 'ABCD-2345', 'nadia');
   const lire = async () => (await api.appel('GET', 'evenements')).donnees;
   const avant = await lire();
-  // L'assemblée générale de site.json est le premier événement de la rubrique
-  assert.deepEqual(avant.association.map(e => e.id), ['assemblee-generale']);
-  assert.equal(avant.association[0].heure, '18 h 30');
+  assert.deepEqual(avant.association, []);
+  // Au départ (aucune fiche enregistrée), l'assemblée générale de site.json devient un événement de la rubrique
+  const depart = assembleeDepart({ assemblee: { date: '2027-11-05', heure: '18 h 30', lieu: 'salle Cortequisse' } });
+  assert.deepEqual(depart.map(e => [e.id, e.visibilite, e.debut, e.heure, e.lieu]), [['assemblee-generale', 'association', '18:30', '18 h 30', 'salle Cortequisse']]);
+  assert.deepEqual(assembleeDepart({ assemblee: null }), []);
 
   const c = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee({ visibilite: 'association', titre: 'Pot des bénévoles', date: '2027-06-20', debut: '19:00', fin: '21:00', lieu: 'Salle Cortequisse', lien: 'https://visio.exemple.fr/x' }) }, cookie: pres });
   assert.equal(c.statut, 200);
   const cree = c.donnees.prives.find(e => e.id === 'pot-des-benevoles');
   assert.equal(cree.visibilite, 'association');
   assert.equal(cree.lien, null, 'pas de lien sur une page publique');
-  assert.deepEqual(c.donnees.association.map(e => e.id), ['pot-des-benevoles', 'assemblee-generale'], 'triés par date');
+  assert.deepEqual(c.donnees.association.map(e => e.id), ['pot-des-benevoles'], 'une seule fiche « association »');
 
   // Public : dans la rubrique, avec seulement date, titre, heure et lieu ; jamais dans l'agenda des fêtes
   const apres = await lire();
@@ -826,9 +829,9 @@ test('événements « association » : sur le site dans la rubrique L’associat
   // Les bénévoles le voient dans l'espace
   assert.ok((await api.appel('GET', 'espace/etat', { cookie: nadia })).donnees.etat.prives.some(e => e.id === 'pot-des-benevoles'));
 
-  // Le bureau peut supprimer l'assemblée de départ
-  assert.equal((await api.appel('POST', 'espace/evenement/supprimer', { corps: { id: 'assemblee-generale' }, cookie: pres })).statut, 200);
-  assert.deepEqual((await lire()).association.map(e => e.id), ['pot-des-benevoles']);
+  // Le bureau peut le supprimer : il quitte la rubrique
+  assert.equal((await api.appel('POST', 'espace/evenement/supprimer', { corps: { id: 'pot-des-benevoles' }, cookie: pres })).statut, 200);
+  assert.deepEqual((await lire()).association, []);
 });
 
 test('illustration d’une fête : envoi par le bureau, lecture publique, nettoyage', async () => {

@@ -59,6 +59,14 @@ const statutDe = e => (e.statut === 'bientot' && e.ouverture && new Date(`${e.ou
 // « le 1 mars » ou « le 1 mars à 18 h »
 const ouvertureTexte = e => `${dateCourte(e.ouverture)}${e.ouvertureHeure ? ` à ${e.ouvertureHeure.replace(':00', ' h').replace(':', ' h ')}` : ''}`;
 const echapper = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* Description d'un événement : du HTML déjà nettoyé par le serveur (mise en forme du bureau), ou un ancien texte brut */
+const resumeHtml = r => { const t = String(r == null ? '' : r).trim(); return /<\/?[a-z][^>]*>/i.test(t) ? t : !t ? '' : t.split(/\n{2,}/).map(x => `<p>${echapper(x.trim()).replace(/\n/g, '<br>')}</p>`).join(''); };
+// Le même texte sans mise en forme (agenda, résumé pour les moteurs de recherche) ; lignes : garde les retours à la ligne
+const resumeTexte = (r, lignes = false) => {
+  const t = String(r == null ? '' : r).replace(/<(br|\/p|\/li|\/h2|\/h3|\/blockquote|hr)\b[^>]*>/gi, lignes ? '\n' : ' ').replace(/<[^>]*>/g, '')
+    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (m, c) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': '’', nbsp: ' ' }[c]));
+  return (lignes ? t.replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n') : t.replace(/\s+/g, ' ')).trim();
+};
 // Réservation en ligne : toujours « ouverte » dans les maquettes ; sur le site, seulement si un lien HelloAsso est renseigné
 const enLigne = e => MODE !== 'production' || !!e.helloasso;
 // Adresse du formulaire HelloAsso à intégrer (iframe) : uniquement une page https helloasso.com, sinon rien
@@ -204,7 +212,7 @@ function vedette(e) {
     <div class="une__corps">
       <p class="une__sur"><span class="une__etiquette">Prochain événement</span>${j >= 0 ? ` <span class="statut">${jTxt(j)}</span>` : ''}</p>
       <h2 class="une__titre" id="une-titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h2>
-      ${e.resume ? `<p class="une__resume">${e.resume}</p>` : ''}
+      ${e.resume ? `<div class="une__resume riche">${resumeHtml(e.resume)}</div>` : ''}
       <ul class="une__infos">
         <li>${ICO.date}<span>${cap(dateLongue(e.date))}</span></li>
         ${e.heure ? `<li>${ICO.heure}<span>${e.heure}</span></li>` : ''}
@@ -342,7 +350,7 @@ function pageEvenement(id) {
             <h1 class="affiche__titre" id="titre-page" tabindex="-1">${e.titre}</h1>
           </div>
         </div>
-        <p class="affiche__resume">${e.resume}</p>
+        <div class="affiche__resume riche">${resumeHtml(e.resume)}</div>
         <div class="affiche__actions">
           ${action}
           ${passee ? '' : `<button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>`}
@@ -1793,7 +1801,7 @@ function pageEvenementPrive(id) {
   ${entete({ titre: e.titre, chapo: `${e.categorie && e.categorie !== 'Événement' ? `${e.categorie} · ` : ''}${e.visibilite === 'bureau' ? 'Visible du bureau seulement' : e.visibilite === 'association' ? 'Affiché sur le site, rubrique « L’association »' : 'Visible du bureau et des bénévoles'}`, retour: [estBureau(moi) ? '#/benevoles/evenements' : '#/benevoles/agenda', estBureau(moi) ? 'Événements' : 'Agenda'], actions: estBureau(moi) ? `<a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon} Modifier</a>` : '' })}
   <section class="bloc bloc--serre"><div class="wrap fiche">
     <div>
-      <p class="affiche__resume">${e.resume}</p>
+      <div class="affiche__resume riche">${resumeHtml(e.resume)}</div>
       <dl class="infos espace-haut">
         <div>${ICO.date}<dt>Quand</dt><dd>${quand}</dd></div>
         <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}<br><a class="lien-ico" href="${urlItineraire(e.lieu)}" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> (nouvel onglet)</span></a></dd></div>
@@ -1859,7 +1867,7 @@ function pageEvenementForm(id) {
           ${champTexte('ev-dateFin', 'Jour de fin', e.dateFin || e.date, { type: 'date', erreur: 'La fin ne peut pas précéder le début.' })}
           ${champ('fin', 'Heure de fin', { type: 'time', erreur: 'Indiquez l’heure de fin, après le début.' })}
         </div>
-        <div class="champ"><label for="ev-resume">Description</label><textarea id="ev-resume" maxlength="300" required aria-describedby="ev-resume-aide ev-resume-err">${val(e.resume)}</textarea><p class="aide" id="ev-resume-aide">${prive ? 'Pourquoi on se réunit, en deux phrases.' : 'Affichée sur l’affiche, sur le site.'}</p><p class="erreur" id="ev-resume-err" hidden>Écrivez une courte description.</p></div>
+        ${champDescription(e.resume, prive ? 'Pourquoi on se réunit, de quoi on parle : mettez en forme comme vous voulez.' : 'Affichée sur l’affiche, sur le site. Pas de limite de longueur.')}
         <div data-public${pub}>${champImage(e.image)}</div>
       </fieldset>
       <fieldset class="groupe" data-public${pub}><legend class="legende h-moyen">2. Tarif et réservation</legend>

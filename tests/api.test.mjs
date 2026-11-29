@@ -778,6 +778,22 @@ test('événements privés : même modèle que les fêtes, visibles selon la vis
   await mal({ lien: 'javascript:alert(1)' }, 'lien');
   await mal({ visibilite: 'tout-le-monde' }, 'visibilite');
   await mal({ resume: '' }, 'resume');
+  await mal({ resume: '<p> </p><br>' }, 'resume');
+
+  // Description : aucune limite de longueur, mise en forme gardée, le reste retiré
+  const longue = `<p>${'Un long paragraphe. '.repeat(500)}</p><h2>Programme</h2><ul><li><b>Accueil</b></li><li>Bilan</li></ul>`;
+  const rl = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee({ titre: 'Assemblée longue', resume: longue }) }, cookie: pres });
+  assert.equal(rl.statut, 200);
+  const fl = rl.donnees.prives.find(e => e.titre === 'Assemblée longue');
+  assert.ok(fl.resume.length > 9000 && fl.resume.includes('<h2>Programme</h2>') && fl.resume.includes('<li><strong>Accueil</strong></li>'));
+  const rs = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee({ titre: 'Assemblée piégée', resume: '<p onclick="x()">Bonjour <script>alert(1)</script><a href="javascript:alert(1)">piège</a> <a href="https://exemple.fr/a?b=1&c=2" onmouseover="y()">ok</a><img src=x onerror=z()></p>' }) }, cookie: pres });
+  assert.equal(rs.statut, 200);
+  const fs2 = rs.donnees.prives.find(e => e.titre === 'Assemblée piégée').resume;
+  assert.equal(fs2, '<p>Bonjour piège <a href="https://exemple.fr/a?b=1&amp;c=2" target="_blank" rel="noopener noreferrer">ok</a></p>');
+  // Ancien texte brut : devient des paragraphes
+  const rb = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee({ titre: 'Assemblée brute', resume: 'Ligne un\nLigne deux\n\nPartie 2 <3' }) }, cookie: pres });
+  assert.equal(rb.donnees.prives.find(e => e.titre === 'Assemblée brute').resume, '<p>Ligne un<br>Ligne deux</p><p>Partie 2 &lt;3</p>');
+  for (const t of ['Assemblée longue', 'Assemblée piégée', 'Assemblée brute']) assert.equal((await api.appel('POST', 'espace/evenement/supprimer', { corps: { id: rb.donnees.prives.find(e => e.titre === t).id }, cookie: pres })).statut, 200);
   await mal({ fin: '17:00' }, 'fin');
 
   // Un bénévole ne peut rien modifier

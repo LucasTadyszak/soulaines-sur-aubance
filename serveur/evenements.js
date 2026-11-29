@@ -7,6 +7,7 @@
 import evenementsDepart from '../content/evenements.json' with { type: 'json' };
 import siteDepart from '../content/site.json' with { type: 'json' };
 import { texte as texteBrut, lienHelloAsso } from './regles.js';
+import { descriptionRiche } from './texteRiche.js';
 // Prix en euros, écrit à la française
 export function prixEuros(t) {
   const m = /^(\d{1,5})(?:[,.](\d{1,2}))?$/.exec(String(t ?? '').replace(/€|\s|\u00a0|\u202f/g, ''));
@@ -112,7 +113,7 @@ export function fabriquerFiche(d, existante = null) {
   if (d.categorie !== undefined && d.categorie !== null && d.categorie !== '') { categorie = texte(d.categorie, 1, 40); if (!categorie) return ko('categorie'); }
   const lieu = texte(d.lieu, 1, 80);
   if (!lieu) return ko('lieu');
-  const resume = texte(d.resume, 1, 300);
+  const resume = descriptionRiche(d.resume);   // mise en forme permise, aucune limite de caractères
   if (!resume) return ko('resume');
   if (!dateValide(d.date)) return ko('date');
   if (typeof d.debut !== 'string' || !HEURE.test(d.debut)) return ko('debut');

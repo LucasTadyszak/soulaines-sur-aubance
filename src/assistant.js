@@ -21,6 +21,7 @@ const ETAPES_EVT = [
 // Qui voit l'événement : [valeur, titre, explication]
 const VISIBILITES_EVT = [
   ['public', 'Pour le village', 'Visible sur le site, avec tarif et réservation.'],
+  ['association', 'Association', 'Affiché sur le site, dans la rubrique « L’association » de la page Le comité (assemblée générale…).'],
   ['benevoles', 'Privé : bureau et bénévoles', 'Visible dans l’espace bénévoles, jamais sur le site.'],
   ['bureau', 'Privé : bureau seulement', 'Visible des membres du bureau, de personne d’autre.'],
 ];
@@ -37,9 +38,11 @@ const visibiliteDe = f => { const r = $('input[name=ev-visibilite]:checked', f);
 // Montre ou cache ce qui ne concerne que le village (data-public) ou que le privé (data-prive)
 function appliquerVisibilite(f) {
   const v = visibiliteDe(f);
-  const prive = v === 'benevoles' || v === 'bureau';
+  const prive = v === 'benevoles' || v === 'bureau' || v === 'association';
   $$('[data-public]', f).forEach(x => { x.hidden = prive; });
   $$('[data-prive]', f).forEach(x => { x.hidden = !prive; });
+  // Le lien (visio, compte rendu) n'a pas sa place sur une page publique
+  if (v === 'association') $$('[data-sans-asso]', f).forEach(x => { x.hidden = true; });
   const l = $('#ev-benevoles-lbl', f);
   if (l) l.textContent = prive ? 'Personnes attendues' : 'Appel aux bénévoles';
   const b = $('#ev-benevoles', f);
@@ -56,11 +59,11 @@ const etapesActives = f => ETAPES_EVT.filter(e => !e.public || visibiliteDe(f) =
 const assistantDerniere = f => Number(f.dataset.etape) === ETAPES_EVT[ETAPES_EVT.length - 1].n;
 
 function pageAssistantFete() {
-  const cartes = VISIBILITES_EVT.map(([k, titre, texte]) => `<label class="as-genre"><input type="radio" name="ev-visibilite" value="${k}"><span class="icone-tuile as-genre__illu" aria-hidden="true">${illu(k === 'public' ? 'village' : k === 'bureau' ? 'cartes' : 'livre')}</span><span class="as-genre__txt"><b>${titre}</b><span>${texte}</span></span></label>`).join('');
+  const cartes = VISIBILITES_EVT.map(([k, titre, texte]) => `<label class="as-genre"><input type="radio" name="ev-visibilite" value="${k}"><span class="icone-tuile as-genre__illu" aria-hidden="true">${illu(k === 'public' ? 'village' : k === 'association' ? 'lampions' : k === 'bureau' ? 'cartes' : 'livre')}</span><span class="as-genre__txt"><b>${titre}</b><span>${texte}</span></span></label>`).join('');
   const champ = (cle, libelle, valeur, opts = {}) => champTexte(`ev-${cle}`, libelle, valeur, { erreur: 'À remplir.', ...opts });
   const categories = [...new Set([...EVENEMENTS, ...PRIVES].map(x => x.categorie).filter(Boolean))];
   return `${bandeCoulisses('evenements')}
-  ${entete({ titre: 'Nouvel événement', chapo: 'En quelques étapes, pour le village ou en privé : les questions sont les mêmes.', retour: ['#/benevoles/evenements', 'Événements'] })}
+  ${entete({ titre: 'Nouvel événement', chapo: 'En quelques étapes, pour le village, pour l’association ou en privé : les questions sont les mêmes.', retour: ['#/benevoles/evenements', 'Événements'] })}
   <section class="bloc bloc--serre"><div class="wrap--etroit">
     <form class="formulaire assistant" data-form="evenement" data-id="" data-etape="1" novalidate>
       <div class="assistant__tete">
@@ -105,7 +108,7 @@ function pageAssistantFete() {
         ${champDescription('')}
         ${champDeroule([], 'Programme ou ordre du jour')}
         ${champTexte('ev-benevoles', '<span id="ev-benevoles-lbl">Appel aux bénévoles</span>', '', { max: 160, facultatif: true })}
-        <div data-prive hidden>${champTexte('ev-lien', 'Lien : visioconférence, document, compte rendu', '', { type: 'url', max: 300, facultatif: true, erreur: 'Ce lien doit commencer par https://' })}</div>
+        <div data-prive data-sans-asso hidden>${champTexte('ev-lien', 'Lien : visioconférence, document, compte rendu', '', { type: 'url', max: 300, facultatif: true, erreur: 'Ce lien doit commencer par https://' })}</div>
         <div class="grille-champs" data-public>
           ${champ('pourQui', 'Pour qui', 'Tout public', { max: 100 })}
           ${champ('acces', 'Accès', 'Plain-pied, parking à proximité', { max: 120 })}
@@ -172,7 +175,7 @@ function assistantRecap(f) {
   const bientot = $('input[name=ev-statut]:checked', f).value === 'bientot';
   const programme = lireDeroule(f).length;
   const lignes = [
-    ['Visible par', libelleVisibilite(visibiliteDe(f)).replace('Pour le village', 'Tout le monde, sur le site')],
+    ['Visible par', libelleVisibilite(visibiliteDe(f)).replace('Pour le village', 'Tout le monde, sur le site').replace(/^Association$/, 'Tout le monde, rubrique « L’association » du site')],
     ['Nom', v('titre')],
     v('categorie') ? ['Catégorie', v('categorie')] : null,
     ['Quand', v('dateFin') > v('date')

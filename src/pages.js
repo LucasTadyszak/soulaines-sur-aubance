@@ -232,7 +232,12 @@ function carteEvt(e, k) {
   </li>`;
 }
 
+// Assemblée générale à venir : événement purement associatif, montré sur l'accueil et sur « Le comité »
+const assembleeAVenir = () => (ASSEMBLEE && joursAvant(ASSEMBLEE.date) >= 0 ? ASSEMBLEE : null);
+const carteAssemblee = ag => `<div class="ag carte-blanche">${tuile(ag.date)}<div><p class="ag__titre">Assemblée générale</p><p class="meta">${ag.heure} / ${ag.lieu}</p></div></div>`;
+
 function pageAccueil() {
+  const ag = assembleeAVenir();
   const prochains = prochainsEvenements();
   const albums = ALBUMS.filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
   const suite = prochains.slice(1, 6);
@@ -250,6 +255,12 @@ function pageAccueil() {
     <h2 class="titre-orne" id="t-prochains">Prochains événements</h2>
     <ul class="evts">${suite.map(carteEvt).join('')}</ul>
     <p class="lien-suite"><a class="lien-ico" href="${versReservations()[0]}">Tous nos événements à venir ${ICO.suivant}</a></p>
+  </div></section>` : ''}
+
+  ${ag ? `<section class="bloc bloc--fete" aria-labelledby="t-asso-accueil"><div class="wrap">
+    <h2 class="titre-orne" id="t-asso-accueil">L’association</h2>
+    ${carteAssemblee(ag)}
+    <p class="lien-suite"><a class="lien-ico" href="#/le-comite">Découvrir le comité ${ICO.suivant}</a></p>
   </div></section>` : ''}
 
   <section class="bloc bloc--fete" aria-labelledby="t-aide"><div class="wrap"><div class="coupdemain panneau-doux panneau-fete">
@@ -645,7 +656,7 @@ function pagePartager(params) {
 /* ---------- Le comité ---------- */
 function pageComite() {
   const docs = DOCUMENTS.filter(x => x.url || MODE !== 'production');
-  const ag = ASSEMBLEE && joursAvant(ASSEMBLEE.date) >= 0 ? ASSEMBLEE : null;
+  const ag = assembleeAVenir();
   return `
   <header class="entete-page entete-page--photo">
     <div class="wrap intro-comite">
@@ -683,7 +694,7 @@ function pageComite() {
   ${ag || docs.length ? `<section class="bloc bloc--creme" aria-labelledby="t-asso"><div class="wrap deux-col">
     <div class="flux">
       <h2 class="titre-bloc" id="t-asso">L’association</h2>
-      ${ag ? `<div class="ag carte-blanche">${tuile(ag.date)}<div><p class="ag__titre">Assemblée générale</p><p class="meta">${ag.heure} / ${ag.lieu}</p></div></div>` : ''}
+      ${ag ? carteAssemblee(ag) : ''}
     </div>
     ${docs.length ? `<ul class="documents">${docs.map(x => `<li><a href="${x.url || '#'}"${x.url ? ' download' : ' data-action="doc"'}>${ICO.telecharger}<span>${x.titre}<small>${x.detail}</small></span></a></li>`).join('')}</ul>` : ''}
   </div></section>` : ''}`;

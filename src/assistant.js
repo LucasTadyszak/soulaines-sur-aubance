@@ -85,14 +85,14 @@ function pageAssistantFete() {
         </div>
         <fieldset class="groupe groupe--quand"><legend class="legende">Début</legend>
           <div class="grille-champs">
-            <div class="champ"><label for="ev-date">Jour</label><input id="ev-date" type="date" value="${dateParDefaut()}" required aria-describedby="as-date-alerte ev-date-err"><p class="erreur" id="ev-date-err" hidden>Choisissez une date à venir.</p></div>
+            <div class="champ"><label for="ev-date">Jour</label><input id="ev-date" type="date" value="${dateParDefaut()}" min="${isoJour(jourZero())}" required aria-describedby="as-date-alerte ev-date-err"><p class="erreur" id="ev-date-err" hidden>Choisissez une date à venir.</p></div>
             ${champ('debut', 'Heure', '14:00', { type: 'time', erreur: 'Indiquez l’heure de début.' })}
           </div>
           <p class="aide as-alerte" id="as-date-alerte" hidden></p>
         </fieldset>
         <fieldset class="groupe groupe--quand"><legend class="legende">Fin</legend>
           <div class="grille-champs">
-            <div class="champ"><label for="ev-dateFin">Jour</label><input id="ev-dateFin" type="date" value="${dateParDefaut()}" required aria-describedby="ev-dateFin-err"><p class="erreur" id="ev-dateFin-err" hidden>La fin ne peut pas précéder le début.</p></div>
+            <div class="champ"><label for="ev-dateFin">Jour</label><input id="ev-dateFin" type="date" value="${dateParDefaut()}" min="${dateParDefaut()}" required aria-describedby="ev-dateFin-err"><p class="erreur" id="ev-dateFin-err" hidden>La fin ne peut pas précéder le début.</p></div>
             ${champ('fin', 'Heure', '18:00', { type: 'time', erreur: 'Indiquez l’heure de fin, après le début.' })}
           </div>
           <p class="aide" id="as-duree" aria-live="polite"></p>
@@ -225,6 +225,7 @@ document.addEventListener('change', ev => {
   if (t.name === 'ev-visibilite') { $('#as-genre-err', f).hidden = true; appliquerVisibilite(f); return; }
   if (t.id === 'ev-date') { assistantAlerteDate(f); assistantSuivreFin(f); }
   if (t.id === 'ev-dateFin') t.dataset.perso = '1';
+  if (t.id === 'ev-date' || t.id === 'ev-dateFin' || t.id === 'ev-debut' || t.id === 'ev-fin') assistantCoherence(f, t.id);
   if (t.id === 'ev-date' || t.id === 'ev-dateFin') majJoursDeroule(f);
   assistantDuree(f);
 });
@@ -232,6 +233,32 @@ document.addEventListener('input', ev => {
   const f = dansAssistant(ev);
   if (f) assistantDuree(f);
 });
+
+const isoJour = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// Rien avant aujourd'hui ; la fin n'est jamais avant le début (jour, puis heure si c'est le même jour)
+function assistantCoherence(f, source) {
+  const date = $('#ev-date', f), dateFin = $('#ev-dateFin', f);
+  const debut = $('#ev-debut', f), fin = $('#ev-fin', f);
+  const aujourdhui = isoJour(jourZero());
+  if (date.value && date.value < aujourdhui) date.value = aujourdhui;
+  dateFin.min = date.value || aujourdhui;
+  if (date.value && dateFin.value < date.value) dateFin.value = date.value;
+  if (date.value && dateFin.value === date.value && debut.value && fin.value && fin.value <= debut.value) {
+    if (source === 'ev-fin') return; // l'utilisateur corrigera ; la validation signalera l'erreur
+    const [h, m] = debut.value.split(':').map(Number);
+    const total = h * 60 + m + 60;
+    if (total >= 24 * 60) {
+      const d = new Date(`${date.value}T00:00`);
+      d.setDate(d.getDate() + 1);
+      dateFin.value = isoJour(d);
+      fin.value = `${String(Math.floor((total - 1440) / 60)).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    } else {
+      fin.value = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+  }
+  assistantDuree(f);
+}
 
 // La date de fin suit la date de début tant qu'on n'y a pas touché (ou si elle passerait avant)
 function assistantSuivreFin(f) {

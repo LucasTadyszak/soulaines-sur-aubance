@@ -801,16 +801,7 @@ function pageContact(params) {
         <div class="boutons"><a class="btn" href="#/reserver/don">${ICO.coeur} Je fais un don</a></div></div>
     </div>
   </div></section>
-  ${sectionPartenaires()}
-  <section class="bloc bloc--creme" aria-labelledby="t-suivre"><div class="wrap suivre">
-    <div class="flux">
-      <h2 class="titre-bloc" id="t-suivre">Suivez-nous</h2>
-      <div class="reseaux">
-        ${integrationReseau('facebook', 'Facebook', CONTACT.facebook)}
-        ${integrationReseau('instagram', 'Instagram', CONTACT.instagram)}
-      </div>
-    </div>
-  </div></section>`;
+  ${sectionPartenaires()}`;
 }
 
 /* ---------- Espace bénévoles ---------- */

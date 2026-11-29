@@ -49,7 +49,7 @@ function aller(h, forcer = false) {
 }
 
 /* ---------- Apparition en douceur au défilement ---------- */
-const APPARITIONS = '.vedette, .une, .evts > li, .coupdemain, .albums > li, .lettre, .saison, .ticket-cont, .affiche, .infos > div, .deroule, .cote, .valeur, .portrait, .deux-col > *, .joindre > li, .voie, .partenaire, .suivre, .prochaine, .cartes-tdb > section, .manifs--grille > li, .missions, .faites, .orga__panneau, .entree, .noms > li, .modeles, .editeur';
+const APPARITIONS = '.vedette, .une, .evts > li, .coupdemain, .albums > li, .lettre, .saison, .ticket-cont, .affiche, .infos > div, .deroule, .cote, .valeur, .portrait, .deux-col > *, .joindre > li, .voie, .suivre, .prochaine, .cartes-tdb > section, .manifs--grille > li, .missions, .faites, .orga__panneau, .entree, .noms > li, .modeles, .editeur';
 const PRERENDU = document.documentElement.dataset.pre === '1';
 let obsApparitions = null;
 function animerApparitions(racine) {
@@ -427,6 +427,7 @@ async function soumettre(f) {
   if (type === 'mdp') { changerMdpForm(f); return; }
   if (type === 'profil') { enregistrerProfil(f); return; }
   if (type === 'passation') { passerPresidence(f); return; }
+  if (type === 'code-acces') { enregistrerCode(f); return; }
   if (type === 'fonction') { enregistrerFonction(f); return; }
   if (type === 'mdp-membre') { enregistrerMdpMembre(f); return; }
   if (type === 'retrait') { enregistrerRetrait(f); return; }
@@ -550,6 +551,17 @@ document.addEventListener('click', ev => {
     case 'vis-fermer': $('#visionneuse').close(); break;
     case 'choisir': choisirMembre(id); break;
     case 'deconnexion': deconnecter(); break;
+    case 'code-voir': {
+      const cible = document.getElementById(`cd-${el.dataset.type}-actuel`);
+      const code = CODES && CODES[el.dataset.type];
+      if (!cible || !code) break;
+      const masque = cible.dataset.masque === '1';
+      cible.textContent = masque ? code.code : '••••••••';
+      cible.dataset.masque = masque ? '' : '1';
+      el.textContent = masque ? 'Masquer' : 'Afficher';
+      el.setAttribute('aria-pressed', String(masque));
+      break;
+    }
     case 'plus-onglets': {
       const nav = el.closest('.onglets-espace');
       const ouvert = nav.dataset.ouvert !== '1';

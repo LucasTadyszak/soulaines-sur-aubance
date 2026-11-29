@@ -164,7 +164,8 @@ function metaDe(chemin) {
   }
   if ((m = chemin.match(/^album\/([\w-]+)$/))) {
     const a = ALBUMS.find(x => x.id === m[1]);
-    if (a) return { titre: `${a.titre}, photos (${dateMois(a.date).toLowerCase()})`, description: `Les photos de « ${a.titre} » (${dateMois(a.date).toLowerCase()}), à Soulaines-sur-Aubance.`, privee };
+    // Site : les photos ne sont connues qu'au chargement, la page construite d'avance est vide : elle n'est pas indexée
+    if (a) return { titre: `${a.titre}, photos (${dateMois(a.date).toLowerCase()})`, description: `Les photos de « ${a.titre} » (${dateMois(a.date).toLowerCase()}), à Soulaines-sur-Aubance.`, privee: privee || (MODE === 'production' && !photosAlbum(a.id).length) };
   }
   if ((m = chemin.match(/^reserver\/([\w-]+)$/))) {
     const e = evt(m[1]) || SOUTIENS[m[1]];

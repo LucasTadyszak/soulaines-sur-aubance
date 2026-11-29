@@ -32,7 +32,6 @@ export function prelude(cfg) {
     `const ASSEMBLEE = ${J(site.assemblee || null)};`,
     `const DOCUMENTS = ${J(site.documents || [])};`,
     `const BUREAU = ${J(site.bureau || [])};`,
-    `const PARTENAIRES = ${J(site.partenaires)};`,
     `const SOUTIENS = ${J(site.soutiens)};`,
     `const EVENEMENTS = ${J(evenements)};`,
     `const ALBUMS = ${J(albums)};`,

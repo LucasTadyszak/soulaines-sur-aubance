@@ -88,7 +88,11 @@ function appliquerEvenements(liste, bureau, prives, albums) {
   if (Array.isArray(albums) && JSON.stringify(albums) !== JSON.stringify(ALBUMS)) { ALBUMS.splice(0, ALBUMS.length, ...albums); change = true; }
   if (Array.isArray(prives) && JSON.stringify(prives) !== JSON.stringify(PRIVES)) { PRIVES.splice(0, PRIVES.length, ...prives); change = true; }
   if (Array.isArray(liste) && JSON.stringify(liste) !== JSON.stringify(EVENEMENTS)) { EVENEMENTS.splice(0, EVENEMENTS.length, ...liste); change = true; }
-  // Le bureau affiché sur le site est une liste publique (content/site.json), indépendante des comptes.
+  // Le bureau affiché sur le site : les comptes validés (prénom + fonction). Sans compte validé, on garde la liste de content/site.json.
+  if (Array.isArray(bureau) && bureau.length) {
+    const comptes = bureau.filter(m => m && m.prenom).map(m => ({ nom: proteger(String(m.prenom)), fonction: proteger(String(m.fonction || 'Membre du bureau')), photo: null }));
+    if (comptes.length && JSON.stringify(comptes) !== JSON.stringify(BUREAU)) { BUREAU.splice(0, BUREAU.length, ...comptes); change = true; }
+  }
   return change;
 }
 function chargerEvenements() {

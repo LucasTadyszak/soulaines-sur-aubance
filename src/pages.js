@@ -24,8 +24,14 @@ const evtTous = id => evt(id) || PRIVES.find(e => e.id === id);
 const estPrive = e => !!e.visibilite && e.visibilite !== 'public';
 // Illustration d'une fête : l'image envoyée par le bureau, sinon le dessin du village
 const imagePerso = id => `<img class="illu-perso" src="/api/evenement-image/${echapper(id)}" alt="" loading="lazy" decoding="async">`;
+// Itinéraire vers le lieu affiché dans le bloc « Où » (la commune est ajoutée si elle n'y figure pas)
+const urlItineraire = lieu => {
+  const l = String(lieu || '').trim();
+  const dest = /soulaines/i.test(l) ? l : `${l}, Soulaines-sur-Aubance`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
+};
 const illuEvt = (e, cls = '') => (e.image ? imagePerso(e.image) : illu(e.illu, cls));
-const badgeVisibilite = e => (estPrive(e) ? ` <span class="badge badge--gris">Privé : ${e.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'}</span>` : '');
+const badgeVisibilite = e => (e.visibilite === 'association' ? ' <span class="badge badge--gris">Association</span>' : estPrive(e) ? ` <span class="badge badge--gris">Privé : ${e.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'}</span>` : '');
 const membre = id => MEMBRES.find(m => m.id === id);
 const prenomDe = id => (membre(id) || { prenom: 'Ancien bénévole' }).prenom;
 const pluriel = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
@@ -40,7 +46,7 @@ const SAISONS = [
 /* ---------- Dates : ce qui est à venir, ce qui est passé ---------- */
 const parDateEvt = (a, b) => a.date.localeCompare(b.date);
 const prochainsEvenements = () => EVENEMENTS.filter(e => joursAvant(e.date) >= 0).sort(parDateEvt);
-const anneesAlbums = () => [...new Set(ALBUMS.map(a => a.annee))].sort((a, b) => b - a);
+const anneesAlbums = () => [...new Set(albumsPublics().map(a => a.annee))].sort((a, b) => b - a);
 const anneeDe = liste => (liste[0] ? d(liste[0].date) : AUJOURDHUI).getFullYear();
 // Site en ligne : l'agenda (programmation annuelle) est réservé aux membres du bureau et aux bénévoles
 const AGENDA_RESERVE = MODE === 'production';
@@ -53,6 +59,14 @@ const statutDe = e => (e.statut === 'bientot' && e.ouverture && new Date(`${e.ou
 // « le 1 mars » ou « le 1 mars à 18 h »
 const ouvertureTexte = e => `${dateCourte(e.ouverture)}${e.ouvertureHeure ? ` à ${e.ouvertureHeure.replace(':00', ' h').replace(':', ' h ')}` : ''}`;
 const echapper = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* Description d'un événement : du HTML déjà nettoyé par le serveur (mise en forme du bureau), ou un ancien texte brut */
+const resumeHtml = r => { const t = String(r == null ? '' : r).trim(); return /<\/?[a-z][^>]*>/i.test(t) ? t : !t ? '' : t.split(/\n{2,}/).map(x => `<p>${echapper(x.trim()).replace(/\n/g, '<br>')}</p>`).join(''); };
+// Le même texte sans mise en forme (agenda, résumé pour les moteurs de recherche) ; lignes : garde les retours à la ligne
+const resumeTexte = (r, lignes = false) => {
+  const t = String(r == null ? '' : r).replace(/<(br|\/p|\/li|\/h2|\/h3|\/blockquote|hr)\b[^>]*>/gi, lignes ? '\n' : ' ').replace(/<[^>]*>/g, '')
+    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (m, c) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': '’', nbsp: ' ' }[c]));
+  return (lignes ? t.replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n') : t.replace(/\s+/g, ' ')).trim();
+};
 // Réservation en ligne : toujours « ouverte » dans les maquettes ; sur le site, seulement si un lien HelloAsso est renseigné
 const enLigne = e => MODE !== 'production' || !!e.helloasso;
 // Adresse du formulaire HelloAsso à intégrer (iframe) : uniquement une page https helloasso.com, sinon rien
@@ -114,6 +128,8 @@ function entete({ titre, chapo, retour, actions, illuNom, extra = '' }) {
 
 // Photos publiées d'un album (deux approbations du bureau) : [{ id, auteur }]
 const photosAlbum = id => PHOTOS_PUBLIEES[id] || [];
+// Site en ligne : seuls les albums qui ont de vraies photos publiées sont montrés (jamais de vignettes dessinées ni de compteurs inventés)
+const albumsPublics = () => (MODE === 'production' ? ALBUMS.filter(a => photosAlbum(a.id).length) : ALBUMS);
 function carteAlbum(a) {
   const vraies = photosAlbum(a.id);
   return `<li><a class="album" href="#/album/${a.id}">
@@ -196,7 +212,7 @@ function vedette(e) {
     <div class="une__corps">
       <p class="une__sur"><span class="une__etiquette">Prochain événement</span>${j >= 0 ? ` <span class="statut">${jTxt(j)}</span>` : ''}</p>
       <h2 class="une__titre" id="une-titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h2>
-      ${e.resume ? `<p class="une__resume">${e.resume}</p>` : ''}
+      ${e.resume ? `<div class="une__resume riche">${resumeHtml(e.resume)}</div>` : ''}
       <ul class="une__infos">
         <li>${ICO.date}<span>${cap(dateLongue(e.date))}</span></li>
         ${e.heure ? `<li>${ICO.heure}<span>${e.heure}</span></li>` : ''}
@@ -211,7 +227,7 @@ function vedette(e) {
 }
 
 function aucuneDate() {
-  return `<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><p>Les prochaines dates arrivent bientôt.</p><a class="btn btn--petit" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu</a></div>`;
+  return `<p class="vide-titre">Les prochaines dates arrivent bientôt…</p>`;
 }
 
 // Mois sur le drapeau des cartes : en entier quand il est court
@@ -233,19 +249,19 @@ function carteEvt(e, k) {
 }
 
 // Assemblée générale à venir : événement purement associatif, montré sur l'accueil et sur « Le comité »
-const assembleeAVenir = () => (ASSEMBLEE && joursAvant(ASSEMBLEE.date) >= 0 ? ASSEMBLEE : null);
-const carteAssemblee = ag => `<div class="ag carte-blanche">${tuile(ag.date)}<div><p class="ag__titre">Assemblée générale</p><p class="meta">${ag.heure} / ${ag.lieu}</p></div></div>`;
+const assoAVenir = () => ASSOCIATION.filter(x => joursAvant(x.dateFin || x.date) >= 0).sort((a, b) => a.date.localeCompare(b.date) || a.debut.localeCompare(b.debut));
+const carteAsso = x => `<div class="ag carte-blanche">${tuile(x.date)}<div><p class="ag__titre">${x.titre}</p><p class="meta">${x.heure} / ${x.lieu}</p></div></div>`;
 
 function pageAccueil() {
-  const ag = assembleeAVenir();
+  const asso = assoAVenir();
   const prochains = prochainsEvenements();
-  const albums = ALBUMS.filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
+  const albums = albumsPublics().filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
   const suite = prochains.slice(1, 6);
   return `
   <section class="bandeau">
-    ${BANDEAU ? `<img class="bandeau__photo" src="${BANDEAU}" alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="1632" height="1240" fetchpriority="high">` : ''}
+    ${BANDEAU ? `<img class="bandeau__photo" src="${BANDEAU}" alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="2296" height="1534" fetchpriority="high">` : ''}
     <div class="wrap bandeau__contenu"><div class="bandeau__bulle">
-      <h1 class="bandeau__titre" id="titre-page" tabindex="-1"><span class="sr-only">Comité des Fêtes de Soulaines-sur-Aubance : </span>Des moments de partage,<br> des souvenirs à créer !</h1>
+      <h1 class="bandeau__titre" id="titre-page" tabindex="-1"><span class="sr-only">Comité des Fêtes de Soulaines-sur-Aubance : </span>Des moments de partage,<br> <span class="bandeau__accent">des souvenirs à créer !</span></h1>
     </div></div>
   </section>
 
@@ -257,9 +273,9 @@ function pageAccueil() {
     <p class="lien-suite"><a class="lien-ico" href="${versReservations()[0]}">Tous nos événements à venir ${ICO.suivant}</a></p>
   </div></section>` : ''}
 
-  ${ag ? `<section class="bloc bloc--fete" aria-labelledby="t-asso-accueil"><div class="wrap">
+  ${asso.length ? `<section class="bloc bloc--fete" aria-labelledby="t-asso-accueil"><div class="wrap">
     <h2 class="titre-orne" id="t-asso-accueil">L’association</h2>
-    ${carteAssemblee(ag)}
+    ${asso.map(carteAsso).join('')}
     <p class="lien-suite"><a class="lien-ico" href="#/le-comite">Découvrir le comité ${ICO.suivant}</a></p>
   </div></section>` : ''}
 
@@ -324,7 +340,7 @@ function pageEvenement(id) {
   if (!e) return null;
   const j = joursAvant(e.date);
   const passee = j < 0;
-  const album = ALBUMS.find(a => a.id === `${e.id}-${d(e.date).getFullYear()}`);
+  const album = albumsPublics().find(a => a.id === `${e.id}-${d(e.date).getFullYear()}`);
   const fh = h => h === '23:59' ? 'minuit' : h.replace(':00', ' h').replace(':', ' h ');
   const quand = e.dateFin && e.dateFin > e.date
     ? `Du ${dateLongue(e.date)}, ${e.heure}<br>au ${dateLongue(e.dateFin)}, ${fh(e.fin)}`
@@ -345,14 +361,13 @@ function pageEvenement(id) {
             <h1 class="affiche__titre" id="titre-page" tabindex="-1">${e.titre}</h1>
           </div>
         </div>
-        <p class="affiche__resume">${e.resume}</p>
+        <div class="affiche__resume riche">${resumeHtml(e.resume)}</div>
         <div class="affiche__actions">
           ${action}
           ${passee ? '' : `<button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>`}
           <button class="lien-ico" type="button" data-action="partager" data-id="${e.id}">${ICO.partage} Partager</button>
         </div>
       </div>
-      <div class="affiche__illu">${illuEvt(e, 'illu--vivant')}</div>
     </article>
   </div></section>
 
@@ -361,17 +376,15 @@ function pageEvenement(id) {
       <h2 class="sr-only">En bref</h2>
       <dl class="infos">
         <div>${ICO.date}<dt>Quand</dt><dd>${quand}</dd></div>
-        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}</dd></div>
+        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}<br><a class="lien-ico" href="${urlItineraire(e.lieu)}" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> (nouvel onglet)</span></a></dd></div>
         <div>${ICO.euro}<dt>Tarif</dt><dd>${e.tarifs.join('<br>')}</dd></div>
         <div>${ICO.public}<dt>Pour qui</dt><dd>${e.pourQui}</dd></div>
         <div>${ICO.acces}<dt>Accès</dt><dd>${e.acces}</dd></div>
       </dl>
-      <h2 class="titre-bloc espace-haut-l">Le déroulé</h2>
-      <ol class="deroule espace-haut">${e.deroule.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>
+      ${e.deroule && e.deroule.length ? `<h2 class="titre-bloc espace-haut-l">Le déroulé</h2>
+      <ol class="deroule espace-haut">${e.deroule.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>` : ''}
     </div>
     <aside class="cote" aria-label="Venir et aider">
-      <div class="cote__carte">${plan()}</div>
-      <a class="btn btn--contour btn--petit" href="https://www.openstreetmap.org/search?query=Soulaines-sur-Aubance" target="_blank" rel="noopener">${ICO.lieu} Itinéraire<span class="sr-only"> (nouvel onglet)</span></a>
       <div class="panneau-doux panneau-doux--petit">
         <p><b>Un coup de main ?</b> ${e.benevoles}</p>
         <a class="lien-ico" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je propose mon aide</a>
@@ -558,7 +571,7 @@ function pageMerci(id) {
 let ANNEE_SOUVENIRS = null;
 const anneeAlbumsChoisie = () => (anneesAlbums().includes(ANNEE_SOUVENIRS) ? ANNEE_SOUVENIRS : anneesAlbums()[0]);
 function grilleAlbums(annee) {
-  return `<ul class="albums">${ALBUMS.filter(a => a.annee === annee).map(carteAlbum).join('')}</ul>`;
+  return `<ul class="albums">${albumsPublics().filter(a => a.annee === annee).map(carteAlbum).join('')}</ul>`;
 }
 function pageSouvenirs() {
   const annees = anneesAlbums();
@@ -569,12 +582,12 @@ function pageSouvenirs() {
     ${annees.length ? `<div class="onglets" role="tablist" aria-label="Choisir l’année">
       ${annees.map(a => `<button class="onglet" type="button" role="tab" id="onglet-${a}" aria-selected="${a === choisie}" aria-controls="panneau-albums" tabindex="${a === choisie ? 0 : -1}" data-action="annee" data-annee="${a}">${a}</button>`).join('')}
     </div>
-    <div id="panneau-albums" role="tabpanel" aria-labelledby="onglet-${choisie}">${grilleAlbums(choisie)}</div>` : '<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">' + illu('village') + '</span><p>Les premiers albums arrivent bientôt.</p></div>'}
+    <div id="panneau-albums" role="tabpanel" aria-labelledby="onglet-${choisie}">${grilleAlbums(choisie)}</div>` : '<p class="vide-titre">Les premiers albums arrivent bientôt...</p>'}
   </div></section>
-  <section class="bloc sans-haut"><div class="wrap"><div class="bandeau-photos panneau-doux">
+  ${annees.length ? `<section class="bloc sans-haut"><div class="wrap"><div class="bandeau-photos panneau-doux">
     <h2 class="titre-bloc">Vous y étiez ?</h2>
     <a class="btn" href="#/partager-mes-photos">${ICO.photo} Envoyer mes photos</a>
-  </div></div></section>`;
+  </div></div></section>` : ''}`;
 }
 
 const RATIOS = ['4 / 5', '4 / 3', '1 / 1', '3 / 4', '16 / 11', '4 / 5', '1 / 1', '4 / 3'];
@@ -584,13 +597,17 @@ function pageAlbum(id) {
   const vraies = photosAlbum(a.id);
   const n = 14;
   const items = Array.from({ length: n }, (_, k) => ({ k, ratio: RATIOS[k % RATIOS.length], video: a.videos > 0 && (k === 2 || (a.videos > 1 && k === 9)) }));
-  const grille = vraies.length
+  const grille = !vraies.length && !a.photos
+    ? '<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">' + illu('village') + '</span><p>Pas encore de photos : soyez le premier à partager les vôtres !</p></div>'
+    : vraies.length
     ? `<ul class="photos">${vraies.map((p, k) => `<li>
       <button class="vignette" type="button" data-action="voir" data-album="${a.id}" data-index="${k}">
         <span class="sr-only">Agrandir la photo ${k + 1} sur ${vraies.length}${p.auteur ? `, de ${p.auteur}` : ''}</span>
         <img class="vignette__img" src="/api/photo/${p.id}" alt="" loading="lazy" decoding="async">
       </button></li>`).join('')}</ul>`
-    : `<ul class="photos">${items.map(it => `<li>
+    : MODE === 'production'
+      ? '<p class="vide-titre">Les photos de cet événement arrivent bientôt.</p>'
+      : `<ul class="photos">${items.map(it => `<li>
       <button class="vignette" type="button" data-action="voir" data-album="${a.id}" data-index="${it.k}">
         <span class="sr-only">${it.video ? 'Lire la vidéo' : 'Agrandir la photo'} ${it.k + 1} sur ${a.photos}</span>
         <span class="photo-cadre" style="aspect-ratio:${it.ratio}">${photo(a.illu, 'doux', it.k, false)}</span>
@@ -599,7 +616,7 @@ function pageAlbum(id) {
   return `
   ${entete({
     titre: a.titre,
-    chapo: `${cap(dateCourte(a.date))} ${d(a.date).getFullYear()} / ${pluriel(vraies.length || a.photos, 'photo')}`,
+    chapo: `${cap(dateCourte(a.date))} ${d(a.date).getFullYear()}${vraies.length || MODE !== 'production' ? ` / ${pluriel(vraies.length || a.photos, 'photo')}` : ''}`,
     retour: ['#/retour-en-images', 'Retour en images'],
     extra: a.recit ? `<p class="recit">${a.recit}</p>` : '',
   })}
@@ -613,7 +630,8 @@ function pageAlbum(id) {
 }
 
 function pagePartager(params) {
-  const recents = ALBUMS.filter(a => a.annee === anneesAlbums()[0]);
+  const derniere = Math.max(...ALBUMS.map(a => a.annee));   // on peut envoyer des photos même dans un album encore vide
+  const recents = ALBUMS.filter(a => a.annee === derniere);
   const choix = params.get('fete') || (recents.slice().sort((a, b) => b.date.localeCompare(a.date))[0] || {}).id;
   return `
   ${entete({ titre: 'Vos photos', chapo: 'Le bureau les regarde avant de les publier.', retour: ['#/retour-en-images', 'Retour en images'] })}
@@ -656,7 +674,7 @@ function pagePartager(params) {
 /* ---------- Le comité ---------- */
 function pageComite() {
   const docs = DOCUMENTS.filter(x => x.url || MODE !== 'production');
-  const ag = assembleeAVenir();
+  const asso = assoAVenir();
   return `
   <header class="entete-page entete-page--photo">
     <div class="wrap intro-comite">
@@ -686,15 +704,14 @@ function pageComite() {
   <section class="bloc" aria-labelledby="t-benevoles"><div class="wrap deux-col">
     <div class="flux">
       <h2 class="titre-bloc" id="t-benevoles">Les bénévoles</h2>
-      <p class="chapo">Une trentaine, de 16 à 82 ans.</p>
       <p><a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je deviens bénévole</a></p>
     </div>
-    <div class="groupe-photo">${photo('foule', 'doux', 0)}</div>
+    <div class="groupe-photo"><img src="/benevoles.webp" alt="Des bénévoles du Comité des Fêtes en t-shirt « Bénévole » accueillent le public à leur stand" width="695" height="520" loading="lazy" decoding="async"></div>
   </div></section>
-  ${ag || docs.length ? `<section class="bloc bloc--creme" aria-labelledby="t-asso"><div class="wrap deux-col">
+  ${asso.length || docs.length ? `<section class="bloc bloc--creme" aria-labelledby="t-asso"><div class="wrap deux-col">
     <div class="flux">
       <h2 class="titre-bloc" id="t-asso">L’association</h2>
-      ${ag ? carteAssemblee(ag) : ''}
+      ${asso.map(carteAsso).join('')}
     </div>
     ${docs.length ? `<ul class="documents">${docs.map(x => `<li><a href="${x.url || '#'}"${x.url ? ' download' : ' data-action="doc"'}>${ICO.telecharger}<span>${x.titre}<small>${x.detail}</small></span></a></li>`).join('')}</ul>` : ''}
   </div></section>` : ''}`;
@@ -753,10 +770,6 @@ function pageContact(params) {
         <div class="boutons"><a class="btn" href="#/reserver/don">${ICO.coeur} Je fais un don</a></div></div>
     </div>
   </div></section>
-  <section class="bloc sans-haut" aria-labelledby="t-partenaires"><div class="wrap">
-    <div class="entete-bloc"><h2 class="titre-bloc" id="t-partenaires">Nos partenaires</h2><a class="lien-ico" href="#/contact?sujet=partenaire&ancre=t-form">Devenir partenaire</a></div>
-    <ul class="partenaires">${PARTENAIRES.map(p => `<li class="partenaire">${p}</li>`).join('')}</ul>
-  </div></section>
   <section class="bloc bloc--creme" aria-labelledby="t-suivre"><div class="wrap suivre">
     <div class="flux">
       <h2 class="titre-bloc" id="t-suivre">Suivez-nous</h2>
@@ -804,8 +817,8 @@ const ONGLETS = [
 ];
 function bandeCoulisses(actif = '') {
   const m = moiConnecte();
-  const titre = ESPACE ? '' : `<p class="coulisses-bande__titre">${ICO.cadenas} Espace bénévoles</p>`;
-  const qui = m ? `<p class="coulisses-bande__moi"><span class="initiale initiale--petite" aria-hidden="true">${m.prenom[0]}</span><span>${m.prenom}, ${estBureau(m) ? m.fonction.toLowerCase() : 'bénévole'}</span> <button class="lien-ico" type="button" data-action="deconnexion">${API_ACTIVE && estBureau(m) ? 'Se déconnecter' : 'Ce n’est pas moi'}</button></p>` : '';
+  const titre = '';
+  const qui = m ? `<p class="coulisses-bande__moi">${API_ACTIVE && estBureau(m) ? `<a class="coulisses-bande__profil" href="#/benevoles/profil"${actif === 'profil' ? ' aria-current="page"' : ''}>${pastilleDe(m)}<span>${m.prenom}, ${m.fonction.toLowerCase()}<span class="sr-only"> : mon profil</span></span></a>` : `${pastilleDe(m)}<span>${m.prenom}, ${estBureau(m) ? m.fonction.toLowerCase() : 'bénévole'}</span>`} <button class="lien-ico" type="button" data-action="deconnexion">${API_ACTIVE && estBureau(m) ? 'Se déconnecter' : 'Ce n’est pas moi'}</button></p>` : '';
   let onglets = '';
   if (m) {
     // Sur téléphone : 4 onglets principaux + « Plus » qui ouvre une feuille avec le reste (réservé au bureau)
@@ -1010,6 +1023,7 @@ const BADGES = {
 
 let FILTRE_ORGA = 'tout';
 const SUIVI_OUVERT = new Set();   // tâches dont le fil de suivi est déplié (gardé d'un affichage à l'autre)
+const TERMINEES_OUVERTES = new Set();   // plannings dont le tiroir des étapes terminées est ouvert (fermé par défaut)
 const AVANCEMENTS = [['a-faire', 'À faire'], ['en-cours', 'En cours'], ['termine', 'Terminé']];
 // Peut suivre une tâche (avancement, commentaires, pièces) : les personnes inscrites, sa ou son responsable, le bureau
 const peutSuivre = (s, moi) => estBureau(moi) || (s.inscrits || []).includes(moi.id) || s.referent === moi.id;
@@ -1048,15 +1062,21 @@ function filSuivi(s, moi) {
     </form>` : '<p class="meta">Inscrivez-vous à la tâche pour participer au suivi.</p>'}
   </details>`;
 }
-function etape(s, moi, n) {
+const estTerminee = s => (s.statut || 'a-faire') === 'termine';
+const numEtape = n => String(n).padStart(2, '0');
+// suivante : c'est la prochaine étape à faire (elle porte une pastille) ; k : rang dans le tiroir des terminées (apparition en cascade)
+function etape(s, moi, n, { suivante = false, k = 0 } = {}) {
   const finie = passee(s);
   const libres = (s.places || 0) - (s.inscrits || []).length;
   const inscrit = (s.inscrits || []).includes(moi.id);
   const statut = s.statut || 'a-faire';
-  const enRetard = s.echeance && statut !== 'termine' && joursAvant(s.echeance) < 0;
+  const limite = s.echeance || s.date;
+  const enRetard = !!limite && statut !== 'termine' && joursAvant(limite) < 0;
+  const pastilleRetard = enRetard ? '<span class="pastille-retard">Retard</span>' : '';
   let action;
   if (s.acces === 'info') action = '<span class="verrou">Sans inscription</span>';
-  else if (finie) action = `<span class="verrou">${ICO.ok} Terminé</span>`;
+  else if (statut === 'termine') action = `<span class="verrou">${ICO.ok} Terminé</span>`;
+  else if (finie) action = '<span class="verrou">Inscriptions closes</span>';
   else if (!peutSinscrire(s, moi)) action = `<span class="verrou">${ICO.cadenas} Réservé au bureau</span>`;
   else if (inscrit) action = `<button class="btn btn--contour btn--petit" type="button" data-action="desinscrire" data-id="${s.id}">Me désinscrire<span class="sr-only"> : ${s.titre}</span></button>`;
   else if (libres <= 0) action = `<span class="verrou">${ICO.ok} Complet</span>`;
@@ -1066,15 +1086,15 @@ function etape(s, moi, n) {
   const avancement = peutSuivre(s, moi)
     ? `<label class="avancement avancement--${statut}"><span class="sr-only">Avancement de « ${s.titre} »</span><select data-action="avancement" data-id="${s.id}">${AVANCEMENTS.map(([v, l]) => `<option value="${v}"${v === statut ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`
     : `<span class="avancement avancement--${statut}">${AVANCEMENTS.find(x => x[0] === statut)[1]}</span>`;
-  return `<li class="etape${finie ? ' etape--passee' : ''}${statut === 'termine' ? ' etape--terminee' : ''}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
-    <span class="etape__num" aria-hidden="true">${String(n).padStart(2, '0')}</span>
+  return `<li class="etape${statut === 'termine' ? ' etape--passee' : ''}${statut === 'termine' ? ' etape--terminee' : ''}${suivante ? ' etape--prochaine' : ''}" style="--k:${k}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
+    <span class="etape__num" aria-hidden="true">${numEtape(n)}</span>
     <div class="etape__corps">
-      <h3 class="etape__titre">${s.titre} ${BADGES[s.acces]()} ${avancement}</h3>
+      <h3 class="etape__titre"><span class="etape__intitule">${s.titre}</span> ${BADGES[s.acces]()} ${avancement}${suivante ? '<span class="pastille-suite">Prochaine étape</span>' : ''}${pastilleRetard}</h3>
       ${s.note ? `<p class="etape__consignes">${s.note}</p>` : ''}
       <p class="etape__infos">
         <span>${ICO.date} ${s.date ? dateAbregee(s.date) : 'Date à fixer'}</span>
         ${s.heure ? `<span>${ICO.heure} ${s.heure}</span>` : ''}
-        ${s.echeance ? `<span class="etape__echeance${enRetard ? ' etape__echeance--retard' : ''}">${ICO.info} Avant le ${dateCourte(s.echeance)}${enRetard ? ' · en retard' : ''}</span>` : ''}
+        ${s.echeance ? `<span class="etape__echeance${enRetard ? ' etape__echeance--retard' : ''}">${ICO.info} Avant le ${dateCourte(s.echeance)}</span>` : ''}
         ${s.referent ? `<span>${ICO.benevole} Responsable : ${s.referent === moi.id ? 'vous' : prenomDe(s.referent)}</span>` : ''}
         ${s.acces !== 'info' ? `<span>${pastillesPlaces(s)} ${s.inscrits.length} sur ${s.places} participant${s.places > 1 ? 's' : ''}</span>` : ''}
       </p>
@@ -1083,6 +1103,41 @@ function etape(s, moi, n) {
     </div>
     <div class="etape__action">${action}${modifier}</div>
   </li>`;
+}
+
+/* Planning : avancement (une case par étape, dans l'ordre du calendrier) et postes pourvus */
+function avanceHtml(ordre, numeros, suivante, c) {
+  const total = ordre.length, faites = ordre.filter(estTerminee).length;
+  const enCours = ordre.filter(s => s.statut === 'en-cours').length;
+  const s_ = total > 1 ? 's' : '';
+  const texte = `${faites} sur ${total} étape${s_} terminée${s_}`;
+  const cases = ordre.map((s, k) => `<span class="seg${estTerminee(s) ? ' seg--fait' : s.statut === 'en-cours' ? ' seg--cours' : ''}${suivante && suivante.id === s.id ? ' seg--suite' : ''}" style="--i:${k}" data-action="aller-etape" data-id="${s.id}" data-nom="${numEtape(numeros[s.id])} · ${s.titre}"><i></i></span>`).join('');
+  const suite = suivante
+    ? `<span class="suite__lib">Prochaine étape</span><button class="suite__btn" type="button" data-action="aller-etape" data-id="${suivante.id}">${numEtape(numeros[suivante.id])} · ${suivante.titre}</button>${suivante.date ? `<span class="suite__date">${dateCourte(suivante.date)}</span>` : ''}`
+    : '<span class="suite__lib">Toutes les étapes sont terminées</span>';
+  return `<section class="avance" aria-labelledby="titre-avance">
+          <div class="avance__tete">
+            <h2 class="avance__titre" id="titre-avance">Avancement</h2>
+            <p class="avance__chiffres"><b>${faites} sur ${total}</b> étape${s_} terminée${s_}<span aria-hidden="true"> · ${Math.round(100 * faites / total)} %</span></p>
+          </div>
+          <div class="segs" role="progressbar" aria-labelledby="titre-avance" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${faites}" aria-valuetext="${texte}${enCours ? `, ${enCours} en cours` : ''}">${cases}</div>
+          <p class="avance__suite">${suite}</p>
+          <p class="avance__postes"><span class="mini-jauge" aria-hidden="true"><span style="width:${c.pct}%"></span></span><b>${c.pris} postes pourvus sur ${c.total}</b></p>
+        </section>`;
+}
+
+/* Planning : les étapes terminées sont rangées dans un tiroir fermé, pour garder les prochaines étapes en tête */
+function tiroirHtml(finies, numeros, moi, eid) {
+  const n = finies.length, ouvert = TERMINEES_OUVERTES.has(eid);
+  const puces = finies.slice(0, 4).map((s, k) => `<span class="puce" data-s="${s.id}" style="--k:${k}">${numEtape(numeros[s.id])}</span>`).join('') + (n > 4 ? `<span class="puce puce--plus">+${n - 4}</span>` : '');
+  return `<section class="termines" data-ouvert="${ouvert}" aria-labelledby="titre-termines">
+        <h2 class="termines__titre" id="titre-termines"><button class="termines__bascule" type="button" data-action="tiroir" data-id="${eid}" aria-expanded="${ouvert}" aria-controls="zone-termines">
+          <span class="termines__puces" aria-hidden="true">${puces}</span>
+          <span class="termines__texte"><b><span class="termines__n">${n}</span> ${n > 1 ? 'étapes terminées' : 'étape terminée'}</b><small>${finies.map(s => s.titre).join(', ')}</small></span>
+          <span class="termines__chevron" aria-hidden="true">${ICO.suivant}</span>
+        </button></h2>
+        <div class="termines__zone" id="zone-termines"><div class="termines__interieur"><ol class="etapes etapes--finies">${finies.map((s, k) => etape(s, moi, numeros[s.id], { k })).join('')}</ol></div></div>
+      </section>`;
 }
 
 function pageManif(id) {
@@ -1099,15 +1154,20 @@ function pageManif(id) {
   }
   const liste = ORGA[e.id].slice().sort(parDate);
   const isoVeille = isoPlus(e.date, -1);
-  const phases = [
-    { titre: 'Avant l’événement', l: liste.filter(s => !s.date || s.date < isoVeille) },
-    { titre: 'La veille', l: liste.filter(s => s.date === isoVeille) },
-    { titre: 'Le jour J', l: liste.filter(s => s.date === e.date) },
-    { titre: 'Le lendemain', l: liste.filter(s => s.date && s.date > e.date) },
+  const parPhase = l => [
+    { titre: 'Avant l’événement', l: l.filter(s => !s.date || s.date < isoVeille) },
+    { titre: 'La veille', l: l.filter(s => s.date === isoVeille) },
+    { titre: 'Le jour J', l: l.filter(s => s.date === e.date) },
+    { titre: 'Le lendemain', l: l.filter(s => s.date && s.date > e.date) },
   ].filter(p => p.l.length);
+  // Les numéros suivent le calendrier, terminées comprises : une étape garde son numéro quand elle passe dans le tiroir
+  const ordre = parPhase(liste).flatMap(p => p.l);
+  const numeros = Object.fromEntries(ordre.map((s, k) => [s.id, k + 1]));
+  const finies = ordre.filter(estTerminee);
+  const phases = parPhase(liste.filter(s => !estTerminee(s)));
+  const suivante = phases.length ? phases[0].l[0] : null;
   const c = compte(e.id);
   const brouillon = enBrouillon(e.id);
-  let n = 0;
   return `${bandeCoulisses('planning')}
   <section class="bloc bloc--serre"><div class="wrap orga">
     <nav class="orga__liste" aria-label="Manifestations">
@@ -1126,13 +1186,15 @@ function pageManif(id) {
           <span class="statut orga__statut${brouillon ? ' statut--brouillon' : ''}">${brouillon ? 'Brouillon' : 'Inscriptions ouvertes'}</span>
         </div>
         ${brouillon ? `<div class="orga__brouillon"><p>${ICO.cadenas} Seul le bureau voit ce planning.</p><button class="btn btn--petit" type="button" data-action="publier" data-id="${e.id}">${ICO.ok} Ouvrir les inscriptions</button></div>` : ''}
-        <div class="orga__jauge"><span class="jauge" aria-hidden="true"><span style="width:${c.pct}%"></span></span><p class="meta"><b>${c.pris} postes pourvus sur ${c.total}</b></p></div>
+        ${ordre.length ? avanceHtml(ordre, numeros, suivante, c) : ''}
         <div class="filtres" role="group" aria-label="Afficher les étapes">
           ${[['tout', 'Toutes'], ['manque', 'À pourvoir'], ['moi', 'Mes inscriptions']].map(([v, l]) => `<button class="filtre" type="button" aria-pressed="${FILTRE_ORGA === v}" data-action="filtre" data-filtre="${v}">${l}</button>`).join('')}
         </div>
       </header>
       <div class="liste-etapes" data-filtre="${FILTRE_ORGA}">
-        ${phases.length ? phases.map(p => `<section class="phase"><h2 class="phase__titre">${p.titre}</h2><ol class="etapes">${p.l.map(s => etape(s, moi, ++n)).join('')}</ol></section>`).join('')
+        ${finies.length ? tiroirHtml(finies, numeros, moi, e.id) : ''}
+        ${phases.length ? phases.map(p => `<section class="phase"><h2 class="phase__titre">${p.titre}</h2><ol class="etapes">${p.l.map(s => etape(s, moi, numeros[s.id], { suivante: !!suivante && s.id === suivante.id })).join('')}</ol></section>`).join('')
+          : finies.length ? '<p class="orga__vide orga__vide--bravo">Toutes les étapes sont terminées : bravo à l’équipe !</p>'
           : '<p class="orga__vide">Aucune étape pour l’instant.</p>'}
       </div>
       <footer class="orga__pied">
@@ -1445,6 +1507,10 @@ const FONCTION_DEFAUT = 'Membre du bureau';
 const optionsFonctions = (liste, choisie) => [FONCTION_DEFAUT, ...liste, ...(choisie && choisie !== FONCTION_DEFAUT && !liste.includes(choisie) ? [choisie] : [])].map(f => `<option value="${val(f)}"${f === choisie ? ' selected' : ''}>${f}</option>`).join('');
 const val = v => echapper(v == null ? '' : v);
 const estPresident = () => !!(SESSION && SESSION.president);
+// Pastille d'une personne : sa photo si elle en a une, sinon son initiale
+const pastilleDe = (m, classe = 'initiale--petite') => m.avatar && /^av-[\w-]+$/.test(m.avatar)
+  ? `<img class="initiale ${classe} initiale--photo" src="/api/avatar/${m.avatar}" alt="" width="38" height="38" loading="lazy" decoding="async">`
+  : `<span class="initiale ${classe}" aria-hidden="true">${m.prenom[0]}</span>`;
 const champMdp = (id, libelle, aide = '', auto = 'current-password') => `<div class="champ"><label for="${id}">${libelle}</label>
   <input id="${id}" type="password" autocomplete="${auto}" maxlength="128" required aria-describedby="${id}-err">${aide ? `<p class="aide">${aide}</p>` : ''}
   <p class="erreur" id="${id}-err" hidden></p></div>`;
@@ -1472,7 +1538,7 @@ const ligneDeroule = ({ hm = '', t = '', jour = '' } = {}) => `<li class="ligne-
 </li>`;
 const champDeroule = (lignes, libelle = 'Déroulé') => `<div class="champ champ--deroule"><span class="etiquette" id="ev-deroule-titre">${libelle} <span class="facultatif">(facultatif)</span></span>
   <div id="ev-deroule" tabindex="-1" role="group" aria-labelledby="ev-deroule-titre" aria-describedby="ev-deroule-err">
-    <ol class="deroule-editeur">${(lignes.length ? lignes : [{}]).map(ligneDeroule).join('')}</ol>
+    <ol class="deroule-editeur">${lignes.map(ligneDeroule).join('')}</ol>
     <button class="btn btn--contour btn--petit" type="button" data-action="deroule-ajouter">${ICO.plus} Ajouter un moment</button></div>
   <p class="erreur" id="ev-deroule-err" hidden>Chaque moment a besoin d’une heure et d’une description : remplissez-les ou retirez la ligne.</p></div>`;
 const lignesDeroule = e => e.deroule.map(([h, t, jour, hm]) => ({ hm: hm || hhmmDe(h), t, jour: jour || '' }));
@@ -1563,6 +1629,22 @@ function pageEquipe() {
         <button class="btn btn--contour btn--petit" type="button" data-action="compte-refuser" data-id="${c.id}">Refuser<span class="sr-only"> ${c.prenom}</span></button>
       </div></li>`).join('')}</ul>
   </div></section>` : '';
+  const blocCode = (type, titre, aide, apres) => {
+    const actuel = CODES && CODES[type];
+    return `<div class="carte-blanche carte-blanche--form">
+      <h3 class="titre-bloc titre-bloc--petit">${titre}</h3>
+      <p class="meta">${aide}</p>
+      <p class="espace-bas-s">Code actuel : ${actuel ? `<strong class="code-acces" id="cd-${type}-actuel" data-type="${type}" data-masque="1">••••••••</strong> <button class="btn-lien" type="button" data-action="code-voir" data-type="${type}" aria-controls="cd-${type}-actuel" aria-pressed="false">Afficher</button>${actuel.personnalise ? '' : ' <span class="meta">(défini par l’hébergement)</span>'}` : '<span class="meta">indisponible pour le moment</span>'}</p>
+      <form class="formulaire" data-form="code-acces" data-type="${type}" novalidate>
+        <div class="champ"><label for="cd-${type}-nouveau">Nouveau code</label>
+          <input id="cd-${type}-nouveau" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" required aria-describedby="cd-${type}-nouveau-aide cd-${type}-nouveau-err">
+          <p class="aide" id="cd-${type}-nouveau-aide">Au moins 6 caractères. ${apres}</p>
+          <p class="erreur" id="cd-${type}-nouveau-err" hidden></p></div>
+        ${champMdp(`cd-${type}-mdp`, 'Votre mot de passe, pour confirmer')}
+        <p class="erreur erreur-envoi" id="cd-${type}-err" role="alert" hidden></p>
+        <button class="btn btn--contour" type="submit">Changer ce code</button>
+      </form></div>`;
+  };
   const actions = a => !pres ? '' : `<div class="boite__actions">
       ${a.president ? '' : `<button class="btn-icone" type="button" data-action="compte-fonction" data-id="${a.id}" data-fonction="${val(a.fonction)}">${ICO.crayon}<span class="sr-only">Changer la fonction de ${a.prenom}</span></button>`}
       <button class="btn-icone" type="button" data-action="compte-mdp" data-id="${a.id}">${ICO.cadenas}<span class="sr-only">Nouveau mot de passe pour ${a.prenom}</span></button>
@@ -1575,7 +1657,7 @@ function pageEquipe() {
   ${demandes}
   <section class="bloc bloc--serre sans-haut" aria-labelledby="t-bureau"><div class="wrap colonne">
     <h2 class="titre-bloc espace-bas-s" id="t-bureau">Le bureau</h2>
-    <ul class="boite boite--liste">${eq.actifs.map(a => `<li class="boite__entree boite__entree--ligne"><span class="initiale initiale--petite" aria-hidden="true">${a.prenom[0]}</span>
+    <ul class="boite boite--liste">${eq.actifs.map(a => `<li class="boite__entree boite__entree--ligne">${pastilleDe(a)}
       <div class="boite__corps"><p class="boite__titre">${a.prenom} <span class="badge${a.president ? '' : ' badge--gris'}">${a.fonction}</span>${a.id === moi.id ? ' <span class="badge badge--gris">Vous</span>' : ''}</p>${a.email ? `<p class="meta">${a.email}</p>` : ''}</div>
       ${actions(a)}</li>`).join('')}</ul>
     ${eq.sansCompte.length ? `<h3 class="titre-bloc titre-bloc--petit espace-haut">Sans compte</h3>
@@ -1603,8 +1685,52 @@ function pageEquipe() {
       <button class="btn" type="submit">Passer la présidence</button>
     </form>` : '<p class="panneau-doux panneau-doux--petit">Pour passer la présidence, la personne qui vous succède doit d’abord demander l’accès (Accès du bureau → Demander l’accès). Sa demande apparaîtra ici.</p>'}
   </div></section>` : ''}
-  <section class="bloc bloc--serre" aria-labelledby="t-compte"><div class="wrap colonne">
-    <h2 class="titre-bloc" id="t-compte">Mon compte</h2>
+  ${pres ? `<section class="bloc bloc--serre" aria-labelledby="t-codes"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-codes">Codes d’accès</h2>
+    <p class="meta espace-bas-s">Ces deux codes se changent ici : inutile de passer par l’hébergement. Ils doivent rester différents l’un de l’autre. Ne les communiquez qu’aux bonnes personnes.</p>
+    ${blocCode('benevole', 'Code des bénévoles', 'Celui que tous les bénévoles saisissent pour entrer dans l’espace.', 'Les bénévoles connectés devront saisir le nouveau code.')}
+    ${blocCode('bureau', 'Code d’inscription au bureau', 'Il permet de demander un compte du bureau, que vous acceptez ensuite dans « Demandes d’accès ». Il ne suffit pas pour entrer.', 'Les personnes déjà inscrites ne sont pas touchées.')}
+  </div></section>` : ''}`;
+}
+
+/* ---------- Bureau : mon profil (photo, nom, e-mail, mot de passe) ---------- */
+function pageProfil() {
+  if (!API_ACTIVE) return null;
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  if (!estBureau(moi)) return pageReserveBureau();
+  const p = { prenom: moi.prenom, ...((EQUIPE && EQUIPE.moi) || {}) };
+  return `${bandeCoulisses('profil')}
+  <section class="bloc bloc--serre"><div class="wrap colonne">
+    <div class="salut"><h1 class="titre-page" id="titre-page" tabindex="-1">Mon profil</h1><span class="statut">${moi.fonction}</span></div>
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-photo"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-photo">Photo de profil</h2>
+    <div class="carte-blanche carte-blanche--form profil-photo">
+      <span id="profil-apercu">${pastilleDe(moi, 'initiale--grande')}</span>
+      <div class="profil-photo__actions">
+        <label class="btn btn--contour btn--petit"><input type="file" id="profil-fichier" accept="image/*" class="sr-only"> ${ICO.photo} Choisir une photo</label>
+        <button class="lien-ico" type="button" data-action="profil-photo-retirer"${moi.avatar ? '' : ' hidden'} id="profil-retirer">${ICO.corbeille} Retirer la photo</button>
+        <p class="erreur" id="profil-photo-err" role="alert" hidden>Cette image n’a pas pu être utilisée. Essayez une autre photo.</p>
+      </div>
+    </div>
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-identite"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-identite">Mes informations</h2>
+    <form class="formulaire carte-blanche carte-blanche--form" data-form="profil" novalidate>
+      <div class="champ"><label for="pf-prenom">Prénom</label>
+        <input id="pf-prenom" type="text" autocomplete="given-name" maxlength="30" required value="${p.prenom}" aria-describedby="pf-prenom-err"><p class="erreur" id="pf-prenom-err" hidden></p></div>
+      <div class="champ"><label for="pf-nom">Nom <span class="facultatif">(facultatif)</span></label>
+        <input id="pf-nom" type="text" autocomplete="family-name" maxlength="30" value="${p.nom || ''}" aria-describedby="pf-nom-err"><p class="erreur" id="pf-nom-err" hidden></p></div>
+      <div class="champ"><label for="pf-email">Adresse e-mail</label>
+        <input id="pf-email" type="email" autocomplete="email" maxlength="254" required value="${p.email || ''}" aria-describedby="pf-email-aide pf-email-err"><p class="aide" id="pf-email-aide">C’est votre identifiant de connexion. Seule la présidence la voit.</p><p class="erreur" id="pf-email-err" hidden></p></div>
+      <div class="champ" id="pf-actuel-champ" hidden>${champMdp('pf-actuel', 'Mot de passe actuel, pour confirmer le changement d’adresse').replace('required', '')}</div>
+      <p class="erreur erreur-envoi" id="pf-err" role="alert" hidden></p>
+      <button class="btn" type="submit">Enregistrer</button>
+    </form>
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-compte"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-compte">Mot de passe</h2>
     <form class="formulaire carte-blanche carte-blanche--form" data-form="mdp" novalidate>
       ${champMdp('mp-actuel', 'Mot de passe actuel')}
       ${champMdp('mp-nouveau', 'Nouveau mot de passe', 'Au moins 10 caractères. Vos autres appareils seront déconnectés.', 'new-password')}
@@ -1666,7 +1792,7 @@ function sectionPrives() {
   if (!l.length) return '';
   return `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-prives"><div class="wrap">
     <h2 class="titre-bloc espace-bas-s" id="t-prives">Réunions et événements privés</h2>
-    <p class="meta">Visibles seulement dans l’espace bénévoles : ils n’apparaissent pas sur le site.</p>
+    <p class="meta">Visibles seulement dans l’espace bénévoles, sauf ceux de l’association, affichés sur la page « Le comité ».</p>
     <ul class="agenda-liste carte-blanche espace-haut-s">${l.map(lignePrive).join('')}</ul>
   </div></section>`;
 }
@@ -1683,13 +1809,13 @@ function pageEvenementPrive(id) {
     : `${cap(dateLongue(e.date))}<br>${e.heure} à ${fh(e.fin)}`;
   const lien = e.lien ? `<div>${ICO.externe}<dt>Lien</dt><dd><a class="lien-ico" href="${echapper(e.lien)}" target="_blank" rel="noopener">${echapper(e.lien.replace(/^https:\/\//, '').slice(0, 60))}<span class="sr-only"> (nouvel onglet)</span></a></dd></div>` : '';
   return `${bandeCoulisses('agenda')}
-  ${entete({ titre: e.titre, chapo: `${e.categorie && e.categorie !== 'Événement' ? `${e.categorie} · ` : ''}${e.visibilite === 'bureau' ? 'Visible du bureau seulement' : 'Visible du bureau et des bénévoles'}`, retour: [estBureau(moi) ? '#/benevoles/evenements' : '#/benevoles/agenda', estBureau(moi) ? 'Événements' : 'Agenda'], actions: estBureau(moi) ? `<a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon} Modifier</a>` : '' })}
+  ${entete({ titre: e.titre, chapo: `${e.categorie && e.categorie !== 'Événement' ? `${e.categorie} · ` : ''}${e.visibilite === 'bureau' ? 'Visible du bureau seulement' : e.visibilite === 'association' ? 'Affiché sur le site, rubrique « L’association »' : 'Visible du bureau et des bénévoles'}`, retour: [estBureau(moi) ? '#/benevoles/evenements' : '#/benevoles/agenda', estBureau(moi) ? 'Événements' : 'Agenda'], actions: estBureau(moi) ? `<a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon} Modifier</a>` : '' })}
   <section class="bloc bloc--serre"><div class="wrap fiche">
     <div>
-      <p class="affiche__resume">${e.resume}</p>
+      <div class="affiche__resume riche">${resumeHtml(e.resume)}</div>
       <dl class="infos espace-haut">
         <div>${ICO.date}<dt>Quand</dt><dd>${quand}</dd></div>
-        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}</dd></div>
+        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}<br><a class="lien-ico" href="${urlItineraire(e.lieu)}" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> (nouvel onglet)</span></a></dd></div>
         ${e.benevoles ? `<div>${ICO.public}<dt>Personnes attendues</dt><dd>${e.benevoles}</dd></div>` : ''}
         ${lien}
       </dl>
@@ -1752,7 +1878,7 @@ function pageEvenementForm(id) {
           ${champTexte('ev-dateFin', 'Jour de fin', e.dateFin || e.date, { type: 'date', erreur: 'La fin ne peut pas précéder le début.' })}
           ${champ('fin', 'Heure de fin', { type: 'time', erreur: 'Indiquez l’heure de fin, après le début.' })}
         </div>
-        <div class="champ"><label for="ev-resume">Description</label><textarea id="ev-resume" maxlength="300" required aria-describedby="ev-resume-aide ev-resume-err">${val(e.resume)}</textarea><p class="aide" id="ev-resume-aide">${prive ? 'Pourquoi on se réunit, en deux phrases.' : 'Affichée sur l’affiche, sur le site.'}</p><p class="erreur" id="ev-resume-err" hidden>Écrivez une courte description.</p></div>
+        ${champDescription(e.resume, prive ? 'Pourquoi on se réunit, de quoi on parle : mettez en forme comme vous voulez.' : 'Affichée sur l’affiche, sur le site. Pas de limite de longueur.')}
         <div data-public${pub}>${champImage(e.image)}</div>
       </fieldset>
       <fieldset class="groupe" data-public${pub}><legend class="legende h-moyen">2. Tarif et réservation</legend>
@@ -1776,7 +1902,7 @@ function pageEvenementForm(id) {
       <fieldset class="groupe"><legend class="legende h-moyen">3. Programme et précisions</legend>
         ${champDeroule(lignesDeroule(e), 'Programme ou ordre du jour')}
         ${champTexte('ev-benevoles', `<span id="ev-benevoles-lbl">${prive ? 'Personnes attendues' : 'Appel aux bénévoles'}</span>`, e.benevoles === 'Un coup de main est le bienvenu.' ? '' : e.benevoles, { max: 160, facultatif: true })}
-        <div data-prive${pri}>${champTexte('ev-lien', 'Lien : visioconférence, document, compte rendu', e.lien || '', { type: 'url', max: 300, facultatif: true, erreur: 'Ce lien doit commencer par https://' })}</div>
+        <div data-prive data-sans-asso${visibilite === 'association' ? ' hidden' : pri}>${champTexte('ev-lien', 'Lien : visioconférence, document, compte rendu', e.lien || '', { type: 'url', max: 300, facultatif: true, erreur: 'Ce lien doit commencer par https://' })}</div>
         <div class="grille-champs" data-public${pub}>
           ${champ('pourQui', 'Pour qui', { max: 100 })}
           ${champ('acces', 'Accès', { max: 120 })}

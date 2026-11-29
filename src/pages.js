@@ -18,6 +18,10 @@ const dateAbregee = iso => { const x = d(iso); return `${jourTxt(x)} ${MOIS_COUR
 const dateMois = iso => { const x = d(iso); return `${cap(MOIS[x.getMonth()])} ${x.getFullYear()}`; };
 const jourZero = () => new Date(AUJOURDHUI.getFullYear(), AUJOURDHUI.getMonth(), AUJOURDHUI.getDate());
 const joursAvant = iso => Math.round((d(iso) - jourZero()) / 86400000);
+// Un événement sur plusieurs jours reste « en cours » jusqu'à son dernier jour : on se fie à la date de fin, pas à celle de début
+const finEvt = e => e.dateFin && e.dateFin > e.date ? e.dateFin : e.date;
+const evtTermine = e => joursAvant(finEvt(e)) < 0;
+const statutEvt = e => { const j = joursAvant(e.date); return j > 0 ? `J-${j}` : evtTermine(e) ? '' : 'Aujourd’hui'; };
 const evt = id => EVENEMENTS.find(e => e.id === id);
 // Public ou privé (le bureau gère les deux)
 const evtTous = id => evt(id) || PRIVES.find(e => e.id === id);
@@ -39,7 +43,7 @@ const SAISONS = [
 
 /* ---------- Dates : ce qui est à venir, ce qui est passé ---------- */
 const parDateEvt = (a, b) => a.date.localeCompare(b.date);
-const prochainsEvenements = () => EVENEMENTS.filter(e => joursAvant(e.date) >= 0).sort(parDateEvt);
+const prochainsEvenements = () => EVENEMENTS.filter(e => !evtTermine(e)).sort(parDateEvt);
 const anneesAlbums = () => [...new Set(ALBUMS.map(a => a.annee))].sort((a, b) => b - a);
 const anneeDe = liste => (liste[0] ? d(liste[0].date) : AUJOURDHUI).getFullYear();
 // Site en ligne : l'agenda (programmation annuelle) est réservé aux membres du bureau et aux bénévoles
@@ -47,7 +51,6 @@ const AGENDA_RESERVE = MODE === 'production';
 // La lettre du comité n'est que sur l'accueil : « Être prévenu » y mène, jusqu'au formulaire
 const LIEN_LETTRE = '#/?ancre=lettre';
 const versReservations = () => (AGENDA_RESERVE ? ['#/reservations', 'Voir les réservations'] : ['#/agenda', 'Voir l’agenda']);
-const jTxt = j => (j === 0 ? 'Aujourd’hui' : `J-${j}`);
 // « Bientôt » devient « ouvert » à la date d'ouverture, sans rien modifier dans les contenus
 const statutDe = e => (e.statut === 'bientot' && e.ouverture && new Date(`${e.ouverture}T${e.ouvertureHeure || '00:00'}`) <= new Date() ? 'ouvert' : e.statut);
 // « le 1 mars » ou « le 1 mars à 18 h »
@@ -188,13 +191,13 @@ function bandeLettre() {
 /* ---------- Accueil ---------- */
 // Prochaine fête : grande image colorée avec son drapeau de date, puis titre, infos pratiques et réservation
 function vedette(e) {
-  const j = joursAvant(e.date);
+  const st = statutEvt(e);
   const x = d(e.date);
   return `<article class="une" aria-labelledby="une-titre">
     <a class="une__img fond-fete fond-fete--1" href="#/evenement/${e.id}" tabindex="-1" aria-hidden="true">${illuEvt(e, 'illu--vivant')}
       <span class="drapeau drapeau--grand"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span></a>
     <div class="une__corps">
-      <p class="une__sur"><span class="une__etiquette">Prochain événement</span>${j >= 0 ? ` <span class="statut">${jTxt(j)}</span>` : ''}</p>
+      <p class="une__sur"><span class="une__etiquette">Prochain événement</span>${st ? ` <span class="statut">${st}</span>` : ''}</p>
       <h2 class="une__titre" id="une-titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h2>
       ${e.resume ? `<p class="une__resume">${e.resume}</p>` : ''}
       <ul class="une__infos">
@@ -311,8 +314,7 @@ function pageAgenda() {
 function pageEvenement(id) {
   const e = evt(id);
   if (!e) return null;
-  const j = joursAvant(e.date);
-  const passee = j < 0;
+  const passee = evtTermine(e);
   const album = ALBUMS.find(a => a.id === `${e.id}-${d(e.date).getFullYear()}`);
   const fh = h => h === '23:59' ? 'minuit' : h.replace(':00', ' h').replace(':', ' h ');
   const quand = e.dateFin && e.dateFin > e.date
@@ -330,7 +332,7 @@ function pageEvenement(id) {
         <div class="affiche__haut">
           ${tuile(e.date, true)}
           <div>
-            <p class="vedette__sur">${e.categorie}${passee ? ' <span class="statut statut--passee">Terminée</span>' : ` <span class="statut">${jTxt(j)}</span>`}</p>
+            <p class="vedette__sur">${e.categorie}${passee ? ' <span class="statut statut--passee">Terminée</span>' : ` <span class="statut">${statutEvt(e)}</span>`}</p>
             <h1 class="affiche__titre" id="titre-page" tabindex="-1">${e.titre}</h1>
           </div>
         </div>
@@ -471,7 +473,7 @@ function pageReserver(id) {
   const e = s || evt(id);
   if (!e) return null;
   const retour = ['#/reservations', 'Réservations'];
-  if (!s && joursAvant(e.date) < 0) {
+  if (!s && evtTermine(e)) {
     return `
   ${entete({ titre: 'Réserver', retour })}
   <section class="bloc bloc--serre"><div class="wrap--etroit">
@@ -765,7 +767,7 @@ const ESPACE = typeof MODE !== 'undefined' && MODE === 'benevoles';
 const fete = id => evt(id) || PRIVES.find(e => e.id === id) || PERSO.find(e => e.id === id);
 const fetes = () => [...EVENEMENTS, ...PRIVES, ...PERSO].sort((a, b) => a.date.localeCompare(b.date));
 // Bureau : événements à venir qui n'ont pas encore de planning
-const sansPlanning = () => [...EVENEMENTS, ...PRIVES].filter(e => !ORGA[e.id] && joursAvant(e.dateFin || e.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
+const sansPlanning = () => [...EVENEMENTS, ...PRIVES].filter(e => !ORGA[e.id] && !evtTermine(e)).sort((a, b) => a.date.localeCompare(b.date));
 const moiConnecte = () => (SESSION && SESSION.membre ? membre(SESSION.membre) : null);
 const estBureau = m => !!m && m.role === 'bureau';
 const enBrouillon = eid => !!BROUILLONS[eid];
@@ -773,7 +775,7 @@ const enBrouillon = eid => !!BROUILLONS[eid];
 const planningVisible = (eid, m) => !!ORGA[eid] && !!fete(eid) && (!enBrouillon(eid) || estBureau(m));
 function prochaineFete(m) {
   const v = fetes().filter(x => planningVisible(x.id, m));
-  return v.find(x => joursAvant(x.date) >= 0) || v[0] || null;
+  return v.find(x => !evtTermine(x)) || v[0] || null;
 }
 function dansTxt(iso) {
   const n = joursAvant(iso);
@@ -1611,7 +1613,7 @@ function pageEvenements() {
   if (!moi) return pageCode();
   if (!estBureau(moi)) return pageReserveBureau();
   const liste = [...EVENEMENTS, ...PRIVES].sort(parDateEvt);
-  const fini = e => joursAvant(e.dateFin || e.date) < 0;
+  const fini = e => evtTermine(e);
   const aVenir = liste.filter(e => !fini(e));
   const passees = liste.filter(fini).reverse();
   const ligne = e => `<li class="boite__entree${fini(e) ? ' boite__entree--traitee' : ''}">
@@ -1651,7 +1653,7 @@ const lignePrive = e => `<li class="agenda-ligne">
   </li>`;
 
 function sectionPrives() {
-  const l = PRIVES.filter(e => joursAvant(e.dateFin || e.date) >= 0).sort(parDateEvt);
+  const l = PRIVES.filter(e => !evtTermine(e)).sort(parDateEvt);
   if (!l.length) return '';
   return `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-prives"><div class="wrap">
     <h2 class="titre-bloc espace-bas-s" id="t-prives">Réunions et événements privés</h2>

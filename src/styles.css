@@ -532,7 +532,9 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 .barre-resa .resa-ligne { flex-wrap: nowrap; max-width: 560px; margin-inline: auto; }
 .barre-resa .prix-gros { font-size: 1.25rem; }
 .barre-resa .prix--attente { flex: 1 1 auto; }
-@media (min-width: 1024px) { .barre-resa { display: none; } }
+/* La barre est fixe : on réserve sa hauteur sous le pied de page pour qu'elle ne masque pas le copyright */
+body.avec-barre { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+@media (min-width: 1024px) { .barre-resa { display: none; } body.avec-barre { padding-bottom: 0; } }
 
 /* ---------- Réservations : une ligne par fête, dans l'esprit de l'accueil ---------- */
 .tickets { display: grid; gap: 14px; }

@@ -24,6 +24,7 @@ const evtTous = id => evt(id) || PRIVES.find(e => e.id === id);
 const estPrive = e => !!e.visibilite && e.visibilite !== 'public';
 // Illustration d'une fête : l'image envoyée par le bureau, sinon le dessin du village
 const imagePerso = id => `<img class="illu-perso" src="/api/evenement-image/${echapper(id)}" alt="" loading="lazy" decoding="async">`;
+const URL_ITINERAIRE = 'https://www.openstreetmap.org/search?query=Soulaines-sur-Aubance';
 const illuEvt = (e, cls = '') => (e.image ? imagePerso(e.image) : illu(e.illu, cls));
 const badgeVisibilite = e => (e.visibilite === 'association' ? ' <span class="badge badge--gris">Association</span>' : estPrive(e) ? ` <span class="badge badge--gris">Privé : ${e.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'}</span>` : '');
 const membre = id => MEMBRES.find(m => m.id === id);
@@ -343,7 +344,6 @@ function pageEvenement(id) {
           <button class="lien-ico" type="button" data-action="partager" data-id="${e.id}">${ICO.partage} Partager</button>
         </div>
       </div>
-      <div class="affiche__illu">${illuEvt(e, 'illu--vivant')}</div>
     </article>
   </div></section>
 
@@ -352,17 +352,17 @@ function pageEvenement(id) {
       <h2 class="sr-only">En bref</h2>
       <dl class="infos">
         <div>${ICO.date}<dt>Quand</dt><dd>${quand}</dd></div>
-        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}</dd></div>
+        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}<br><a class="lien-ico" href="${URL_ITINERAIRE}" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> (nouvel onglet)</span></a></dd></div>
         <div>${ICO.euro}<dt>Tarif</dt><dd>${e.tarifs.join('<br>')}</dd></div>
         <div>${ICO.public}<dt>Pour qui</dt><dd>${e.pourQui}</dd></div>
         <div>${ICO.acces}<dt>Accès</dt><dd>${e.acces}</dd></div>
       </dl>
-      <h2 class="titre-bloc espace-haut-l">Le déroulé</h2>
-      <ol class="deroule espace-haut">${e.deroule.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>
+      ${e.deroule && e.deroule.length ? `<h2 class="titre-bloc espace-haut-l">Le déroulé</h2>
+      <ol class="deroule espace-haut">${e.deroule.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>` : ''}
     </div>
     <aside class="cote" aria-label="Venir et aider">
       <div class="cote__carte">${plan()}</div>
-      <a class="btn btn--contour btn--petit" href="https://www.openstreetmap.org/search?query=Soulaines-sur-Aubance" target="_blank" rel="noopener">${ICO.lieu} Itinéraire<span class="sr-only"> (nouvel onglet)</span></a>
+      <a class="btn btn--contour btn--petit" href="${URL_ITINERAIRE}" target="_blank" rel="noopener">${ICO.lieu} Itinéraire<span class="sr-only"> (nouvel onglet)</span></a>
       <div class="panneau-doux panneau-doux--petit">
         <p><b>Un coup de main ?</b> ${e.benevoles}</p>
         <a class="lien-ico" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je propose mon aide</a>
@@ -1747,7 +1747,7 @@ function pageEvenementPrive(id) {
       <p class="affiche__resume">${e.resume}</p>
       <dl class="infos espace-haut">
         <div>${ICO.date}<dt>Quand</dt><dd>${quand}</dd></div>
-        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}</dd></div>
+        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}<br><a class="lien-ico" href="${URL_ITINERAIRE}" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> (nouvel onglet)</span></a></dd></div>
         ${e.benevoles ? `<div>${ICO.public}<dt>Personnes attendues</dt><dd>${e.benevoles}</dd></div>` : ''}
         ${lien}
       </dl>

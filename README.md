@@ -28,7 +28,7 @@ et un **espace réservé aux bénévoles** (planning partagé des fêtes, inscri
 
 ## Modifier les contenus
 
-Tout ce qui s'affiche vient de quatre fichiers, dans `content/`. Après une modification, le site
+Tout ce qui s'affiche vient de quatre fichiers, dans `content/`. Les fichiers `evenements.json`, `albums.json` et `espace.json` (membres, plannings, historique) sont **livrés vides** : les fêtes, bénévoles et plannings se créent depuis l'espace du bureau. Les tests utilisent leurs propres données d'exemple (`tests/fixtures/`). Attention : un envoi de photos n'est accepté que pour un album listé dans `albums.json`. Après une modification, le site
 se met à jour tout seul à la prochaine publication.
 
 | Fichier | Contenu |

@@ -51,7 +51,7 @@ function limiteur(max, fenetre) {
   };
 }
 
-export function creerApp({ stockage, env = process.env, maintenant = () => Date.now() }) {
+export function creerApp({ stockage, env = process.env, maintenant = () => Date.now(), albums = ALBUMS }) {
   const secret = env.SESSION_SECRET || '';
   // CODE_BENEVOLE : entrée des bénévoles. CODE_BUREAU : à donner aux personnes qui demandent l'accès au bureau (il ne suffit pas à entrer).
   // CODE_SECOURS : détenu par la personne qui gère l'hébergement ; sert si la présidence a perdu son accès ou si le poste est vacant.
@@ -181,7 +181,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     const fete = String(f.get('fete') || '');
     const fichier = f.get('fichier');
     if (!/^[\w-]{8,64}$/.test(lot) || !Number.isInteger(n) || n < 1 || n > LIMITES.photosParLot || !nom || !EMAIL.test(email) || email.length > 254
-      || !ALBUMS.some(a => a.id === fete) || !fichier || typeof fichier === 'string') return erreur('invalide');
+      || !albums.some(a => a.id === fete) || !fichier || typeof fichier === 'string') return erreur('invalide');
     const octets = Buffer.from(await fichier.arrayBuffer());
     if (octets.length < 100 || octets.length > 4 * 1024 * 1024 || octets[0] !== 0xff || octets[1] !== 0xd8 || octets[2] !== 0xff) return erreur('invalide');
     const id = `${lot}-${n}`;
@@ -433,7 +433,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
     if (s.role !== 'bureau') return erreur('interdit');
     const b = await corps(request);
-    if (!b || typeof b.lot !== 'string' || !ALBUMS.some(a => a.id === b.fete)) return erreur('invalide');
+    if (!b || typeof b.lot !== 'string' || !albums.some(a => a.id === b.fete)) return erreur('invalide');
     const r = await modifier(FICHIER_BOITE, boiteVide, bo => {
       const l = bo.photos.find(x => x.id === b.lot);
       if (!l) return { erreur: 'introuvable' };

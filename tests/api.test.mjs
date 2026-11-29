@@ -6,14 +6,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { creerApp } from '../serveur/app.js';
 import { stockageFichiers, avecPrefixe, stockageDeEnv } from '../serveur/stockage.js';
+import { graine, ALBUMS_TEST } from './fixtures/donnees.mjs';
 
 const ENV = { SESSION_SECRET: 'x'.repeat(40), CODE_BENEVOLE: 'ABCD-2345', CODE_BUREAU: 'WXYZ-6789-KLMN', PAUSE_ECHEC_MS: '0', LOGS_HTTP: '0' };
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(400, 7), Buffer.from([0xff, 0xd9])]);
 
 function nouveau(extra = {}) {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'cdf-'));
+  graine(dossier);
   const horloge = { t: Date.parse('2026-11-23T10:00:00Z') };
-  const app = creerApp({ stockage: stockageFichiers(dossier), env: { ...ENV, ...extra }, maintenant: () => horloge.t });
+  const app = creerApp({ stockage: stockageFichiers(dossier), env: { ...ENV, ...extra }, maintenant: () => horloge.t, albums: ALBUMS_TEST });
   const appel = async (methode, chemin, { corps, cookie, ip = '10.0.0.1', formData, entetes = {} } = {}) => {
     const h = new Headers({ host: 'localhost', 'x-forwarded-for': ip, ...entetes });
     if (cookie) h.set('cookie', cookie);
@@ -496,7 +498,7 @@ test('requêtes venant d’un autre site refusées ; route inconnue', async () =
 test('mode Vercel : le chemin arrive en paramètre (?path=)', async () => {
   const api = nouveau();
   const dossier = api.dossier;
-  const app = creerApp({ stockage: stockageFichiers(dossier), env: ENV });
+  const app = creerApp({ stockage: stockageFichiers(dossier), env: ENV, albums: ALBUMS_TEST });
   const r = await app(new Request('https://exemple.vercel.app/api/app?path=espace%2Fsession', { headers: { host: 'exemple.vercel.app' } }));
   assert.equal(r.status, 200);
   assert.deepEqual(await r.json(), {});

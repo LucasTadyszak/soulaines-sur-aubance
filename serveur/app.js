@@ -12,7 +12,7 @@ import {
   demanderBureau, secoursBureau, modifierProfil,
 } from './regles.js';
 import {
-  hacherMdp, mdpCorrect, mdpValide, emailNormalise, empreinteCompte, compteParId, compteParEmail, bureauPublic, MDP_MIN,
+  hacherMdp, mdpCorrect, mdpValide, emailNormalise, empreinteCompte, compteParId, compteParEmail, comptesDe, bureauPublic, MDP_MIN,
 } from './comptes.js';
 import { creerJournal, MOIS, nomMois } from './journal.js';
 import { FICHIER_EVENEMENTS, documentInitial, albumsDesFetes, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
@@ -364,6 +364,16 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     const p = await stockage.lireOctets(`avatars/${id}.jpg`);
     if (!p) return erreur('introuvable');
     return new Response(p.octets, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' } });
+  }
+
+  // Public : la photo d'un membre du bureau, seulement tant qu'elle est celle d'un compte actif (elle apparaît sur la page « Le comité »)
+  async function photoBureau(id) {
+    if (!/^av-[\w-]{8,40}$/.test(id)) return erreur('introuvable');
+    const e = await lireEtat();
+    if (!comptesDe(e).some(c => c.statut === 'actif' && c.avatar === id)) return erreur('introuvable');
+    const p = await stockage.lireOctets(`avatars/${id}.jpg`);
+    if (!p) return erreur('introuvable');
+    return new Response(p.octets, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' } });
   }
 
   async function secours(request) {
@@ -772,6 +782,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       if (chemin === 'bureau/mot-de-passe' && methode === 'POST') return await changerMotDePasse(request);
       if (chemin === 'bureau/profil' && methode === 'POST') return await changerProfil(request);
       if (chemin === 'bureau/avatar' && methode === 'POST') return await changerAvatar(request);
+      let bp;
+      if ((bp = chemin.match(/^bureau-photo\/([\w-]+)$/)) && methode === 'GET') return await photoBureau(bp[1]);
       let av;
       if ((av = chemin.match(/^avatar\/([\w-]+)$/)) && methode === 'GET') return await lireAvatar(request, av[1]);
       if (chemin === 'bureau/secours' && methode === 'POST') return await secours(request);

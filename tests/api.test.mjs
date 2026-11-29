@@ -1120,6 +1120,12 @@ test('profil du bureau : prénom, nom, e-mail, photo', async () => {
   const a2 = await envoyer(JPEG);
   assert.equal((await api.appel('GET', `avatar/${id1}`, { cookie: paul })).statut, 404, 'l’ancienne photo est effacée');
   assert.equal((await api.appel('GET', 'espace/etat', { cookie: paul })).donnees.etat.membres.find(m => m.id === 'paul').avatar, a2.donnees.avatar);
+  // page publique « Le comité » : la photo actuelle y est servie sans connexion, l'ancienne non
+  const pub = (await api.appel('GET', 'evenements')).donnees.bureau.find(b => b.prenom === 'Paulo');
+  assert.equal(pub.avatar, a2.donnees.avatar);
+  assert.equal((await api.appel('GET', `bureau-photo/${a2.donnees.avatar}`)).statut, 200);
+  assert.equal((await api.appel('GET', `bureau-photo/${id1}`)).statut, 404);
   assert.equal((await api.appel('POST', 'bureau/avatar', { corps: {}, cookie: paul })).statut, 200);
+  assert.equal((await api.appel('GET', `bureau-photo/${a2.donnees.avatar}`)).statut, 404);
   assert.equal((await api.appel('GET', `avatar/${a2.donnees.avatar}`, { cookie: paul })).statut, 404);
 });

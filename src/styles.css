@@ -1605,6 +1605,7 @@ label.avancement::after { content: ''; position: absolute; right: 10px; top: 50%
 .etape__consignes { padding: 8px 12px; border-left: 3px solid var(--soleil); border-radius: 0 var(--r-s) var(--r-s) 0; background: #FFFBF1; font-size: .9375rem; color: #33413B; white-space: pre-line; }
 .etape__echeance { font-weight: 600; color: #8A5300; }
 .etape__echeance--retard { color: var(--rouge); }
+.pastille-retard { display: inline-flex; align-items: center; margin-left: 6px; padding: 5px 10px; border-radius: 999px; background: #FBE4E1; color: var(--rouge); font-family: var(--texte); font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1; vertical-align: middle; }
 .etape--terminee .etape__titre { text-decoration: line-through; text-decoration-color: rgba(0, 0, 0, .25); }
 
 /* ---------- Planning : fil de suivi d'une tâche ---------- */

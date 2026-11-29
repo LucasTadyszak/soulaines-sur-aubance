@@ -83,7 +83,7 @@ function enteteHtml() {
       </div>
       <div class="entete-site__nav"><div class="wrap">
         <nav class="nav-site" aria-label="Principale"><ul>${NAV.map(([k, h, l]) => `<li><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
-        <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace collaboratif</span></a>
+        <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace bénévoles</span></a>
       </div></div>`;
 }
 
@@ -92,7 +92,7 @@ function menuHtml() {
   return `<div class="wrap menu__haut"><p>Menu</p><button class="btn-fermer" type="button" data-action="fermer-menu">${ICO.fermer} Fermer</button></div>
       <nav class="wrap" aria-label="Rubriques"><ul class="menu__liste">${NAV.map(([k, h, l], i) => `<li style="--i:${i}"><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
       <div class="wrap menu__bas">
-        <a class="btn btn--contour" href="#/benevoles">${ICO.cadenas} Espace collaboratif</a>
+        <a class="btn btn--contour" href="#/benevoles">${ICO.cadenas} Espace bénévoles</a>
         <div class="menu__contact">
           <a class="lien-ico" href="mailto:${CONTACT.email}">${ICO.email} E-mail</a>
           <a class="lien-ico" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook} Facebook</a>
@@ -172,7 +172,7 @@ function metaDe(chemin) {
   const fixes = {
     '': { titre: `${NOM_SITE}, événements et animations du village`, description: 'Le Comité des Fêtes de Soulaines-sur-Aubance organise les événements du village : concours de belote, randonnée, guinguette, balade contée. Agenda, réservations et photos.' },
     agenda: { titre: `Agenda ${annee}`, description: 'Tous les événements de l’année à Soulaines-sur-Aubance : dates, lieux, tarifs et réservations.' },
-    reservations: { titre: 'Réservations', description: 'Réservez votre place pour les événements de Soulaines-sur-Aubance, adhérez au comité ou faites un don : paiement sécurisé avec HelloAsso.' },
+    reservations: { titre: 'Réservations', description: 'Réservez votre place pour les événements de Soulaines-sur-Aubance, ou faites un don pour soutenir le comité : paiement sécurisé avec HelloAsso.' },
     'retour-en-images': { titre: 'Retour en images', description: 'Les photos des événements de Soulaines-sur-Aubance, année après année.' },
     'partager-mes-photos': { titre: 'Partagez vos photos', description: 'Vous étiez à l’événement ? Envoyez vos photos : le bureau les publie après les avoir regardées.' },
     'le-comite': { titre: 'Le comité', description: 'Le Comité des Fêtes de Soulaines-sur-Aubance, une association engagée pour son village : des bénévoles qui resserrent les liens entre les générations. Le bureau, les bénévoles et les documents de l’association.' },

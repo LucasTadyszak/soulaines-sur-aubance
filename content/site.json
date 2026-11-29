@@ -42,46 +42,5 @@
       "helloasso": null
     }
   },
-  "bureau": [
-    {
-      "nom": "Stéphane Morin",
-      "fonction": "président",
-      "photo": null
-    },
-    {
-      "nom": "Emeline Jadin",
-      "fonction": "secrétaire",
-      "photo": null
-    },
-    {
-      "nom": "Michèle Nicol",
-      "fonction": "trésorière",
-      "photo": null
-    },
-    {
-      "nom": "Alejandra Toro de la Fuente",
-      "fonction": "membre actif",
-      "photo": null
-    },
-    {
-      "nom": "Christelle Honvault",
-      "fonction": "membre actif",
-      "photo": null
-    },
-    {
-      "nom": "Marie-Dominique Lamour",
-      "fonction": "membre actif",
-      "photo": null
-    },
-    {
-      "nom": "Stéphane Lamour",
-      "fonction": "membre actif",
-      "photo": null
-    },
-    {
-      "nom": "Valentin Gasnier",
-      "fonction": "membre actif",
-      "photo": null
-    }
-  ]
+  "bureau": []
 }

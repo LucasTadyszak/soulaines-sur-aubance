@@ -708,10 +708,14 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 .partenaire { display: grid; place-items: center; text-align: center; aspect-ratio: 3 / 2; padding: 10px; border-radius: var(--r); background: var(--carte); border: 1px solid var(--bord-carte); box-shadow: var(--carte-ombre); font-weight: 600; font-size: .9375rem; color: var(--gris); }
 .reseaux { display: grid; gap: 18px; align-items: start; }
 @media (min-width: 720px) { .reseaux { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.reseau { display: grid; gap: 12px; min-width: 0; }
-.reseau--lien { display: flex; flex-wrap: wrap; gap: 10px; }
-.reseau__cadre { width: 100%; height: 560px; border: 1px solid var(--bord-carte); border-radius: var(--r); background: var(--carte); box-shadow: var(--carte-ombre); }
-.reseau__lien { margin: 0; }
+.reseau { position: relative; display: flex; align-items: center; gap: 16px; min-width: 0; padding: 18px 56px 18px 18px; color: inherit; text-decoration: none; }
+a.reseau:hover { border-color: var(--vert); }
+.reseau__logo { width: 64px; height: 64px; flex: none; border-radius: 50%; object-fit: cover; }
+.reseau__texte { display: grid; gap: 2px; min-width: 0; }
+.reseau__texte b { font-size: 1.0625rem; font-weight: 600; line-height: 1.25; color: var(--nuit); }
+.reseau__texte span { font-size: .9375rem; color: var(--gris); }
+.reseau__ico { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--vert); color: #fff; }
+.reseau__ico .ico { width: 18px; height: 18px; }
 
 /* ---------- Pied de page ---------- */
 .pied { position: relative; padding-block: 40px 36px; border-top: 1px solid var(--trait-doux); color: var(--gris); font-size: .9375rem; }

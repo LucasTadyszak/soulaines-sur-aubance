@@ -645,6 +645,12 @@ test('fêtes : le bureau crée, modifie et supprime ; le site public suit', asyn
   }
   assert.equal(modif.helloasso, 'https://www.helloasso.com/associations/comite/evenements/crepes');
   assert.equal(modif.id, 'soiree-crepes', 'l’identifiant ne change pas');
+
+  // Payant « Ouvert » sans lien : passe d'office en « Bientôt » ; avec lien ou gratuit, reste « Ouvert »
+  const sans = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'soiree-crepes', donnees: ficheType({ statut: 'ouvert', helloasso: null }) }, cookie: pres });
+  assert.equal(sans.donnees.evenements.find(e => e.id === 'soiree-crepes').statut, 'bientot');
+  const grat = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'soiree-crepes', donnees: ficheType({ statut: 'ouvert', gratuit: true, helloasso: null }) }, cookie: pres });
+  assert.equal(grat.donnees.evenements.find(e => e.id === 'soiree-crepes').statut, 'ouvert');
   assert.equal((await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'inconnue', donnees: ficheType() }, cookie: pres })).statut, 404);
 
   // un planning rattaché à la fête : la suppression demande confirmation

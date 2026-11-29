@@ -148,13 +148,18 @@ export function fabriquerFiche(d, existante = null) {
   const ha = lienHelloAsso(d.helloasso);
   if (ha.erreur) return ko('helloasso');
   if (!['ouvert', 'bientot'].includes(d.statut)) return ko('statut');
+  /* Payant « Ouvert » sans lien HelloAsso : le bouton de réservation ne mènerait nulle part,
+     la fiche passe donc d'office en « Bientôt » (sans date d'ouverture tant que le bureau n'en donne pas) */
+  const sansLien = !gratuit && !ha.valeur;
+  const statut = sansLien ? 'bientot' : d.statut;
   let ouverture = null;
   let ouvertureHeure = null;
-  if (d.statut === 'bientot') {
-    if (!dateValide(d.ouverture) || d.ouverture > d.date) return ko('ouverture');
-    ouverture = d.ouverture;
+  if (statut === 'bientot') {
+    const dateOk = dateValide(d.ouverture) && d.ouverture <= d.date;
+    if (d.statut === 'bientot' && !dateOk) return ko('ouverture');
+    if (dateOk) ouverture = d.ouverture;
     // Heure d'ouverture facultative ; le jour de la fête, elle précède le début
-    if (d.ouvertureHeure !== undefined && d.ouvertureHeure !== null && d.ouvertureHeure !== '') {
+    if (ouverture && d.ouvertureHeure !== undefined && d.ouvertureHeure !== null && d.ouvertureHeure !== '') {
       if (typeof d.ouvertureHeure !== 'string' || !HEURE.test(d.ouvertureHeure) || (ouverture === d.date && d.ouvertureHeure >= d.debut)) return ko('ouvertureHeure');
       ouvertureHeure = d.ouvertureHeure;
     }
@@ -172,7 +177,7 @@ export function fabriquerFiche(d, existante = null) {
     fiche: {
       ...base, type, gratuit, prix, prixDetail, tarifs,
       cta: gratuit ? 'Je participe' : 'Je réserve ma place',
-      statut: d.statut, ...(ouverture ? { ouverture } : {}), ...(ouvertureHeure ? { ouvertureHeure } : {}),
+      statut, ...(ouverture ? { ouverture } : {}), ...(ouvertureHeure ? { ouvertureHeure } : {}),
       couleur, illu, ...(image ? { image } : {}), pourQui, acces, helloasso: ha.valeur,
     },
   };

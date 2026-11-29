@@ -668,6 +668,7 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 @media (min-width: 1024px) { .deux-col { grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; } }
 .groupe-photo { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--r-l); box-shadow: var(--ombre); }
 .groupe-photo .photo { position: absolute; inset: 0; }
+.groupe-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ag { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: var(--r); }
 .ag__titre { font-weight: 600; }
 /* documents : liste groupée */

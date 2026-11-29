@@ -1,16 +1,16 @@
 {
   "contact": {
-    "responsable": "Martine, présidente",
-    "email": "contact@exemple.fr",
-    "adresse": "Mairie de Soulaines-sur-Aubance",
+    "responsable": "Stéphane Morin, président",
+    "email": "contact@CDF-soulaines.fr",
+    "adresse": "Comité des fêtes, salle communale",
     "ville": "49610 Soulaines-sur-Aubance",
     "facebook": "https://www.facebook.com/",
     "instagram": "https://www.instagram.com/"
   },
   "assemblee": {
-    "date": "2027-02-05",
-    "heure": "20 h 30",
-    "lieu": "salle des fêtes, ouverte à tous"
+    "date": "2027-11-05",
+    "heure": "18 h 30",
+    "lieu": "salle Cortequisse"
   },
   "documents": [
     {
@@ -38,17 +38,6 @@
     "Votre logo ici"
   ],
   "soutiens": {
-    "adhesion": {
-      "id": "adhesion",
-      "titre": "Carte d’adhérent 2027",
-      "texte": "Pour un foyer, toute l’année.",
-      "prix": "10 €",
-      "prixDetail": "par foyer",
-      "cta": "J’adhère",
-      "illu": "village",
-      "gratuit": false,
-      "helloasso": null
-    },
     "don": {
       "id": "don",
       "titre": "Faire un don",
@@ -60,5 +49,47 @@
       "gratuit": false,
       "helloasso": null
     }
-  }
+  },
+  "bureau": [
+    {
+      "nom": "Stéphane Morin",
+      "fonction": "président",
+      "photo": null
+    },
+    {
+      "nom": "Emeline Jadin",
+      "fonction": "secrétaire",
+      "photo": null
+    },
+    {
+      "nom": "Michèle Nicol",
+      "fonction": "trésorière",
+      "photo": null
+    },
+    {
+      "nom": "Alejandra Toro de la Fuente",
+      "fonction": "membre actif",
+      "photo": null
+    },
+    {
+      "nom": "Christelle Honvault",
+      "fonction": "membre actif",
+      "photo": null
+    },
+    {
+      "nom": "Marie-Dominique Lamour",
+      "fonction": "membre actif",
+      "photo": null
+    },
+    {
+      "nom": "Stéphane Lamour",
+      "fonction": "membre actif",
+      "photo": null
+    },
+    {
+      "nom": "Valentin Gasnier",
+      "fonction": "membre actif",
+      "photo": null
+    }
+  ]
 }

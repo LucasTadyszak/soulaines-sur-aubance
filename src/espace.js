@@ -87,7 +87,7 @@ function appliquerEvenements(liste, bureau, prives) {
   let change = false;
   if (Array.isArray(prives) && JSON.stringify(prives) !== JSON.stringify(PRIVES)) { PRIVES.splice(0, PRIVES.length, ...prives); change = true; }
   if (Array.isArray(liste) && JSON.stringify(liste) !== JSON.stringify(EVENEMENTS)) { EVENEMENTS.splice(0, EVENEMENTS.length, ...liste); change = true; }
-  if (Array.isArray(bureau) && JSON.stringify(bureau) !== JSON.stringify(BUREAU)) { BUREAU.splice(0, BUREAU.length, ...bureau); change = true; }
+  // Le bureau affiché sur le site est une liste publique (content/site.json), indépendante des comptes.
   return change;
 }
 function chargerEvenements() {

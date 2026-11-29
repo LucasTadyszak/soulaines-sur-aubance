@@ -48,7 +48,7 @@ function appliquerVisibilite(f) {
   const al = $('#ev-publier-alerte', f);
   if (al) al.hidden = !(f.dataset.visibilite && f.dataset.visibilite !== 'public' && v === 'public');
   const c = $('#ev-resume-aide', f);
-  if (c) c.textContent = prive ? 'Pourquoi on se réunit, en deux phrases.' : 'Affichée sur l’affiche, sur le site.';
+  if (c) c.textContent = prive ? 'Pourquoi on se réunit, de quoi on parle : mettez en forme comme vous voulez.' : 'Affichée sur l’affiche, sur le site. Pas de limite de longueur.';
 }
 
 /* ---------- Étapes ---------- */
@@ -102,7 +102,7 @@ function pageAssistantFete() {
 
       <section class="assistant__etape" data-etape="3" aria-labelledby="as-t3" hidden>
         <h2 class="h-moyen" id="as-t3" tabindex="-1">${ETAPES_EVT[2].nom}</h2>
-        <div class="champ"><label for="ev-resume">Description</label><textarea id="ev-resume" rows="3" maxlength="300" required aria-describedby="ev-resume-aide ev-resume-err"></textarea><p class="aide" id="ev-resume-aide"></p><p class="erreur" id="ev-resume-err" hidden>Écrivez une courte description.</p></div>
+        ${champDescription('')}
         ${champDeroule([], 'Programme ou ordre du jour')}
         ${champTexte('ev-benevoles', '<span id="ev-benevoles-lbl">Appel aux bénévoles</span>', '', { max: 160, facultatif: true })}
         <div data-prive hidden>${champTexte('ev-lien', 'Lien : visioconférence, document, compte rendu', '', { type: 'url', max: 300, facultatif: true, erreur: 'Ce lien doit commencer par https://' })}</div>

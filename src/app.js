@@ -266,7 +266,7 @@ function fichierIcs(evts, nom) {
     l.push('BEGIN:VEVENT', `UID:${e.id}-${e.date}@${domaine}`, `DTSTAMP:${maintenant}`,
       `DTSTART:${compact(e.date, e.debut)}`, `DTEND:${compact(e.dateFin || e.date, e.fin)}`,
       `SUMMARY:${echap(e.titre)}`, `LOCATION:${echap(`${e.lieu}, Soulaines-sur-Aubance`)}`,
-      `DESCRIPTION:${echap(e.resume || '')}`, 'END:VEVENT');
+      `DESCRIPTION:${echap(resumeTexte(e.resume, true))}`, 'END:VEVENT');
   });
   l.push('END:VCALENDAR');
   const a = document.createElement('a');
@@ -275,7 +275,7 @@ function fichierIcs(evts, nom) {
   document.body.appendChild(a); a.click(); a.remove();
 }
 function lienGoogle(e) {
-  const p = new URLSearchParams({ action: 'TEMPLATE', text: e.titre, dates: `${compact(e.date, e.debut)}/${compact(e.dateFin || e.date, e.fin)}`, details: e.resume || '', location: `${e.lieu}, Soulaines-sur-Aubance`, ctz: 'Europe/Paris' });
+  const p = new URLSearchParams({ action: 'TEMPLATE', text: e.titre, dates: `${compact(e.date, e.debut)}/${compact(e.dateFin || e.date, e.fin)}`, details: resumeTexte(e.resume, true), location: `${e.lieu}, Soulaines-sur-Aubance`, ctz: 'Europe/Paris' });
   return `https://calendar.google.com/calendar/render?${p}`;
 }
 function etapeEnEvt(s) {

@@ -15,7 +15,7 @@ import {
   hacherMdp, mdpCorrect, mdpValide, emailNormalise, empreinteCompte, compteParId, compteParEmail, bureauPublic, MDP_MIN,
 } from './comptes.js';
 import { creerJournal, MOIS, nomMois } from './journal.js';
-import { FICHIER_EVENEMENTS, documentInitial, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
+import { FICHIER_EVENEMENTS, documentInitial, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, associationPubliques, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
 
 const FICHIER_ETAT = 'espace/etat.json';
 const FICHIER_BOITE = 'espace/boite.json';
@@ -532,7 +532,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   // Public : les fêtes en vigueur et le bureau (prénoms et fonctions) pour la page « Le comité »
   async function evenementsPublics() {
     const [doc, e] = await Promise.all([lireEvenements(), lireEtat()]);
-    return reponse(200, { evenements: publiques(doc.liste), bureau: bureauPublic(e) });   // jamais les événements privés
+    return reponse(200, { evenements: publiques(doc.liste), association: associationPubliques(doc.liste), bureau: bureauPublic(e) });   // jamais les événements privés
   }
 
   // Illustration d'une fête : une image carrée, déjà réduite par le navigateur (JPEG), envoyée avant l'enregistrement de la fête
@@ -578,7 +578,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
         if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
         f.fiche.id = identifiantLibre(f.fiche.titre, f.fiche.date, doc.liste);
         doc.liste.push(f.fiche);
-        fait = { action: 'evenement.creer', cible: { type: 'evenement', id: f.fiche.id, nom: f.fiche.titre }, detail: `prévue le ${f.fiche.date.split('-').reverse().join('/')}${f.fiche.visibilite ? ` (privé : ${f.fiche.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'})` : ''}` };
+        fait = { action: 'evenement.creer', cible: { type: 'evenement', id: f.fiche.id, nom: f.fiche.titre }, detail: `prévue le ${f.fiche.date.split('-').reverse().join('/')}${f.fiche.visibilite ? (f.fiche.visibilite === 'association' ? ' (rubrique Association du site)' : ` (privé : ${f.fiche.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'})`) : ''}` };
       } else if (action === 'modifier') {
         if (k < 0) return { erreur: 'introuvable' };
         const f = fabriquerFiche(b.donnees, doc.liste[k]);
@@ -609,7 +609,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       const p = await modifier(FICHIER_ETAT, etatInitial, e => (e.orga[b.id] ? OPERATIONS['manifestation-supprimer'](e, { eid: b.id }) : {}));
       if (p.journal) await journal.noter({ qui: acteur, ...p.journal });
     }
-    return reponse(200, { id: r.id, evenements: publiques(r.valeur.liste), prives: privesPour(r.valeur.liste, 'bureau') });
+    return reponse(200, { id: r.id, evenements: publiques(r.valeur.liste), association: associationPubliques(r.valeur.liste), prives: privesPour(r.valeur.liste, 'bureau') });
   }
 
   /* ===================== Journal d'activité (bureau) ===================== */

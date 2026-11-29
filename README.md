@@ -13,7 +13,7 @@ et un **espace réservé aux bénévoles** (planning partagé des fêtes, inscri
   Les inscriptions sont gardées sur le serveur : tout le monde voit les mêmes données.
 - **Nouvel événement, pas à pas** (onglet *Créer*) : un seul parcours, sans modèle par genre. Le bureau choisit
   d'abord qui voit l'événement : *le village* (visible sur le site, avec tarif, réservation HelloAsso et une illustration que l'on dépose par glisser-déposer, avec aperçu),
-  *bureau et bénévoles* ou *bureau seulement* (réunions, préparation… visibles dans l'espace bénévoles, jamais sur
+  *l'association* (affiché sur le site seulement dans la rubrique « L'association » de la page *Le comité* : date, titre, heure et lieu, sans agenda ni réservation ; l'assemblée générale de `site.json` en est le premier exemple), *bureau et bénévoles* ou *bureau seulement* (réunions, préparation… visibles dans l'espace bénévoles, jamais sur
   le site). Les questions communes : nom, catégorie libre, dates, lieu, description, programme ou ordre du jour,
   bénévoles (ou personnes attendues) ; un lien (visio, compte rendu) pour les événements privés. La visibilité se
   change plus tard dans *Événements*. Code : `src/assistant.js`, règles dans `serveur/evenements.js`.

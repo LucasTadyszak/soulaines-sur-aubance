@@ -73,5 +73,5 @@ export function equipePour(etat, moiId) {
 export function bureauPublic(etat) {
   const actifs = comptesDe(etat).filter(c => c.statut === 'actif');
   if (!actifs.length) return null;
-  return actifs.sort((a, b) => Number(b.president) - Number(a.president) || a.prenom.localeCompare(b.prenom, 'fr')).map(c => ({ prenom: c.prenom, fonction: c.fonction }));
+  return actifs.sort((a, b) => Number(b.president) - Number(a.president) || a.prenom.localeCompare(b.prenom, 'fr')).map(c => ({ prenom: c.prenom, fonction: c.fonction, ...(c.avatar ? { avatar: c.avatar } : {}) }));
 }

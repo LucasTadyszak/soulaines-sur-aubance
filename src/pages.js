@@ -24,8 +24,9 @@ const evtTous = id => evt(id) || PRIVES.find(e => e.id === id);
 const estPrive = e => !!e.visibilite && e.visibilite !== 'public';
 // Illustration d'une fête : l'image envoyée par le bureau, sinon le dessin du village
 const imagePerso = id => `<img class="illu-perso" src="/api/evenement-image/${echapper(id)}" alt="" loading="lazy" decoding="async">`;
+const URL_ITINERAIRE = 'https://www.openstreetmap.org/search?query=Soulaines-sur-Aubance';
 const illuEvt = (e, cls = '') => (e.image ? imagePerso(e.image) : illu(e.illu, cls));
-const badgeVisibilite = e => (estPrive(e) ? ` <span class="badge badge--gris">Privé : ${e.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'}</span>` : '');
+const badgeVisibilite = e => (e.visibilite === 'association' ? ' <span class="badge badge--gris">Association</span>' : estPrive(e) ? ` <span class="badge badge--gris">Privé : ${e.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'}</span>` : '');
 const membre = id => MEMBRES.find(m => m.id === id);
 const prenomDe = id => (membre(id) || { prenom: 'Ancien bénévole' }).prenom;
 const pluriel = (n, s, p) => `${n} ${n > 1 ? (p || s + 's') : s}`;
@@ -343,7 +344,6 @@ function pageEvenement(id) {
           <button class="lien-ico" type="button" data-action="partager" data-id="${e.id}">${ICO.partage} Partager</button>
         </div>
       </div>
-      <div class="affiche__illu">${illuEvt(e, 'illu--vivant')}</div>
     </article>
   </div></section>
 
@@ -352,17 +352,17 @@ function pageEvenement(id) {
       <h2 class="sr-only">En bref</h2>
       <dl class="infos">
         <div>${ICO.date}<dt>Quand</dt><dd>${quand}</dd></div>
-        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}</dd></div>
+        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}<br><a class="lien-ico" href="${URL_ITINERAIRE}" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> (nouvel onglet)</span></a></dd></div>
         <div>${ICO.euro}<dt>Tarif</dt><dd>${e.tarifs.join('<br>')}</dd></div>
         <div>${ICO.public}<dt>Pour qui</dt><dd>${e.pourQui}</dd></div>
         <div>${ICO.acces}<dt>Accès</dt><dd>${e.acces}</dd></div>
       </dl>
-      <h2 class="titre-bloc espace-haut-l">Le déroulé</h2>
-      <ol class="deroule espace-haut">${e.deroule.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>
+      ${e.deroule && e.deroule.length ? `<h2 class="titre-bloc espace-haut-l">Le déroulé</h2>
+      <ol class="deroule espace-haut">${e.deroule.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>` : ''}
     </div>
     <aside class="cote" aria-label="Venir et aider">
       <div class="cote__carte">${plan()}</div>
-      <a class="btn btn--contour btn--petit" href="https://www.openstreetmap.org/search?query=Soulaines-sur-Aubance" target="_blank" rel="noopener">${ICO.lieu} Itinéraire<span class="sr-only"> (nouvel onglet)</span></a>
+      <a class="btn btn--contour btn--petit" href="${URL_ITINERAIRE}" target="_blank" rel="noopener">${ICO.lieu} Itinéraire<span class="sr-only"> (nouvel onglet)</span></a>
       <div class="panneau-doux panneau-doux--petit">
         <p><b>Un coup de main ?</b> ${e.benevoles}</p>
         <a class="lien-ico" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je propose mon aide</a>
@@ -652,7 +652,7 @@ function pagePartager(params) {
 /* ---------- Le comité ---------- */
 function pageComite() {
   const docs = DOCUMENTS.filter(x => x.url || MODE !== 'production');
-  const ag = ASSEMBLEE && joursAvant(ASSEMBLEE.date) >= 0 ? ASSEMBLEE : null;
+  const asso = ASSOCIATION.filter(x => joursAvant(x.dateFin || x.date) >= 0).sort((a, b) => a.date.localeCompare(b.date) || a.debut.localeCompare(b.debut));
   return `
   <header class="entete-page entete-page--photo">
     <div class="wrap intro-comite">
@@ -686,10 +686,10 @@ function pageComite() {
     </div>
     <div class="groupe-photo"><img src="/benevoles.webp" alt="Des bénévoles du Comité des Fêtes en t-shirt « Bénévole » accueillent le public à leur stand" width="695" height="520" loading="lazy" decoding="async"></div>
   </div></section>
-  ${ag || docs.length ? `<section class="bloc bloc--creme" aria-labelledby="t-asso"><div class="wrap deux-col">
+  ${asso.length || docs.length ? `<section class="bloc bloc--creme" aria-labelledby="t-asso"><div class="wrap deux-col">
     <div class="flux">
       <h2 class="titre-bloc" id="t-asso">L’association</h2>
-      ${ag ? `<div class="ag carte-blanche">${tuile(ag.date)}<div><p class="ag__titre">Assemblée générale</p><p class="meta">${ag.heure} / ${ag.lieu}</p></div></div>` : ''}
+      ${asso.map(x => `<div class="ag carte-blanche">${tuile(x.date)}<div><p class="ag__titre">${x.titre}</p><p class="meta">${x.heure} / ${x.lieu}</p></div></div>`).join('')}
     </div>
     ${docs.length ? `<ul class="documents">${docs.map(x => `<li><a href="${x.url || '#'}"${x.url ? ' download' : ' data-action="doc"'}>${ICO.telecharger}<span>${x.titre}<small>${x.detail}</small></span></a></li>`).join('')}</ul>` : ''}
   </div></section>` : ''}`;
@@ -1044,10 +1044,13 @@ function etape(s, moi, n) {
   const libres = (s.places || 0) - (s.inscrits || []).length;
   const inscrit = (s.inscrits || []).includes(moi.id);
   const statut = s.statut || 'a-faire';
-  const enRetard = s.echeance && statut !== 'termine' && joursAvant(s.echeance) < 0;
+  const limite = s.echeance || s.date;
+  const enRetard = !!limite && statut !== 'termine' && joursAvant(limite) < 0;
+  const pastilleRetard = enRetard ? '<span class="pastille-retard">Retard</span>' : '';
   let action;
   if (s.acces === 'info') action = '<span class="verrou">Sans inscription</span>';
-  else if (finie) action = `<span class="verrou">${ICO.ok} Terminé</span>`;
+  else if (statut === 'termine') action = `<span class="verrou">${ICO.ok} Terminé</span>`;
+  else if (finie) action = '<span class="verrou">Inscriptions closes</span>';
   else if (!peutSinscrire(s, moi)) action = `<span class="verrou">${ICO.cadenas} Réservé au bureau</span>`;
   else if (inscrit) action = `<button class="btn btn--contour btn--petit" type="button" data-action="desinscrire" data-id="${s.id}">Me désinscrire<span class="sr-only"> : ${s.titre}</span></button>`;
   else if (libres <= 0) action = `<span class="verrou">${ICO.ok} Complet</span>`;
@@ -1057,15 +1060,15 @@ function etape(s, moi, n) {
   const avancement = peutSuivre(s, moi)
     ? `<label class="avancement avancement--${statut}"><span class="sr-only">Avancement de « ${s.titre} »</span><select data-action="avancement" data-id="${s.id}">${AVANCEMENTS.map(([v, l]) => `<option value="${v}"${v === statut ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`
     : `<span class="avancement avancement--${statut}">${AVANCEMENTS.find(x => x[0] === statut)[1]}</span>`;
-  return `<li class="etape${finie ? ' etape--passee' : ''}${statut === 'termine' ? ' etape--terminee' : ''}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
+  return `<li class="etape${statut === 'termine' ? ' etape--passee' : ''}${statut === 'termine' ? ' etape--terminee' : ''}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
     <span class="etape__num" aria-hidden="true">${String(n).padStart(2, '0')}</span>
     <div class="etape__corps">
-      <h3 class="etape__titre">${s.titre} ${BADGES[s.acces]()} ${avancement}</h3>
+      <h3 class="etape__titre">${s.titre} ${BADGES[s.acces]()} ${avancement}${pastilleRetard}</h3>
       ${s.note ? `<p class="etape__consignes">${s.note}</p>` : ''}
       <p class="etape__infos">
         <span>${ICO.date} ${s.date ? dateAbregee(s.date) : 'Date à fixer'}</span>
         ${s.heure ? `<span>${ICO.heure} ${s.heure}</span>` : ''}
-        ${s.echeance ? `<span class="etape__echeance${enRetard ? ' etape__echeance--retard' : ''}">${ICO.info} Avant le ${dateCourte(s.echeance)}${enRetard ? ' · en retard' : ''}</span>` : ''}
+        ${s.echeance ? `<span class="etape__echeance${enRetard ? ' etape__echeance--retard' : ''}">${ICO.info} Avant le ${dateCourte(s.echeance)}</span>` : ''}
         ${s.referent ? `<span>${ICO.benevole} Responsable : ${s.referent === moi.id ? 'vous' : prenomDe(s.referent)}</span>` : ''}
         ${s.acces !== 'info' ? `<span>${pastillesPlaces(s)} ${s.inscrits.length} sur ${s.places} participant${s.places > 1 ? 's' : ''}</span>` : ''}
       </p>
@@ -1721,7 +1724,7 @@ function sectionPrives() {
   if (!l.length) return '';
   return `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-prives"><div class="wrap">
     <h2 class="titre-bloc espace-bas-s" id="t-prives">Réunions et événements privés</h2>
-    <p class="meta">Visibles seulement dans l’espace bénévoles : ils n’apparaissent pas sur le site.</p>
+    <p class="meta">Visibles seulement dans l’espace bénévoles, sauf ceux de l’association, affichés sur la page « Le comité ».</p>
     <ul class="agenda-liste carte-blanche espace-haut-s">${l.map(lignePrive).join('')}</ul>
   </div></section>`;
 }
@@ -1738,13 +1741,13 @@ function pageEvenementPrive(id) {
     : `${cap(dateLongue(e.date))}<br>${e.heure} à ${fh(e.fin)}`;
   const lien = e.lien ? `<div>${ICO.externe}<dt>Lien</dt><dd><a class="lien-ico" href="${echapper(e.lien)}" target="_blank" rel="noopener">${echapper(e.lien.replace(/^https:\/\//, '').slice(0, 60))}<span class="sr-only"> (nouvel onglet)</span></a></dd></div>` : '';
   return `${bandeCoulisses('agenda')}
-  ${entete({ titre: e.titre, chapo: `${e.categorie && e.categorie !== 'Événement' ? `${e.categorie} · ` : ''}${e.visibilite === 'bureau' ? 'Visible du bureau seulement' : 'Visible du bureau et des bénévoles'}`, retour: [estBureau(moi) ? '#/benevoles/evenements' : '#/benevoles/agenda', estBureau(moi) ? 'Événements' : 'Agenda'], actions: estBureau(moi) ? `<a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon} Modifier</a>` : '' })}
+  ${entete({ titre: e.titre, chapo: `${e.categorie && e.categorie !== 'Événement' ? `${e.categorie} · ` : ''}${e.visibilite === 'bureau' ? 'Visible du bureau seulement' : e.visibilite === 'association' ? 'Affiché sur le site, rubrique « L’association »' : 'Visible du bureau et des bénévoles'}`, retour: [estBureau(moi) ? '#/benevoles/evenements' : '#/benevoles/agenda', estBureau(moi) ? 'Événements' : 'Agenda'], actions: estBureau(moi) ? `<a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon} Modifier</a>` : '' })}
   <section class="bloc bloc--serre"><div class="wrap fiche">
     <div>
       <p class="affiche__resume">${e.resume}</p>
       <dl class="infos espace-haut">
         <div>${ICO.date}<dt>Quand</dt><dd>${quand}</dd></div>
-        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}</dd></div>
+        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}<br><a class="lien-ico" href="${URL_ITINERAIRE}" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> (nouvel onglet)</span></a></dd></div>
         ${e.benevoles ? `<div>${ICO.public}<dt>Personnes attendues</dt><dd>${e.benevoles}</dd></div>` : ''}
         ${lien}
       </dl>
@@ -1831,7 +1834,7 @@ function pageEvenementForm(id) {
       <fieldset class="groupe"><legend class="legende h-moyen">3. Programme et précisions</legend>
         ${champDeroule(lignesDeroule(e), 'Programme ou ordre du jour')}
         ${champTexte('ev-benevoles', `<span id="ev-benevoles-lbl">${prive ? 'Personnes attendues' : 'Appel aux bénévoles'}</span>`, e.benevoles === 'Un coup de main est le bienvenu.' ? '' : e.benevoles, { max: 160, facultatif: true })}
-        <div data-prive${pri}>${champTexte('ev-lien', 'Lien : visioconférence, document, compte rendu', e.lien || '', { type: 'url', max: 300, facultatif: true, erreur: 'Ce lien doit commencer par https://' })}</div>
+        <div data-prive data-sans-asso${visibilite === 'association' ? ' hidden' : pri}>${champTexte('ev-lien', 'Lien : visioconférence, document, compte rendu', e.lien || '', { type: 'url', max: 300, facultatif: true, erreur: 'Ce lien doit commencer par https://' })}</div>
         <div class="grille-champs" data-public${pub}>
           ${champ('pourQui', 'Pour qui', { max: 100 })}
           ${champ('acces', 'Accès', { max: 120 })}

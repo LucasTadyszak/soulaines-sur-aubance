@@ -497,14 +497,11 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 .affiche__resume { font-size: 1.1875rem; line-height: 1.42; color: var(--gris); max-width: 44ch; }
 .affiche__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; }
 .affiche__actions .resa-ligne { flex: 1 1 100%; }
-.affiche__illu { order: -1; justify-self: center; width: min(56%, 210px); }
 @media (min-width: 720px) {
-  .affiche { grid-template-columns: minmax(0, 1fr) 210px; align-items: center; gap: 40px; }
-  .affiche__illu { order: 0; width: 100%; }
   .affiche__actions .resa-ligne { flex: 0 1 auto; }
   .affiche__actions .resa-ligne .btn { flex: 0 0 auto; min-width: 212px; }
 }
-@media (min-width: 1024px) { .affiche { grid-template-columns: minmax(0, 1fr) 270px; padding: 48px 56px; } }
+@media (min-width: 1024px) { .affiche { padding: 48px 56px; } }
 .fiche { display: grid; gap: 40px; }
 @media (min-width: 1024px) { .fiche { grid-template-columns: minmax(0, 1fr) 360px; gap: 64px; align-items: start; } }
 .infos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
@@ -1605,6 +1602,7 @@ label.avancement::after { content: ''; position: absolute; right: 10px; top: 50%
 .etape__consignes { padding: 8px 12px; border-left: 3px solid var(--soleil); border-radius: 0 var(--r-s) var(--r-s) 0; background: #FFFBF1; font-size: .9375rem; color: #33413B; white-space: pre-line; }
 .etape__echeance { font-weight: 600; color: #8A5300; }
 .etape__echeance--retard { color: var(--rouge); }
+.pastille-retard { display: inline-flex; align-items: center; margin-left: 6px; padding: 5px 10px; border-radius: 999px; background: #FBE4E1; color: var(--rouge); font-family: var(--texte); font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1; vertical-align: middle; }
 .etape--terminee .etape__titre { text-decoration: line-through; text-decoration-color: rgba(0, 0, 0, .25); }
 
 /* ---------- Planning : fil de suivi d'une tâche ---------- */

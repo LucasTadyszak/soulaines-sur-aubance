@@ -433,7 +433,12 @@ document.addEventListener('click', e => {
   else if (a === 'rejouer') { if (!occupe) rendre(); }
   else if (a === 'reinit') { if (!occupe) { reinitialiser(); rendre(); } }
   else if (a === 'tout-terminer') { if (!occupe) { ETAPES.forEach(s => { statuts[s.id] = 'termine'; }); rendre(); } }
-  else if (a === 'variante') { variante = b.dataset.v; history.replaceState(null, '', `#${variante}`); if (!occupe) rendre(); }
+  else if (a === 'variante') {
+    if (occupe || b.dataset.v === variante) return;
+    variante = b.dataset.v; rendre();
+    // l'adresse n'est mise à jour que si c'est permis : dans un aperçu intégré (iframe isolée), replaceState est interdit
+    try { history.replaceState(null, '', `#${variante}`); } catch { /* sans importance : la variante est déjà affichée */ }
+  }
 });
 document.addEventListener('change', e => {
   const s = e.target.closest('select[data-action="avancement"]');

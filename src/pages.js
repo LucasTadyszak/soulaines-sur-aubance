@@ -24,7 +24,12 @@ const evtTous = id => evt(id) || PRIVES.find(e => e.id === id);
 const estPrive = e => !!e.visibilite && e.visibilite !== 'public';
 // Illustration d'une fête : l'image envoyée par le bureau, sinon le dessin du village
 const imagePerso = id => `<img class="illu-perso" src="/api/evenement-image/${echapper(id)}" alt="" loading="lazy" decoding="async">`;
-const URL_ITINERAIRE = 'https://www.openstreetmap.org/search?query=Soulaines-sur-Aubance';
+// Itinéraire vers le lieu affiché dans le bloc « Où » (la commune est ajoutée si elle n'y figure pas)
+const urlItineraire = lieu => {
+  const l = String(lieu || '').trim();
+  const dest = /soulaines/i.test(l) ? l : `${l}, Soulaines-sur-Aubance`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
+};
 const illuEvt = (e, cls = '') => (e.image ? imagePerso(e.image) : illu(e.illu, cls));
 const badgeVisibilite = e => (estPrive(e) ? ` <span class="badge badge--gris">Privé : ${e.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'}</span>` : '');
 const membre = id => MEMBRES.find(m => m.id === id);
@@ -352,7 +357,7 @@ function pageEvenement(id) {
       <h2 class="sr-only">En bref</h2>
       <dl class="infos">
         <div>${ICO.date}<dt>Quand</dt><dd>${quand}</dd></div>
-        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}<br><a class="lien-ico" href="${URL_ITINERAIRE}" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> (nouvel onglet)</span></a></dd></div>
+        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}<br><a class="lien-ico" href="${urlItineraire(e.lieu)}" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> (nouvel onglet)</span></a></dd></div>
         <div>${ICO.euro}<dt>Tarif</dt><dd>${e.tarifs.join('<br>')}</dd></div>
         <div>${ICO.public}<dt>Pour qui</dt><dd>${e.pourQui}</dd></div>
         <div>${ICO.acces}<dt>Accès</dt><dd>${e.acces}</dd></div>
@@ -1742,7 +1747,7 @@ function pageEvenementPrive(id) {
       <p class="affiche__resume">${e.resume}</p>
       <dl class="infos espace-haut">
         <div>${ICO.date}<dt>Quand</dt><dd>${quand}</dd></div>
-        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}<br><a class="lien-ico" href="${URL_ITINERAIRE}" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> (nouvel onglet)</span></a></dd></div>
+        <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}<br><a class="lien-ico" href="${urlItineraire(e.lieu)}" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> (nouvel onglet)</span></a></dd></div>
         ${e.benevoles ? `<div>${ICO.public}<dt>Personnes attendues</dt><dd>${e.benevoles}</dd></div>` : ''}
         ${lien}
       </dl>

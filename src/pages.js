@@ -1615,7 +1615,7 @@ function pageEquipe() {
     </form>` : '<p class="panneau-doux panneau-doux--petit">Pour passer la présidence, la personne qui vous succède doit d’abord demander l’accès (Accès du bureau → Demander l’accès). Sa demande apparaîtra ici.</p>'}
   </div></section>` : ''}
   ${pres ? `<section class="bloc bloc--serre" aria-labelledby="t-codes"><div class="wrap colonne">
-    <h2 class="titre-bloc" id="t-codes">Codes d’accès</h2>
+    <h2 class="titre-bloc espace-bas-s" id="t-codes">Codes d’accès</h2>
     <p class="meta espace-bas-s">Ces deux codes se changent ici : inutile de passer par l’hébergement. Ils doivent rester différents l’un de l’autre. Ne les communiquez qu’aux bonnes personnes.</p>
     ${blocCode('benevole', 'Code des bénévoles', 'Celui que tous les bénévoles saisissent pour entrer dans l’espace.', 'Les bénévoles connectés devront saisir le nouveau code.')}
     ${blocCode('bureau', 'Code d’inscription au bureau', 'Il permet de demander un compte du bureau, que vous acceptez ensuite dans « Demandes d’accès ». Il ne suffit pas pour entrer.', 'Les personnes déjà inscrites ne sont pas touchées.')}

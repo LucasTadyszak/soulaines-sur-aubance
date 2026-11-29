@@ -983,3 +983,35 @@ test('fonctions du bureau : catalogue géré par la présidence, attribué aux m
   assert.equal((await appel('fonction-supprimer', { nom: 'Responsable buvette' })).statut, 404);
   assert.equal((await etat()).equipe.actifs.filter(a => a.president).length, 1, 'il reste toujours une présidence');
 });
+
+test('albums : un par fête publique déjà commencée, jamais pour une fête à venir ou privée', async () => {
+  const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'cdf-'));
+  const fete = (id, date, visibilite) => ({ id, titre: `Fête ${id}`, categorie: 'Test', date, illu: 'cartes', couleur: 'terre', ...(visibilite ? { visibilite } : {}) });
+  fs.mkdirSync(path.join(dossier, 'espace'), { recursive: true });
+  fs.writeFileSync(path.join(dossier, 'espace', 'evenements.json'), JSON.stringify({ v: 1, modifie: true, liste: [
+    fete('vieille', '2026-05-01'), fete('aujourdhui', '2026-11-23'), fete('demain', '2026-11-24'), fete('privee', '2026-05-02', 'bureau'),
+  ] }));
+  const horloge = { t: Date.parse('2026-11-23T10:00:00Z') };
+  const app = creerApp({ stockage: stockageFichiers(dossier), env: ENV, maintenant: () => horloge.t, albums: [] });
+  const appel = async (methode, chemin, formData) => {
+    const r = await app(new Request(`http://localhost/api/${chemin}`, { method: methode, headers: { host: 'localhost', 'x-forwarded-for': '10.0.0.1' }, body: formData }));
+    return { statut: r.status, donnees: await r.json().catch(() => null) };
+  };
+  const envoi = fetes => {
+    const f = new FormData();
+    Object.entries({ lot: 'lot-album-123', n: '1', sur: '1', nom: 'Paul', email: 'paul@exemple.fr', fete: fetes, site: '' }).forEach(([k, v]) => f.append(k, v));
+    f.append('fichier', new Blob([JPEG], { type: 'image/jpeg' }), 'p.jpg');
+    return appel('POST', 'photos', f);
+  };
+  const ids = async () => (await appel('GET', 'evenements')).donnees.albums.map(a => a.id).sort();
+  assert.deepEqual(await ids(), ['aujourdhui-2026', 'vieille-2026'], 'fêtes publiques commencées seulement');
+  const a = (await appel('GET', 'evenements')).donnees.albums.find(x => x.id === 'vieille-2026');
+  assert.deepEqual({ annee: a.annee, titre: a.titre, date: a.date, photos: a.photos, illu: a.illu }, { annee: 2026, titre: 'Fête vieille', date: '2026-05-01', photos: 0, illu: 'cartes' });
+  assert.equal((await envoi('vieille-2026')).statut, 200, 'photos acceptées pour une fête passée');
+  assert.equal((await envoi('aujourdhui-2026')).statut, 200, 'et dès le jour de la fête');
+  assert.equal((await envoi('demain-2026')).statut, 400, 'pas avant la fête');
+  assert.equal((await envoi('privee-2026')).statut, 400, 'jamais pour une fête privée');
+  horloge.t = Date.parse('2026-11-24T10:00:00Z');
+  assert.deepEqual(await ids(), ['aujourdhui-2026', 'demain-2026', 'vieille-2026'], 'l’album apparaît tout seul le jour venu');
+  assert.equal((await envoi('demain-2026')).statut, 200);
+});

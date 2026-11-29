@@ -1,5 +1,5 @@
 /* Exporte les planches en PDF : maquettes/planches.pdf
-   Usage : node maquettes/pdf.js  (après node maquettes/captures.js) */
+   Usage : node maquettes/pdf.cjs  (après node maquettes/captures.cjs) */
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {

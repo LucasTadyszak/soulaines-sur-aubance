@@ -15,6 +15,7 @@ import {
   hacherMdp, mdpCorrect, mdpValide, emailNormalise, empreinteCompte, compteParId, compteParEmail, comptesDe, bureauPublic, MDP_MIN,
 } from './comptes.js';
 import { creerJournal, MOIS, nomMois } from './journal.js';
+import { chercherLogo } from './logo.js';
 import { FICHIER_PARTENAIRES, MAX_PARTENAIRES, IMAGE_PARTENAIRE, documentInitial as partenairesInitial, fabriquerPartenaire, partenairesPublics } from './partenaires.js';
 import { FICHIER_EVENEMENTS, documentInitial, albumsDesFetes, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, associationPubliques, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
 
@@ -54,7 +55,8 @@ function limiteur(max, fenetre) {
   };
 }
 
-export function creerApp({ stockage, env = process.env, maintenant = () => Date.now(), albums: albumsFixes = ALBUMS }) {
+export function creerApp({ stockage, env = process.env, maintenant = () => Date.now(), albums: albumsFixes = ALBUMS, externe = {} }) {   // externe : { recuperer, resoudre } remplaçables dans les tests
+
   const secret = env.SESSION_SECRET || '';
   // CODE_BENEVOLE : entrée des bénévoles. CODE_BUREAU : à donner aux personnes qui demandent l'accès au bureau (il ne suffit pas à entrer).
   // CODE_SECOURS : détenu par la personne qui gère l'hébergement ; sert si la présidence a perdu son accès ou si le poste est vacant.
@@ -746,6 +748,14 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     await stockage.ecrireOctets(`partenaires/${image}.jpg`, octets, 'image/jpeg');
     return reponse(200, { image });
   }
+  // Cherche le logo d'un site (apple-touch-icon, icône, image de partage, favicon) et le renvoie pour que le navigateur le réduise puis l'envoie
+  async function partenaireLogoDuSite(request, url) {
+    const { rep } = await presidence(request);
+    if (rep) return rep;
+    const r = await chercherLogo(url.searchParams.get('site'), externe);
+    if (r.erreur) return erreur(r.erreur);
+    return reponse(200, { type: r.logo.type, source: r.logo.source, donnees: r.logo.octets.toString('base64') });
+  }
   async function lireImagePartenaire(id) {
     if (!IMAGE_PARTENAIRE.test(id)) return erreur('introuvable');
     const p = await stockage.lireOctets(`partenaires/${id}.jpg`);
@@ -846,6 +856,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       if (chemin === 'espace/evenement-image' && methode === 'POST') return await evenementImage(request);
       let pi;
       if ((pi = chemin.match(/^partenaire-image\/([\w-]+)$/)) && methode === 'GET') return await lireImagePartenaire(pi[1]);
+      if (chemin === 'espace/partenaire-logo' && methode === 'GET') return await partenaireLogoDuSite(request, url);
       if (chemin === 'espace/partenaire-image' && methode === 'POST') return await partenaireImage(request);
       let pa;
       if ((pa = chemin.match(/^espace\/partenaire\/(creer|modifier|supprimer)$/)) && methode === 'POST') return await partenaireOperation(request, pa[1]);

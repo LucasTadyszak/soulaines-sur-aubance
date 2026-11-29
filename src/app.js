@@ -640,6 +640,7 @@ document.addEventListener('click', ev => {
     case 'partenaire-ajouter': ouvrirPartenaire(null); break;
     case 'partenaire-modifier': ouvrirPartenaire(id); break;
     case 'partenaire-supprimer': confirmerSuppressionPartenaire(id); break;
+    case 'partenaire-logo-chercher': chercherLogoSite(el.closest('form'), true); break;
     case 'partenaire-logo-retirer': retirerLogo(el.closest('form')); break;
     case 'evenement-supprimer': confirmerSuppressionEvenement(id); break;
     case 'traiter': traiterBoite(el.dataset.type, id, el.dataset.traite === 'oui'); break;

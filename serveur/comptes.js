@@ -60,8 +60,9 @@ export function equipePour(etat, moiId) {
   const sansCompte = etat.membres.filter(m => m.role === 'bureau' && !actifs.some(c => c.id === m.id));
   return {
     president: pres,
+    ...(moi && moi.statut === 'actif' ? { moi: { email: moi.email, nom: moi.nom || '' } } : {}),   // chacun ne reçoit que ses propres coordonnées
     ...(pres ? { fonctions: [...fonctionsDe(etat)] } : {}),   // le catalogue n'est montré qu'à la présidence
-    actifs: actifs.sort((a, b) => Number(b.president) - Number(a.president) || parNom(a, b)).map(c => ({ id: c.id, prenom: c.prenom, fonction: c.fonction, president: !!c.president, ...(pres ? { email: c.email } : {}) })),
+    actifs: actifs.sort((a, b) => Number(b.president) - Number(a.president) || parNom(a, b)).map(c => ({ id: c.id, prenom: c.prenom, fonction: c.fonction, president: !!c.president, ...(c.avatar ? { avatar: c.avatar } : {}), ...(pres ? { email: c.email, ...(c.nom ? { nom: c.nom } : {}) } : {}) })),
     demandes: pres ? comptesDe(etat).filter(c => c.statut === 'attente').sort((a, b) => a.demande.localeCompare(b.demande)).map(c => ({ id: c.id, prenom: c.prenom, email: c.email, fonction: c.fonction, demande: c.demande })) : [],
     nbDemandes: comptesDe(etat).filter(c => c.statut === 'attente').length,
     sansCompte: sansCompte.map(m => ({ id: m.id, prenom: m.prenom, fonction: m.fonction || FONCTION_DEFAUT })),

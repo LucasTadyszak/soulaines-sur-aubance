@@ -425,6 +425,7 @@ async function soumettre(f) {
   if (type === 'bureau-inscription') { inscrireBureauForm(f); return; }
   if (type === 'bureau-secours') { secoursForm(f); return; }
   if (type === 'mdp') { changerMdpForm(f); return; }
+  if (type === 'profil') { enregistrerProfil(f); return; }
   if (type === 'passation') { passerPresidence(f); return; }
   if (type === 'code-acces') { enregistrerCode(f); return; }
   if (type === 'fonction') { enregistrerFonction(f); return; }
@@ -550,6 +551,17 @@ document.addEventListener('click', ev => {
     case 'vis-fermer': $('#visionneuse').close(); break;
     case 'choisir': choisirMembre(id); break;
     case 'deconnexion': deconnecter(); break;
+    case 'code-voir': {
+      const cible = document.getElementById(`cd-${el.dataset.type}-actuel`);
+      const code = CODES && CODES[el.dataset.type];
+      if (!cible || !code) break;
+      const masque = cible.dataset.masque === '1';
+      cible.textContent = masque ? code.code : '••••••••';
+      cible.dataset.masque = masque ? '' : '1';
+      el.textContent = masque ? 'Masquer' : 'Afficher';
+      el.setAttribute('aria-pressed', String(masque));
+      break;
+    }
     case 'plus-onglets': {
       const nav = el.closest('.onglets-espace');
       const ouvert = nav.dataset.ouvert !== '1';
@@ -613,6 +625,7 @@ document.addEventListener('click', ev => {
     case 'compte-fonction': ouvrirFonction(id, el.dataset.fonction); break;
     case 'fonction-edit': case 'fonction-edit-ok': case 'fonction-edit-annuler': case 'fonction-suppr': case 'fonction-suppr-ok': case 'fonction-suppr-annuler': case 'fonction-ajouter-ok': actionFonction(act, el.dataset.nom); break;
     case 'compte-mdp': ouvrirMdpMembre(id); break;
+    case 'profil-photo-retirer': retirerPhotoProfil(); break;
     case 'compte-retirer': ouvrirRetrait(id); break;
     case 'deroule-ajouter': ajouterLigneDeroule(el.closest('form')); break;
     case 'deroule-retirer': retirerLigneDeroule(el); break;
@@ -663,6 +676,7 @@ document.addEventListener('submit', ev => {
 
 document.addEventListener('change', ev => {
   const t = ev.target;
+  if (t.id === 'profil-fichier') { const fichier = t.files[0]; t.value = ''; deposerPhotoProfil(fichier); return; }
   if (t.type === 'file' && t.id !== 'ev-image-fichier' && t.name !== 'piece') {
     const ul = t.closest('.champ').querySelector('.fichiers');
     ul.innerHTML = Array.from(t.files).map(f => `<li>${ICO.photo.replace('class="ico"', 'class="ico" style="width:18px;height:18px;display:inline-block;vertical-align:-3px"')} ${f.name.replace(/[<>&"]/g, '')}</li>`).join('');

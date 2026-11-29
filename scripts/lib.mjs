@@ -9,6 +9,14 @@ export const chemin = (...p) => path.join(RACINE, ...p);
 const lireJson = f => JSON.parse(fs.readFileSync(chemin('content', `${f}.json`), 'utf8'));
 const J = v => JSON.stringify(v);
 
+// L'assemblée générale de site.json, sous la forme d'un événement « association » (voir serveur/evenements.js)
+function assoDepart(site) {
+  const a = site.assemblee;
+  const m = a && /^(\d{1,2}) h(?: (\d{2}))?$/.exec(String(a.heure || ''));
+  if (!m || !a.date || !a.lieu) return [];
+  return [{ id: 'assemblee-generale', titre: 'Assemblée générale', date: a.date, debut: `${m[1].padStart(2, '0')}:${m[2] || '00'}`, heure: a.heure, lieu: a.lieu }];
+}
+
 export const contenu = () => ({ site: lireJson('site'), evenements: lireJson('evenements'), albums: lireJson('albums'), espace: lireJson('espace') });
 
 /* Réglages d'une construction :
@@ -30,6 +38,7 @@ export function prelude(cfg) {
     `const BANDEAU = ${J(cfg.bandeau || cfg.village || '')};`,
     `const CONTACT = ${J(site.contact)};`,
     `const ASSEMBLEE = ${J(site.assemblee || null)};`,
+    `const ASSOCIATION = ${J(assoDepart(site))};`,   // rubrique « L'association » (lue auprès du back-end sur le site)
     `const DOCUMENTS = ${J(site.documents || [])};`,
     `const BUREAU = ${J(site.bureau || [])};`,
     `const PARTENAIRES = ${J(site.partenaires || [])};`,
@@ -47,7 +56,7 @@ export function prelude(cfg) {
     'const PHOTOS_PUBLIEES = {};',   // photos approuvées par deux membres du bureau, par album (site : lues auprès du back-end)   // événements privés (bureau, bénévoles) : jamais dans les pages publiques
     'const BROUILLONS = {};',
   ];
-  if (cfg.codes) l.push(`const CODES = ${J(cfg.codes)};`);
+  if (cfg.codes) l.push(`const CODES_ESSAI = ${J(cfg.codes)};`);   // maquettes : code saisi -> rôle (ne pas appeler CODES, nom pris par src/espace.js)
   return l.join('\n') + '\n';
 }
 

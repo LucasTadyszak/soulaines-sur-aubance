@@ -39,6 +39,7 @@ const ROUTES = [
   [/^benevoles\/bureau\/secours$/, 'benevoles', 'Accès perdu', pageSecours],
   [/^benevoles\/equipe$/, 'benevoles', 'Équipe', pageEquipe],
   [/^benevoles\/partenaires$/, 'benevoles', 'Partenaires', pagePartenaires],
+  [/^benevoles\/profil$/, 'benevoles', 'Mon profil', pageProfil],
   [/^benevoles\/evenements$/, 'benevoles', 'Événements', pageEvenements],
   [/^benevoles\/evenements\/([\w-]+)$/, 'benevoles', 'Événement', pageEvenementForm],
   [/^benevoles\/evenement\/([\w-]+)$/, 'benevoles', 'Événement', pageEvenementPrive],
@@ -160,11 +161,12 @@ function metaDe(chemin) {
   let m;
   if ((m = chemin.match(/^evenement\/([\w-]+)$/))) {
     const e = evt(m[1]);
-    if (e) return { titre: `${e.titre}, ${dateCourte(e.date)} ${d(e.date).getFullYear()}`, description: `${e.resume} ${cap(dateLongue(e.date))}, ${e.heure}, ${e.lieu} à Soulaines-sur-Aubance.`, privee };
+    if (e) return { titre: `${e.titre}, ${dateCourte(e.date)} ${d(e.date).getFullYear()}`, description: `${resumeTexte(e.resume).slice(0, 160)} ${cap(dateLongue(e.date))}, ${e.heure}, ${e.lieu} à Soulaines-sur-Aubance.`, privee };
   }
   if ((m = chemin.match(/^album\/([\w-]+)$/))) {
     const a = ALBUMS.find(x => x.id === m[1]);
-    if (a) return { titre: `${a.titre}, photos (${dateMois(a.date).toLowerCase()})`, description: `Les photos de « ${a.titre} » (${dateMois(a.date).toLowerCase()}), à Soulaines-sur-Aubance.`, privee };
+    // Site : les photos ne sont connues qu'au chargement, la page construite d'avance est vide : elle n'est pas indexée
+    if (a) return { titre: `${a.titre}, photos (${dateMois(a.date).toLowerCase()})`, description: `Les photos de « ${a.titre} » (${dateMois(a.date).toLowerCase()}), à Soulaines-sur-Aubance.`, privee: privee || (MODE === 'production' && !photosAlbum(a.id).length) };
   }
   if ((m = chemin.match(/^reserver\/([\w-]+)$/))) {
     const e = evt(m[1]) || SOUTIENS[m[1]];
@@ -205,7 +207,7 @@ function donneesStructurees(chemin) {
     if (!e) return null;
     const prix = e.gratuit ? '0' : (e.prix.match(/\d+(?:[.,]\d+)?/) || ['0'])[0].replace(',', '.');
     return {
-      '@context': 'https://schema.org', '@type': 'Event', name: e.titre, description: e.resume,
+      '@context': 'https://schema.org', '@type': 'Event', name: e.titre, description: resumeTexte(e.resume, true),
       startDate: `${e.date}T${e.debut}`, endDate: `${e.dateFin || e.date}T${e.fin === '23:59' ? '23:59' : e.fin}`,
       eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       location: { '@type': 'Place', name: e.lieu, address: { '@type': 'PostalAddress', addressLocality: 'Soulaines-sur-Aubance', postalCode: '49610', addressCountry: 'FR' } },

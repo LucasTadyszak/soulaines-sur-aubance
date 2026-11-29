@@ -13,7 +13,7 @@ et un **espace réservé aux bénévoles** (planning partagé des fêtes, inscri
   Les inscriptions sont gardées sur le serveur : tout le monde voit les mêmes données.
 - **Nouvel événement, pas à pas** (onglet *Créer*) : un seul parcours, sans modèle par genre. Le bureau choisit
   d'abord qui voit l'événement : *le village* (visible sur le site, avec tarif, réservation HelloAsso et une illustration que l'on dépose par glisser-déposer, avec aperçu),
-  *bureau et bénévoles* ou *bureau seulement* (réunions, préparation… visibles dans l'espace bénévoles, jamais sur
+  *l'association* (affiché sur le site seulement dans la rubrique « L'association » de la page *Le comité* : date, titre, heure et lieu, sans agenda ni réservation ; l'assemblée générale de `site.json` en est le premier exemple), *bureau et bénévoles* ou *bureau seulement* (réunions, préparation… visibles dans l'espace bénévoles, jamais sur
   le site). Les questions communes : nom, catégorie libre, dates, lieu, description, programme ou ordre du jour,
   bénévoles (ou personnes attendues) ; un lien (visio, compte rendu) pour les événements privés. La visibilité se
   change plus tard dans *Événements*. Code : `src/assistant.js`, règles dans `serveur/evenements.js`.
@@ -28,7 +28,7 @@ et un **espace réservé aux bénévoles** (planning partagé des fêtes, inscri
 
 ## Modifier les contenus
 
-Tout ce qui s'affiche vient de quatre fichiers, dans `content/`. Après une modification, le site
+Tout ce qui s'affiche vient de quatre fichiers, dans `content/`. Les fichiers `evenements.json`, `albums.json` et `espace.json` (membres, plannings, historique) sont **livrés vides** : les fêtes, bénévoles et plannings se créent depuis l'espace du bureau. Les tests utilisent leurs propres données d'exemple (`tests/fixtures/`). Les albums se créent tout seuls : chaque fête **publique** a son album (`id-année`) dès le jour où elle a lieu, et l'envoi de photos n'est accepté que pour un album existant (fêtes à venir et événements privés : jamais). La règle est dans `albumsDesFetes` (`serveur/evenements.js`) ; `albums.json` ne sert qu'à ajouter des albums à la main. Après une modification, le site
 se met à jour tout seul à la prochaine publication.
 
 | Fichier | Contenu |
@@ -81,8 +81,17 @@ Ils ne sont écrits nulle part dans le dépôt : ce sont des variables d'environ
 | `CODE_SECOURS` | accès de secours, à garder par la personne qui gère l'hébergement (présidence perdue ou injoignable) |
 | `SESSION_SECRET` | clé qui protège les connexions (au moins 32 caractères, ne jamais la communiquer) |
 
-Pour changer un code : modifier la variable, puis relancer une publication (*Deployments → Redeploy*).
-Les personnes connectées avec l'ancien code doivent alors le saisir de nouveau.
+**`CODE_BENEVOLE` et `CODE_BUREAU` ne sont que des valeurs de départ.** Une fois la présidence en place, elle les change
+elle-même depuis le site (*Équipe → Codes d'accès*, avec son mot de passe pour confirmer), sans toucher à
+l'hébergement ni redéployer. Le code choisi est gardé dans `espace/acces.json` et remplace la variable ; le code
+en vigueur s'affiche dans cette page. Changer le code des bénévoles déconnecte les bénévoles (ils saisissent le nouveau) ;
+changer le code du bureau ne touche pas les comptes existants. Les deux codes (et `CODE_SECOURS`) doivent rester
+différents. Les changements sont notés au journal, sans le code. `CODE_SECOURS` et `SESSION_SECRET` ne se changent que
+dans l'hébergement.
+
+Pour changer un code depuis l'hébergement (par exemple si la présidence est bloquée) : un code choisi sur le site
+l'emporte sur la variable ; il faut alors le changer depuis le site, ou supprimer `espace/acces.json` du stockage.
+Les personnes connectées avec l'ancien code doivent le saisir de nouveau.
 Les prénoms proposés à l'entrée se gèrent dans **Gestion → Bénévoles et bureau**.
 
 ## Le bureau et la présidence

@@ -55,6 +55,20 @@ const ouvertureTexte = e => `${dateCourte(e.ouverture)}${e.ouvertureHeure ? ` à
 const echapper = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Réservation en ligne : toujours « ouverte » dans les maquettes ; sur le site, seulement si un lien HelloAsso est renseigné
 const enLigne = e => MODE !== 'production' || !!e.helloasso;
+// Aperçu en direct d'un réseau social (iframe officielle) ; sans page précise renseignée, on garde un simple lien
+function integrationReseau(reseau, nom, url) {
+  let u;
+  try { u = new URL(url); } catch { u = null; }
+  const chemin = u ? u.pathname.replace(/\/+$/, '') : '';
+  const bouton = `<a class="btn${reseau === 'instagram' ? ' btn--contour' : ''}" href="${url}" target="_blank" rel="noopener">${ICO[reseau]} ${nom}</a>`;
+  if (!u || u.protocol !== 'https:' || !chemin) return `<div class="reseau reseau--lien">${bouton}</div>`;
+  const src = reseau === 'facebook'
+    ? `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(u.origin + chemin)}&tabs=timeline&width=500&height=560&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=false`
+    : `${u.origin}${chemin}/embed`;
+  return `<div class="reseau"><iframe class="reseau__cadre" src="${src}" title="Aperçu de notre page ${nom}" loading="lazy" scrolling="${reseau === 'facebook' ? 'no' : 'yes'}" allow="encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <p class="reseau__lien">${bouton}</p></div>`;
+}
+
 // Adresse du formulaire HelloAsso à intégrer (iframe) : uniquement une page https helloasso.com, sinon rien
 function urlWidgetHelloAsso(url) {
   try {
@@ -750,8 +764,8 @@ function pageContact(params) {
     <div class="flux">
       <h2 class="titre-bloc" id="t-suivre">Suivez-nous</h2>
       <div class="reseaux">
-        <a class="btn" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook} Facebook</a>
-        <a class="btn btn--contour" href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram} Instagram</a>
+        ${integrationReseau('facebook', 'Facebook', CONTACT.facebook)}
+        ${integrationReseau('instagram', 'Instagram', CONTACT.instagram)}
       </div>
     </div>
   </div></section>`;

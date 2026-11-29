@@ -700,7 +700,12 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 @media (min-width: 720px) { .partenaires { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .partenaires { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .partenaire { display: grid; place-items: center; text-align: center; aspect-ratio: 3 / 2; padding: 10px; border-radius: var(--r); background: var(--carte); border: 1px solid var(--bord-carte); box-shadow: var(--carte-ombre); font-weight: 600; font-size: .9375rem; color: var(--gris); }
-.reseaux { display: flex; flex-wrap: wrap; gap: 10px; }
+.reseaux { display: grid; gap: 18px; align-items: start; }
+@media (min-width: 720px) { .reseaux { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.reseau { display: grid; gap: 12px; min-width: 0; }
+.reseau--lien { display: flex; flex-wrap: wrap; gap: 10px; }
+.reseau__cadre { width: 100%; height: 560px; border: 1px solid var(--bord-carte); border-radius: var(--r); background: var(--carte); box-shadow: var(--carte-ombre); }
+.reseau__lien { margin: 0; }
 
 /* ---------- Pied de page ---------- */
 .pied { position: relative; padding-block: 40px 36px; border-top: 1px solid var(--trait-doux); color: var(--gris); font-size: .9375rem; }

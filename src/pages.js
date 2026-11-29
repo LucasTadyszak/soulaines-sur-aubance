@@ -1559,7 +1559,7 @@ function pageEquipe() {
     return `<div class="carte-blanche carte-blanche--form">
       <h3 class="titre-bloc titre-bloc--petit">${titre}</h3>
       <p class="meta">${aide}</p>
-      <p class="espace-bas-s">Code actuel : ${actuel ? `<strong class="code-acces">${val(actuel.code)}</strong>${actuel.personnalise ? '' : ' <span class="meta">(défini par l’hébergement)</span>'}` : '<span class="meta">indisponible pour le moment</span>'}</p>
+      <p class="espace-bas-s">Code actuel : ${actuel ? `<strong class="code-acces" id="cd-${type}-actuel" data-type="${type}" data-masque="1">••••••••</strong> <button class="btn-lien" type="button" data-action="code-voir" data-type="${type}" aria-controls="cd-${type}-actuel" aria-pressed="false">Afficher</button>${actuel.personnalise ? '' : ' <span class="meta">(défini par l’hébergement)</span>'}` : '<span class="meta">indisponible pour le moment</span>'}</p>
       <form class="formulaire" data-form="code-acces" data-type="${type}" novalidate>
         <div class="champ"><label for="cd-${type}-nouveau">Nouveau code</label>
           <input id="cd-${type}-nouveau" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" required aria-describedby="cd-${type}-nouveau-aide cd-${type}-nouveau-err">

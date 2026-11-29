@@ -1665,3 +1665,7 @@ body > .entete-site, body > .pied { flex-shrink: 0; }
 
 /* Bandeau d'accueil (desktop) : le texte, sans cadre, se pose dans le ciel */
 @media (min-width: 1024px) { .bandeau__contenu { align-items: flex-start; padding-top: calc(var(--entete-total) + 24px); } }
+
+/* Code d'accès masqué comme un mot de passe, révélé à la demande (présidence) */
+.code-acces { letter-spacing: .08em; }
+.btn-lien { border: 0; background: none; padding: 6px 4px; color: var(--vert); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }

@@ -550,6 +550,17 @@ document.addEventListener('click', ev => {
     case 'vis-fermer': $('#visionneuse').close(); break;
     case 'choisir': choisirMembre(id); break;
     case 'deconnexion': deconnecter(); break;
+    case 'code-voir': {
+      const cible = document.getElementById(`cd-${el.dataset.type}-actuel`);
+      const code = CODES && CODES[el.dataset.type];
+      if (!cible || !code) break;
+      const masque = cible.dataset.masque === '1';
+      cible.textContent = masque ? code.code : '••••••••';
+      cible.dataset.masque = masque ? '' : '1';
+      el.textContent = masque ? 'Masquer' : 'Afficher';
+      el.setAttribute('aria-pressed', String(masque));
+      break;
+    }
     case 'plus-onglets': {
       const nav = el.closest('.onglets-espace');
       const ouvert = nav.dataset.ouvert !== '1';

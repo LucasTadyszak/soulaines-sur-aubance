@@ -40,7 +40,7 @@ const SAISONS = [
 /* ---------- Dates : ce qui est à venir, ce qui est passé ---------- */
 const parDateEvt = (a, b) => a.date.localeCompare(b.date);
 const prochainsEvenements = () => EVENEMENTS.filter(e => joursAvant(e.date) >= 0).sort(parDateEvt);
-const anneesAlbums = () => [...new Set(ALBUMS.map(a => a.annee))].sort((a, b) => b - a);
+const anneesAlbums = () => [...new Set(albumsPublics().map(a => a.annee))].sort((a, b) => b - a);
 const anneeDe = liste => (liste[0] ? d(liste[0].date) : AUJOURDHUI).getFullYear();
 // Site en ligne : l'agenda (programmation annuelle) est réservé aux membres du bureau et aux bénévoles
 const AGENDA_RESERVE = MODE === 'production';
@@ -114,6 +114,8 @@ function entete({ titre, chapo, retour, actions, illuNom, extra = '' }) {
 
 // Photos publiées d'un album (deux approbations du bureau) : [{ id, auteur }]
 const photosAlbum = id => PHOTOS_PUBLIEES[id] || [];
+// Site en ligne : seuls les albums qui ont de vraies photos publiées sont montrés (jamais de vignettes dessinées ni de compteurs inventés)
+const albumsPublics = () => (MODE === 'production' ? ALBUMS.filter(a => photosAlbum(a.id).length) : ALBUMS);
 function carteAlbum(a) {
   const vraies = photosAlbum(a.id);
   return `<li><a class="album" href="#/album/${a.id}">
@@ -234,7 +236,7 @@ function carteEvt(e, k) {
 
 function pageAccueil() {
   const prochains = prochainsEvenements();
-  const albums = ALBUMS.filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
+  const albums = albumsPublics().filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
   const suite = prochains.slice(1, 6);
   return `
   <section class="bandeau">
@@ -313,7 +315,7 @@ function pageEvenement(id) {
   if (!e) return null;
   const j = joursAvant(e.date);
   const passee = j < 0;
-  const album = ALBUMS.find(a => a.id === `${e.id}-${d(e.date).getFullYear()}`);
+  const album = albumsPublics().find(a => a.id === `${e.id}-${d(e.date).getFullYear()}`);
   const fh = h => h === '23:59' ? 'minuit' : h.replace(':00', ' h').replace(':', ' h ');
   const quand = e.dateFin && e.dateFin > e.date
     ? `Du ${dateLongue(e.date)}, ${e.heure}<br>au ${dateLongue(e.dateFin)}, ${fh(e.fin)}`
@@ -547,7 +549,7 @@ function pageMerci(id) {
 let ANNEE_SOUVENIRS = null;
 const anneeAlbumsChoisie = () => (anneesAlbums().includes(ANNEE_SOUVENIRS) ? ANNEE_SOUVENIRS : anneesAlbums()[0]);
 function grilleAlbums(annee) {
-  return `<ul class="albums">${ALBUMS.filter(a => a.annee === annee).map(carteAlbum).join('')}</ul>`;
+  return `<ul class="albums">${albumsPublics().filter(a => a.annee === annee).map(carteAlbum).join('')}</ul>`;
 }
 function pageSouvenirs() {
   const annees = anneesAlbums();
@@ -579,7 +581,9 @@ function pageAlbum(id) {
         <span class="sr-only">Agrandir la photo ${k + 1} sur ${vraies.length}${p.auteur ? `, de ${p.auteur}` : ''}</span>
         <img class="vignette__img" src="/api/photo/${p.id}" alt="" loading="lazy" decoding="async">
       </button></li>`).join('')}</ul>`
-    : `<ul class="photos">${items.map(it => `<li>
+    : MODE === 'production'
+      ? `<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><p>Les photos de cet événement arrivent bientôt.</p></div>`
+      : `<ul class="photos">${items.map(it => `<li>
       <button class="vignette" type="button" data-action="voir" data-album="${a.id}" data-index="${it.k}">
         <span class="sr-only">${it.video ? 'Lire la vidéo' : 'Agrandir la photo'} ${it.k + 1} sur ${a.photos}</span>
         <span class="photo-cadre" style="aspect-ratio:${it.ratio}">${photo(a.illu, 'doux', it.k, false)}</span>
@@ -588,7 +592,7 @@ function pageAlbum(id) {
   return `
   ${entete({
     titre: a.titre,
-    chapo: `${cap(dateCourte(a.date))} ${d(a.date).getFullYear()} / ${pluriel(vraies.length || a.photos, 'photo')}`,
+    chapo: `${cap(dateCourte(a.date))} ${d(a.date).getFullYear()}${vraies.length || MODE !== 'production' ? ` / ${pluriel(vraies.length || a.photos, 'photo')}` : ''}`,
     retour: ['#/retour-en-images', 'Retour en images'],
     extra: a.recit ? `<p class="recit">${a.recit}</p>` : '',
   })}
@@ -602,7 +606,8 @@ function pageAlbum(id) {
 }
 
 function pagePartager(params) {
-  const recents = ALBUMS.filter(a => a.annee === anneesAlbums()[0]);
+  const derniere = Math.max(...ALBUMS.map(a => a.annee));   // on peut envoyer des photos même dans un album encore vide
+  const recents = ALBUMS.filter(a => a.annee === derniere);
   const choix = params.get('fete') || (recents.slice().sort((a, b) => b.date.localeCompare(a.date))[0] || {}).id;
   return `
   ${entete({ titre: 'Vos photos', chapo: 'Le bureau les regarde avant de les publier.', retour: ['#/retour-en-images', 'Retour en images'] })}
@@ -741,10 +746,6 @@ function pageContact(params) {
       <div class="voie carte-blanche"><h3>Soutenir</h3><p class="meta">Donner, prêter du matériel.</p>
         <div class="boutons"><a class="btn" href="#/reserver/don">${ICO.coeur} Je fais un don</a></div></div>
     </div>
-  </div></section>
-  <section class="bloc sans-haut" aria-labelledby="t-partenaires"><div class="wrap">
-    <div class="entete-bloc"><h2 class="titre-bloc" id="t-partenaires">Nos partenaires</h2><a class="lien-ico" href="#/contact?sujet=partenaire&ancre=t-form">Devenir partenaire</a></div>
-    <ul class="partenaires">${PARTENAIRES.map(p => `<li class="partenaire">${p}</li>`).join('')}</ul>
   </div></section>
   <section class="bloc bloc--creme" aria-labelledby="t-suivre"><div class="wrap suivre">
     <div class="flux">

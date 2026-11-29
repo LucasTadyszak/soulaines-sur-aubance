@@ -33,7 +33,7 @@ se met à jour tout seul à la prochaine publication.
 
 | Fichier | Contenu |
 | --- | --- |
-| `content/site.json` | téléphone, e-mail, adresse, réseaux sociaux ; partenaires ; documents de l'association ; assemblée générale ; adhésion et don |
+| `content/site.json` | téléphone, e-mail, adresse, réseaux sociaux ; documents de l'association ; assemblée générale ; adhésion et don |
 | `content/evenements.json` | les fêtes : date, horaires, lieu, tarifs, déroulé, ouverture des réservations |
 | `content/albums.json` | les albums du « Retour en images » |
 | `content/espace.json` | les prénoms de départ de l'espace bénévoles, les plannings modèles |

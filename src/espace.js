@@ -89,8 +89,9 @@ async function chargerBoite() {
 }
 /* ---------- Site : les fêtes en vigueur et le bureau viennent du back-end (le bureau peut les modifier) ----------
    Les pages construites à la publication servent de point de départ ; si le back-end répond autre chose, on met à jour sur place. */
-function appliquerEvenements(liste, bureau, prives, albums, association) {
+function appliquerEvenements(liste, bureau, prives, albums, association, partenaires) {
   let change = false;
+  if (Array.isArray(partenaires) && JSON.stringify(partenaires) !== JSON.stringify(PARTENAIRES)) { PARTENAIRES.splice(0, PARTENAIRES.length, ...partenaires); change = true; }
   if (Array.isArray(association) && JSON.stringify(association) !== JSON.stringify(ASSOCIATION)) { ASSOCIATION.splice(0, ASSOCIATION.length, ...association); change = true; }
   if (Array.isArray(albums) && JSON.stringify(albums) !== JSON.stringify(ALBUMS)) { ALBUMS.splice(0, ALBUMS.length, ...albums); change = true; }
   if (Array.isArray(prives) && JSON.stringify(prives) !== JSON.stringify(PRIVES)) { PRIVES.splice(0, PRIVES.length, ...prives); change = true; }
@@ -107,7 +108,7 @@ function chargerEvenements() {
   if (!CHARGEMENT_EVENEMENTS) {
     CHARGEMENT_EVENEMENTS = appelApi('GET', '/api/evenements').then(r => {
       EVENEMENTS_LUS = true;
-      return r.ok && r.donnees ? appliquerEvenements(r.donnees.evenements, r.donnees.bureau, undefined, r.donnees.albums, r.donnees.association) : false;
+      return r.ok && r.donnees ? appliquerEvenements(r.donnees.evenements, r.donnees.bureau, undefined, r.donnees.albums, r.donnees.association, r.donnees.partenaires) : false;
     });
   }
   return CHARGEMENT_EVENEMENTS;
@@ -1167,3 +1168,133 @@ async function supprimerEvenement(f) {
   aller('#/benevoles/evenements');
   toast(`« ${e ? e.titre : 'L’événement'} » est supprimé.`);
 }
+
+
+/* ----- Partenaires du site (présidence) : ajout, modification, suppression, logo déposé en glissant ----- */
+const partenaireDe = id => PARTENAIRES.find(p => p.id === id);
+const logoPartenaire = id => `<img class="illu-perso illu-perso--logo" src="/api/partenaire-image/${echapper(id)}" alt="">`;
+
+function formulairePartenaire(p) {
+  const image = p ? p.image : '';
+  return `<form class="formulaire" id="form-partenaire" data-form="partenaire" data-id="${p ? echapper(p.id) : ''}" novalidate>
+    <div class="champ"><label for="pt-nom">Nom du partenaire</label>
+      <input id="pt-nom" type="text" maxlength="60" value="${val(p ? p.nom : '')}" required aria-describedby="pt-nom-err" autocomplete="off">
+      <p class="erreur" id="pt-nom-err" hidden>Indiquez le nom du partenaire (2 caractères au moins).</p></div>
+    <div class="champ"><label for="pt-site">Adresse de son site <span class="facultatif">(facultatif)</span></label>
+      <input id="pt-site" type="url" inputmode="url" maxlength="300" placeholder="https://www.exemple.fr" value="${val(p ? p.site : '')}" aria-describedby="pt-site-aide pt-site-err" autocomplete="off">
+      <p class="aide" id="pt-site-aide">Le logo (ou le nom) mènera à cette page, dans un nouvel onglet.</p>
+      <p class="erreur" id="pt-site-err" hidden>Cette adresse n’est pas valide. Exemple : https://www.exemple.fr</p></div>
+    <div class="champ champ--image">
+      <span class="etiquette" id="pt-image-titre">Logo <span class="facultatif">(facultatif)</span></span>
+      <div class="depot" id="pt-depot" role="group" aria-labelledby="pt-image-titre" aria-describedby="pt-image-err">
+        <div class="depot__apercu" id="pt-apercu">${image ? logoPartenaire(image) : ICO.photo}</div>
+        <div class="depot__texte">
+          <p class="depot__titre">Glissez le logo ici</p>
+          <p class="meta">ou</p>
+          <label class="btn btn--contour btn--petit depot__choix"><input type="file" id="pt-fichier" accept="image/*" class="sr-only"> ${ICO.photo} Choisir une image</label>
+          <button class="lien-ico" type="button" id="pt-retirer" data-action="partenaire-logo-retirer"${image ? '' : ' hidden'}>${ICO.corbeille} Retirer le logo</button>
+        </div>
+      </div>
+      <input type="hidden" id="pt-image" value="${val(image)}">
+      <p class="aide">Sans logo, le nom du partenaire est affiché.</p>
+      <p class="erreur" id="pt-image-err" hidden>Cette image n’a pas pu être lue ou envoyée : essayez-en une autre.</p></div>
+    <p class="erreur erreur-envoi" id="pt-err" role="alert" hidden></p></form>`;
+}
+function ouvrirPartenaire(id) {
+  const p = id ? partenaireDe(id) : null;
+  if (id && !p) return;
+  feuille(p ? 'Modifier le partenaire' : 'Nouveau partenaire', formulairePartenaire(p), { valider: 'Enregistrer', formulaire: 'form-partenaire' });
+}
+function apercuLogo(f, locale) {
+  const id = $('#pt-image', f).value;
+  $('#pt-apercu', f).innerHTML = locale ? `<img class="illu-perso illu-perso--logo" src="${locale}" alt="">` : id ? logoPartenaire(id) : ICO.photo;
+  $('#pt-retirer', f).hidden = !id;
+}
+async function deposerLogo(f, fichier) {
+  const depot = $('#pt-depot', f);
+  const echec = () => { marquer(null, $('#pt-image-err', f), true); apercuLogo(f); };
+  marquer(null, $('#pt-image-err', f), false);
+  if (!fichier || !/^image\//.test(fichier.type)) { echec(); return; }
+  depot.setAttribute('aria-busy', 'true');
+  try {
+    const blob = await reduirePhoto(fichier, 600, 0.9, false, '#ffffff');   // fond blanc : un logo transparent ne devient pas noir
+    const apercu = await blobEnDonnees(blob);
+    apercuLogo(f, apercu);
+    const fd = new FormData();
+    fd.append('fichier', blob, 'logo.jpg');
+    const r = await appelApi('POST', '/api/espace/partenaire-image', fd);
+    if (r.statut === 401) { sessionExpiree(); return; }
+    if (!r.ok) { echec(); return; }
+    $('#pt-image', f).value = r.donnees.image;
+    apercuLogo(f, apercu);
+  } catch (e) { echec(); } finally { depot.removeAttribute('aria-busy'); }
+}
+function retirerLogo(f) {
+  $('#pt-image', f).value = '';
+  marquer(null, $('#pt-image-err', f), false);
+  apercuLogo(f);
+}
+// « exemple.fr » est accepté : on complète en https
+const adresseSaisie = v => { const t = v.trim(); return !t ? '' : /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`; };
+const siteValide = v => { if (!v) return true; try { const u = new URL(v); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && !u.username && !u.password; } catch (e) { return false; } };
+async function enregistrerPartenaire(f) {
+  const nom = $('#pt-nom', f).value.trim();
+  const site = adresseSaisie($('#pt-site', f).value);
+  const kos = [marquer($('#pt-nom', f), $('#pt-nom-err', f), nom.length < 2), marquer($('#pt-site', f), $('#pt-site-err', f), !siteValide(site))];
+  if (kos.includes(true)) { $$('[aria-invalid="true"]', f)[0].focus(); return; }
+  const id = f.dataset.id;
+  const bouton = $('button[type=submit]', f) || $('button[type=submit][form="form-partenaire"]');
+  if (bouton) bouton.disabled = true;
+  const r = await appelApi('POST', `/api/espace/partenaire/${id ? 'modifier' : 'creer'}`, { id: id || undefined, donnees: { nom, site, image: $('#pt-image', f).value } });
+  if (bouton) bouton.disabled = false;
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) {
+    if (r.erreur === 'invalide' && r.donnees && r.donnees.champ === 'site') { marquer($('#pt-site', f), $('#pt-site-err', f), true); $('#pt-site', f).focus(); return; }
+    messageForm(f, '#pt-err', r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === 'plein' ? 'Il y a déjà trop de partenaires : supprimez-en.' : r.erreur === 'interdit' ? 'Seule la présidence gère les partenaires.' : 'L’enregistrement n’a pas abouti : vérifiez les champs.');
+    return;
+  }
+  fermerFeuille();
+  appliquerEvenements(undefined, undefined, undefined, undefined, undefined, r.donnees.partenaires);
+  rendre({ garderScroll: true });
+  toast(`« ${nom} » est ${id ? 'enregistré' : 'ajouté au site'}.`);
+}
+function confirmerSuppressionPartenaire(id) {
+  const p = partenaireDe(id);
+  if (!p) return;
+  feuille('Supprimer ?', `<form class="formulaire" id="form-sup-part" data-form="partenaire-sup" data-id="${echapper(id)}" novalidate>
+    <p><b>${echapper(p.nom)}</b></p><p class="meta">Il disparaît du site${PARTENAIRES.length === 1 ? ' (la rubrique « Nos partenaires » sera masquée)' : ''}.</p></form>`, { valider: 'Supprimer', formulaire: 'form-sup-part', danger: true });
+}
+async function supprimerPartenaire(f) {
+  const id = f.dataset.id;
+  const p = partenaireDe(id);
+  const r = await appelApi('POST', '/api/espace/partenaire/supprimer', { id });
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) { toast(MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'La suppression n’a pas abouti.'); return; }
+  fermerFeuille();
+  appliquerEvenements(undefined, undefined, undefined, undefined, undefined, r.donnees.partenaires);
+  rendre({ garderScroll: true });
+  toast(`« ${p ? p.nom : 'Le partenaire'} » est supprimé.`);
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'pt-fichier') return;
+  const f = ev.target.closest('form');
+  if (f) deposerLogo(f, ev.target.files[0]).then(() => { ev.target.value = ''; });
+});
+['dragenter', 'dragover'].forEach(nom => document.addEventListener(nom, ev => {
+  const d = ev.target.closest && ev.target.closest('#pt-depot');
+  if (!d) return;
+  ev.preventDefault();
+  d.classList.add('depot--survol');
+}));
+document.addEventListener('dragleave', ev => {
+  const d = ev.target.closest && ev.target.closest('#pt-depot');
+  if (d && !d.contains(ev.relatedTarget)) d.classList.remove('depot--survol');
+});
+document.addEventListener('drop', ev => {
+  const d = ev.target.closest && ev.target.closest('#pt-depot');
+  if (!d) return;
+  ev.preventDefault();
+  d.classList.remove('depot--survol');
+  const f = d.closest('form');
+  if (f && ev.dataTransfer.files[0]) deposerLogo(f, ev.dataTransfer.files[0]);
+});

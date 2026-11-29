@@ -733,6 +733,21 @@ function pageComite() {
 
 /* ---------- Contact ---------- */
 const SUJETS = [['info', 'Un renseignement'], ['benevole', 'Devenir bénévole'], ['partenaire', 'Devenir partenaire'], ['idee', 'Une idée d’événement'], ['photo', 'Une photo à retirer'], ['autre', 'Autre chose']];
+// Rubrique « Nos partenaires » : absente tant que la présidence n'en a ajouté aucun
+function sectionPartenaires() {
+  if (!PARTENAIRES.length) return '';
+  const carte = p => {
+    const contenu = p.image
+      ? `<img class="partenaire__logo" src="/api/partenaire-image/${echapper(p.image)}" alt="${echapper(p.nom)}" loading="lazy" decoding="async">`
+      : `<span>${echapper(p.nom)}</span>`;
+    return `<li class="partenaire">${p.site ? `<a href="${echapper(p.site)}" target="_blank" rel="noopener noreferrer">${contenu}<span class="sr-only"> (site de ${echapper(p.nom)}, nouvelle fenêtre)</span></a>` : contenu}</li>`;
+  };
+  return `<section class="bloc sans-haut" aria-labelledby="t-partenaires"><div class="wrap">
+    <div class="entete-bloc"><h2 class="titre-bloc" id="t-partenaires">Nos partenaires</h2><a class="lien-ico" href="#/contact?sujet=partenaire&ancre=t-form">Devenir partenaire</a></div>
+    <ul class="partenaires">${PARTENAIRES.map(carte).join('')}</ul>
+  </div></section>`;
+}
+
 function pageContact(params) {
   const sujet = params.get('sujet') || 'info';
   return `
@@ -784,6 +799,7 @@ function pageContact(params) {
         <div class="boutons"><a class="btn" href="#/reserver/don">${ICO.coeur} Je fais un don</a></div></div>
     </div>
   </div></section>
+  ${sectionPartenaires()}
   <section class="bloc bloc--creme" aria-labelledby="t-suivre"><div class="wrap suivre">
     <div class="flux">
       <h2 class="titre-bloc" id="t-suivre">Suivez-nous</h2>
@@ -827,6 +843,7 @@ const ONGLETS = [
   ['missions', '#/benevoles/missions', 'Mes missions', 'Missions', 'missions'],
   ['evenements', '#/benevoles/evenements', 'Événements', 'Événements', 'agenda', true, true],
   ['equipe', '#/benevoles/equipe', 'Équipe', 'Équipe', 'groupe', true, true],
+  ['partenaires', '#/benevoles/partenaires', 'Partenaires', 'Partenaires', 'coeur', true, true, true],
   ['gestion', '#/benevoles/gestion', 'Gestion', 'Gestion', 'reglages', true, true],
 ];
 function bandeCoulisses(actif = '') {
@@ -1751,6 +1768,34 @@ function pageProfil() {
       <p class="erreur erreur-envoi" id="mp-err" role="alert" hidden></p>
       <button class="btn btn--contour" type="submit">Changer mon mot de passe</button>
     </form>
+  </div></section>`;
+}
+
+/* ---------- Présidence : les partenaires du site ---------- */
+function pagePartenaires() {
+  if (!API_ACTIVE) return null;
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  if (!estBureau(moi) || !(SESSION && SESSION.president)) return pageReserveBureau();
+  const ligne = p => `<li class="boite__entree">
+      <div class="boite__corps part-ligne">
+        <span class="part-ligne__logo" aria-hidden="true">${p.image ? `<img src="/api/partenaire-image/${echapper(p.image)}" alt="">` : ICO.coeur}</span>
+        <div><p class="boite__titre">${echapper(p.nom)}</p>
+        <p class="meta">${p.site ? echapper(p.site.replace(/^https?:\/\//, '').replace(/\/$/, '')) : 'Sans lien vers un site'}</p></div>
+      </div>
+      <div class="boite__actions">
+        <button class="btn btn--contour btn--petit" type="button" data-action="partenaire-modifier" data-id="${echapper(p.id)}">${ICO.crayon}<span class="lib-texte"> Modifier</span><span class="sr-only"> : ${echapper(p.nom)}</span></button>
+        <button class="lien-ico lien-ico--rouge" type="button" data-action="partenaire-supprimer" data-id="${echapper(p.id)}">${ICO.corbeille}<span class="lib-texte">Supprimer</span><span class="sr-only"> : ${echapper(p.nom)}</span></button>
+      </div></li>`;
+  return `${bandeCoulisses('partenaires')}
+  <section class="bloc bloc--serre"><div class="wrap colonne">
+    <div class="entete-bloc"><h1 class="titre-page" id="titre-page" tabindex="-1">Partenaires</h1>
+      <button class="btn" type="button" data-action="partenaire-ajouter">${ICO.plus} Ajouter un partenaire</button></div>
+    <p class="meta">Les partenaires s’affichent sur la page « Nous contacter », avec leur logo qui mène à leur site. Tant qu’il n’y en a aucun, la rubrique n’apparaît pas sur le site.</p>
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-liste-part"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-liste-part">Sur le site</h2>
+    ${PARTENAIRES.length ? `<ul class="boite liste-evenements">${PARTENAIRES.map(ligne).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucun partenaire pour le moment : la rubrique est masquée sur le site.</p>'}
   </div></section>`;
 }
 

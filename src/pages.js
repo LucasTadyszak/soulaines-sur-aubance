@@ -1609,7 +1609,7 @@ function pageInscriptionBureau() {
       ${champMdp('bi-mdp2', 'Mot de passe, une seconde fois', '', 'new-password')}
       ${champTexte('bi-code', 'Code d’inscription du bureau', '', { erreur: 'Ce code ne fonctionne pas.', max: 64 })}
       <div class="piege" aria-hidden="true"><label>Ne pas remplir<input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>
-      <p class="aide">Vous serez « Membre du bureau » ; la présidence pourra ensuite vous attribuer une fonction. Votre prénom et votre fonction apparaîtront sur la page « Le comité » dès que la présidence vous aura accepté.</p>
+      <p class="aide">Vous serez « Membre du bureau » ; la présidence pourra ensuite vous attribuer une fonction. Votre prénom et votre fonction apparaîtront dans la liste du bureau dès que la présidence vous aura accepté.</p>
       <p class="erreur erreur-envoi" id="bi-err" role="alert" hidden></p>
       <button class="btn btn--large" type="submit">Envoyer ma demande</button>
       <p class="message-ok" role="status" hidden>${ICO.ok}<span>Demande envoyée. La présidence va l’examiner : vous pourrez vous connecter dès qu’elle l’aura acceptée.</span></p>

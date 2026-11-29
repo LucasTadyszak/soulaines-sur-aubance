@@ -1042,10 +1042,13 @@ function etape(s, moi, n) {
   const libres = (s.places || 0) - (s.inscrits || []).length;
   const inscrit = (s.inscrits || []).includes(moi.id);
   const statut = s.statut || 'a-faire';
-  const enRetard = s.echeance && statut !== 'termine' && joursAvant(s.echeance) < 0;
+  const limite = s.echeance || s.date;
+  const enRetard = !!limite && statut !== 'termine' && joursAvant(limite) < 0;
+  const pastilleRetard = enRetard ? '<span class="pastille-retard">Retard</span>' : '';
   let action;
   if (s.acces === 'info') action = '<span class="verrou">Sans inscription</span>';
-  else if (finie) action = `<span class="verrou">${ICO.ok} Terminé</span>`;
+  else if (statut === 'termine') action = `<span class="verrou">${ICO.ok} Terminé</span>`;
+  else if (finie) action = '<span class="verrou">Inscriptions closes</span>';
   else if (!peutSinscrire(s, moi)) action = `<span class="verrou">${ICO.cadenas} Réservé au bureau</span>`;
   else if (inscrit) action = `<button class="btn btn--contour btn--petit" type="button" data-action="desinscrire" data-id="${s.id}">Me désinscrire<span class="sr-only"> : ${s.titre}</span></button>`;
   else if (libres <= 0) action = `<span class="verrou">${ICO.ok} Complet</span>`;
@@ -1055,15 +1058,15 @@ function etape(s, moi, n) {
   const avancement = peutSuivre(s, moi)
     ? `<label class="avancement avancement--${statut}"><span class="sr-only">Avancement de « ${s.titre} »</span><select data-action="avancement" data-id="${s.id}">${AVANCEMENTS.map(([v, l]) => `<option value="${v}"${v === statut ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`
     : `<span class="avancement avancement--${statut}">${AVANCEMENTS.find(x => x[0] === statut)[1]}</span>`;
-  return `<li class="etape${finie ? ' etape--passee' : ''}${statut === 'termine' ? ' etape--terminee' : ''}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
+  return `<li class="etape${statut === 'termine' ? ' etape--passee' : ''}${statut === 'termine' ? ' etape--terminee' : ''}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
     <span class="etape__num" aria-hidden="true">${String(n).padStart(2, '0')}</span>
     <div class="etape__corps">
-      <h3 class="etape__titre">${s.titre} ${BADGES[s.acces]()} ${avancement}</h3>
+      <h3 class="etape__titre">${s.titre} ${BADGES[s.acces]()} ${avancement}${pastilleRetard}</h3>
       ${s.note ? `<p class="etape__consignes">${s.note}</p>` : ''}
       <p class="etape__infos">
         <span>${ICO.date} ${s.date ? dateAbregee(s.date) : 'Date à fixer'}</span>
         ${s.heure ? `<span>${ICO.heure} ${s.heure}</span>` : ''}
-        ${s.echeance ? `<span class="etape__echeance${enRetard ? ' etape__echeance--retard' : ''}">${ICO.info} Avant le ${dateCourte(s.echeance)}${enRetard ? ' · en retard' : ''}</span>` : ''}
+        ${s.echeance ? `<span class="etape__echeance${enRetard ? ' etape__echeance--retard' : ''}">${ICO.info} Avant le ${dateCourte(s.echeance)}</span>` : ''}
         ${s.referent ? `<span>${ICO.benevole} Responsable : ${s.referent === moi.id ? 'vous' : prenomDe(s.referent)}</span>` : ''}
         ${s.acces !== 'info' ? `<span>${pastillesPlaces(s)} ${s.inscrits.length} sur ${s.places} participant${s.places > 1 ? 's' : ''}</span>` : ''}
       </p>

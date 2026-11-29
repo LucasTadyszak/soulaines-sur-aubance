@@ -684,7 +684,7 @@ function pageComite() {
       <h2 class="titre-bloc" id="t-benevoles">Les bénévoles</h2>
       <p><a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je deviens bénévole</a></p>
     </div>
-    <div class="groupe-photo">${photo('foule', 'doux', 0)}</div>
+    <div class="groupe-photo"><img src="/benevoles.webp" alt="Des bénévoles du Comité des Fêtes en t-shirt « Bénévole » accueillent le public à leur stand" width="695" height="520" loading="lazy" decoding="async"></div>
   </div></section>
   ${ag || docs.length ? `<section class="bloc bloc--creme" aria-labelledby="t-asso"><div class="wrap deux-col">
     <div class="flux">

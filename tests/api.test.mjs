@@ -354,6 +354,74 @@ test('session : expiration, changement de code, déconnexion', async () => {
   assert.match(sortie.set[0], /Max-Age=0/);
 });
 
+test('code des bénévoles : la présidence le lit et le change depuis le site', async () => {
+  const api = nouveau({ CODE_SECOURS: 'SECOURS-1234' });
+  const pres = await presidente(api);
+  const MDP = 'un-mot-de-passe-solide';
+  // Au départ : le code de l'hébergement
+  const lu = await api.appel('GET', 'espace/code-benevole', { cookie: pres });
+  assert.deepEqual(lu.donnees, { code: 'ABCD-2345', personnalise: false });
+
+  // Réservé à la présidence : ni les bénévoles, ni un autre membre du bureau, ni un visiteur
+  const benevole = await entrer(api, 'ABCD-2345', 'nadia');
+  assert.equal((await api.appel('GET', 'espace/code-benevole', { cookie: benevole })).statut, 403);
+  assert.equal((await api.appel('POST', 'espace/code-benevole', { cookie: benevole, corps: { code: 'PIRATE-1234', motDePasse: MDP } })).statut, 403);
+  assert.equal((await api.appel('GET', 'espace/code-benevole')).statut, 401);
+  await inscrireBureau(api, { prenom: 'Paul', email: 'paul@exemple.fr' });
+  await api.appel('POST', 'espace/compte-accepter', { cookie: pres, corps: { id: (await api.appel('GET', 'espace/etat', { cookie: pres })).donnees.etat.equipe.demandes[0].id } });
+  const paul = (await connecterBureau(api, 'paul@exemple.fr')).cookie;
+  assert.equal((await api.appel('GET', 'espace/code-benevole', { cookie: paul })).statut, 403, 'un membre du bureau n’est pas la présidence');
+
+  // Confirmation par mot de passe, longueur minimale, pas le code du bureau ni celui de secours
+  const change = corps => api.appel('POST', 'espace/code-benevole', { cookie: pres, corps });
+  assert.equal((await change({ code: 'NOUVEAU-2027', motDePasse: 'mauvais-mot-de-passe' })).statut, 403);
+  assert.equal((await change({ code: 'ab-1', motDePasse: MDP })).donnees.erreur, 'code-court');
+  assert.equal((await change({ code: 'wxyz 6789 klmn', motDePasse: MDP })).donnees.erreur, 'code-pris', 'le code du bureau ne peut pas servir aux bénévoles');
+  assert.equal((await change({ code: 'secours-1234', motDePasse: MDP })).donnees.erreur, 'code-pris');
+  assert.equal((await api.appel('GET', 'espace/code-benevole', { cookie: pres })).donnees.code, 'ABCD-2345', 'rien n’a changé');
+
+  // Changement : l'ancien code et les anciennes sessions s'arrêtent, le nouveau fonctionne
+  const ok = await change({ code: ' Nouveau-2027 ', motDePasse: MDP });
+  assert.equal(ok.statut, 200);
+  assert.deepEqual((await api.appel('GET', 'espace/code-benevole', { cookie: pres })).donnees, { code: 'Nouveau-2027', personnalise: true });
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: benevole })).statut, 401, 'les bénévoles connectés doivent ressaisir le code');
+  assert.equal((await api.appel('POST', 'espace/connexion', { corps: { code: 'ABCD-2345' } })).statut, 401);
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: pres })).statut, 200, 'la présidence reste connectée');
+  const apres = await entrer(api, 'nouveau 2027', 'nadia');
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: apres })).statut, 200);
+  // Une opération de bénévole fonctionne avec le nouveau code
+  assert.equal((await api.appel('GET', 'espace/session', { cookie: apres })).donnees.role, 'benevole');
+
+  // Le code est gardé même si la variable de l'hébergement change ; jamais écrit dans le journal
+  const meme = JSON.stringify((await api.appel('GET', 'espace/journal', { cookie: pres })).donnees);
+  assert.match(meme, /acces\.code-benevole/);
+  assert.doesNotMatch(meme, /ouveau-2027/i);
+});
+
+test('code du bureau : la présidence le change depuis le site', async () => {
+  const api = nouveau({ CODE_SECOURS: 'SECOURS-1234' });
+  const pres = await presidente(api);
+  const MDP = 'un-mot-de-passe-solide';
+  assert.deepEqual((await api.appel('GET', 'espace/code-bureau', { cookie: pres })).donnees, { code: CODE_BUREAU, personnalise: false });
+  const benevole = await entrer(api, 'ABCD-2345', 'nadia');
+  assert.equal((await api.appel('GET', 'espace/code-bureau', { cookie: benevole })).statut, 403);
+  assert.equal((await api.appel('GET', 'espace/code-bureau')).statut, 401);
+  const change = corps => api.appel('POST', 'espace/code-bureau', { cookie: pres, corps });
+  assert.equal((await change({ code: 'BUREAU-2027', motDePasse: 'mauvais-mot-de-passe' })).statut, 403);
+  assert.equal((await change({ code: 'abcd 2345', motDePasse: MDP })).donnees.erreur, 'code-pris', 'pas le code des bénévoles');
+  assert.equal((await change({ code: 'secours-1234', motDePasse: MDP })).donnees.erreur, 'code-pris');
+  assert.equal((await change({ code: 'court', motDePasse: MDP })).donnees.erreur, 'code-court');
+  assert.equal((await change({ code: 'Bureau-2027', motDePasse: MDP })).statut, 200);
+  // Ancien code refusé, nouveau accepté ; la présidence et les bénévoles restent connectés
+  assert.equal((await inscrireBureau(api, { prenom: 'Paul', email: 'paul@exemple.fr', code: CODE_BUREAU })).statut, 401);
+  assert.equal((await inscrireBureau(api, { prenom: 'Paul', email: 'paul@exemple.fr', code: 'bureau 2027' })).statut, 200);
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: pres })).statut, 200);
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: benevole })).statut, 200);
+  // Le code des bénévoles ne peut plus être celui du bureau (nouveau)
+  const r = await api.appel('POST', 'espace/code-benevole', { cookie: pres, corps: { code: 'BUREAU-2027', motDePasse: MDP } });
+  assert.equal(r.donnees.erreur, 'code-pris');
+});
+
 test('souvenir : cookie durable seulement si demandé', async () => {
   const api = nouveau();
   const c = await api.appel('POST', 'espace/connexion', { corps: { code: 'ABCD-2345' } });

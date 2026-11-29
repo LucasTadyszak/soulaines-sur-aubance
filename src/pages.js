@@ -1779,7 +1779,7 @@ function pagePartenaires() {
   const moi = moiConnecte();
   if (!moi) return pageCode();
   if (!estBureau(moi) || !(SESSION && SESSION.president)) return pageReserveBureau();
-  const ligne = p => `<li class="boite__entree">
+  const ligne = p => `<li class="boite__entree boite__entree--ligne">
       <div class="boite__corps part-ligne">
         <span class="part-ligne__logo" aria-hidden="true">${p.image ? `<img src="/api/partenaire-image/${echapper(p.image)}" alt="">` : ICO.coeur}</span>
         <div><p class="boite__titre">${echapper(p.nom)}</p>
@@ -1797,7 +1797,7 @@ function pagePartenaires() {
   </div></section>
   <section class="bloc bloc--serre sans-haut" aria-labelledby="t-liste-part"><div class="wrap colonne">
     <h2 class="titre-bloc espace-bas-s" id="t-liste-part">Sur le site</h2>
-    ${PARTENAIRES.length ? `<ul class="boite liste-evenements">${PARTENAIRES.map(ligne).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucun partenaire pour le moment : la rubrique est masquée sur le site.</p>'}
+    ${PARTENAIRES.length ? `<ul class="boite boite--liste">${PARTENAIRES.map(ligne).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucun partenaire pour le moment : la rubrique est masquée sur le site.</p>'}
   </div></section>`;
 }
 

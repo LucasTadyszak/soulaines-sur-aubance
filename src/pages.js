@@ -1461,7 +1461,7 @@ const ligneDeroule = ({ hm = '', t = '', jour = '' } = {}) => `<li class="ligne-
 </li>`;
 const champDeroule = (lignes, libelle = 'Déroulé') => `<div class="champ champ--deroule"><span class="etiquette" id="ev-deroule-titre">${libelle} <span class="facultatif">(facultatif)</span></span>
   <div id="ev-deroule" tabindex="-1" role="group" aria-labelledby="ev-deroule-titre" aria-describedby="ev-deroule-err">
-    <ol class="deroule-editeur">${(lignes.length ? lignes : [{}]).map(ligneDeroule).join('')}</ol>
+    <ol class="deroule-editeur">${lignes.map(ligneDeroule).join('')}</ol>
     <button class="btn btn--contour btn--petit" type="button" data-action="deroule-ajouter">${ICO.plus} Ajouter un moment</button></div>
   <p class="erreur" id="ev-deroule-err" hidden>Chaque moment a besoin d’une heure et d’une description : remplissez-les ou retirez la ligne.</p></div>`;
 const lignesDeroule = e => e.deroule.map(([h, t, jour, hm]) => ({ hm: hm || hhmmDe(h), t, jour: jour || '' }));

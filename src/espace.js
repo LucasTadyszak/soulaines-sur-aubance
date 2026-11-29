@@ -812,7 +812,7 @@ function lireDeroule(f) {
   });
 }
 function remplirDeroule(f, lignes) {
-  $('#ev-deroule .deroule-editeur', f).innerHTML = (lignes.length ? lignes : [{}]).map(ligneDeroule).join('');
+  $('#ev-deroule .deroule-editeur', f).innerHTML = lignes.map(ligneDeroule).join('');
   majJoursDeroule(f);
   majAjoutDeroule(f);
 }
@@ -832,12 +832,11 @@ function retirerLigneDeroule(bouton) {
   const f = bouton.closest('form');
   const liste = bouton.closest('.deroule-editeur');
   bouton.closest('.ligne-deroule').remove();
-  if (!liste.children.length) liste.innerHTML = ligneDeroule();   // il reste toujours une ligne à remplir
   majJoursDeroule(f);
   majAjoutDeroule(f);
   $('#ev-deroule', f).dataset.touche = '1';
   const ligne = $('.ld-heure-champ', liste);
-  if (ligne) ligne.focus();
+  if (ligne) ligne.focus(); else $('[data-action="deroule-ajouter"]', f).focus();   // programme facultatif : on peut tout retirer
 }
 
 /* ----- Fêtes du site (bureau) ----- */

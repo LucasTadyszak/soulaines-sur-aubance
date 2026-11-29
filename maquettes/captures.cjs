@@ -1,5 +1,5 @@
 /* Génère les captures d'écran des planches : maquettes/planches/*.jpg
-   Usage : node maquettes/captures.js   (Playwright + Chromium requis)
+   Usage : node maquettes/captures.cjs   (Playwright + Chromium requis ; .cjs car package.json est en "type": "module")
    Chaque vue part d'un navigateur neuf (stockage vide) pour rester reproductible. */
 const { chromium } = require('playwright');
 const path = require('path');

@@ -981,3 +981,45 @@ test('fonctions du bureau : catalogue géré par la présidence, attribué aux m
   assert.equal((await appel('fonction-supprimer', { nom: 'Responsable buvette' })).statut, 404);
   assert.equal((await etat()).equipe.actifs.filter(a => a.president).length, 1, 'il reste toujours une présidence');
 });
+
+test('partenaires : vides au départ, gérés par la présidence seule, visibles du public', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  await inscrireBureau(api, { prenom: 'Karim', email: 'karim@exemple.fr', fonction: 'Trésorier' });
+  await api.appel('POST', 'espace/compte-accepter', { corps: { id: 'karim' }, cookie: pres });
+  const karim = (await connecterBureau(api, 'karim@exemple.fr')).cookie;
+  const publics = async () => (await api.appel('GET', 'evenements')).donnees.partenaires;
+  assert.deepEqual(await publics(), [], 'aucun partenaire au départ : la rubrique est masquée');
+
+  // Seule la présidence : ni le bureau, ni les bénévoles, ni le public
+  const donnees = { nom: 'Boulangerie du bourg', site: 'boulangerie.exemple.fr' };
+  assert.equal((await api.appel('POST', 'espace/partenaire/creer', { corps: { donnees }, cookie: karim })).statut, 403);
+  assert.equal((await api.appel('POST', 'espace/partenaire/creer', { corps: { donnees } })).statut, 401);
+  const fd = () => { const f = new FormData(); f.append('fichier', new Blob([JPEG], { type: 'image/jpeg' }), 'logo.jpg'); return f; };
+  assert.equal((await api.appel('POST', 'espace/partenaire-image', { formData: fd(), cookie: karim })).statut, 403);
+
+  const { image } = (await api.appel('POST', 'espace/partenaire-image', { formData: fd(), cookie: pres })).donnees;
+  assert.match(image, /^lg-/);
+  const c = await api.appel('POST', 'espace/partenaire/creer', { corps: { donnees: { ...donnees, image } }, cookie: pres });
+  assert.equal(c.statut, 200);
+  const [p] = await publics();
+  assert.deepEqual(p, { id: c.donnees.id, nom: 'Boulangerie du bourg', site: 'https://boulangerie.exemple.fr/', image }, 'adresse complétée en https');
+  assert.equal((await api.appel('GET', `partenaire-image/${image}`)).statut, 200, 'le logo est public');
+
+  // Adresses refusées
+  for (const site of ['javascript:alert(1)', 'https://u:p@exemple.fr', 'pas une adresse']) {
+    const r = await api.appel('POST', 'espace/partenaire/creer', { corps: { donnees: { nom: 'Cave', site } }, cookie: pres });
+    assert.equal(r.statut, 400, site);
+    assert.equal(r.donnees.champ, 'site');
+  }
+  assert.equal((await api.appel('POST', 'espace/partenaire/creer', { corps: { donnees: { nom: '' } }, cookie: pres })).statut, 400);
+
+  // Modification (changer de logo supprime l'ancien), puis suppression : la rubrique redevient vide
+  const m = await api.appel('POST', 'espace/partenaire/modifier', { corps: { id: p.id, donnees: { nom: 'Boulangerie', site: '' } }, cookie: pres });
+  assert.equal(m.statut, 200);
+  assert.deepEqual(m.donnees.partenaires.map(x => [x.nom, x.site, x.image]), [['Boulangerie', '', '']]);
+  assert.equal((await api.appel('GET', `partenaire-image/${image}`)).statut, 404, 'ancien logo effacé');
+  assert.equal((await api.appel('POST', 'espace/partenaire/supprimer', { corps: { id: p.id }, cookie: pres })).statut, 200);
+  assert.deepEqual(await publics(), []);
+  assert.equal((await api.appel('POST', 'espace/partenaire/supprimer', { corps: { id: p.id }, cookie: pres })).statut, 404);
+});

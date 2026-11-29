@@ -431,6 +431,8 @@ async function soumettre(f) {
   if (type === 'retrait') { enregistrerRetrait(f); return; }
   if (type === 'evenement') { enregistrerEvenement(f); return; }
   if (type === 'evenement-sup') { supprimerEvenement(f); return; }
+  if (type === 'partenaire') { enregistrerPartenaire(f); return; }
+  if (type === 'partenaire-sup') { supprimerPartenaire(f); return; }
   if (type === 'nouvelle') creerManifestation(f, false);
   if (type === 'suivi') envoyerSuivi(f);
   if (type === 'etape') enregistrerEtape(f);
@@ -617,6 +619,10 @@ document.addEventListener('click', ev => {
     case 'deroule-retirer': retirerLigneDeroule(el); break;
     case 'image-retirer': retirerImage(el.closest('form')); break;
     case 'as-retour': assistantPrecedent(el.closest('form')); break;
+    case 'partenaire-ajouter': ouvrirPartenaire(null); break;
+    case 'partenaire-modifier': ouvrirPartenaire(id); break;
+    case 'partenaire-supprimer': confirmerSuppressionPartenaire(id); break;
+    case 'partenaire-logo-retirer': retirerLogo(el.closest('form')); break;
     case 'evenement-supprimer': confirmerSuppressionEvenement(id); break;
     case 'traiter': traiterBoite(el.dataset.type, id, el.dataset.traite === 'oui'); break;
     case 'suivi-supprimer': supprimerSuivi(el.dataset.etape, id); break;

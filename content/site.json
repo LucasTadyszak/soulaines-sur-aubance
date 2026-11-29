@@ -29,14 +29,7 @@
       "url": null
     }
   ],
-  "partenaires": [
-    "Mairie de Soulaines",
-    "Boulangerie",
-    "Ferme du coin",
-    "Supérette",
-    "Cave",
-    "Votre logo ici"
-  ],
+  "partenaires": [],
   "soutiens": {
     "don": {
       "id": "don",

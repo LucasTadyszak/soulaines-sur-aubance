@@ -213,7 +213,7 @@ function vedette(e) {
 }
 
 function aucuneDate() {
-  return `<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span><p>Les prochaines dates arrivent bientôt.</p><a class="btn btn--petit" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu</a></div>`;
+  return `<p class="vide-titre">Les prochaines dates arrivent bientôt…</p>`;
 }
 
 // Mois sur le drapeau des cartes : en entier quand il est court

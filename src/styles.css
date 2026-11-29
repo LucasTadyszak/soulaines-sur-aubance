@@ -1785,6 +1785,9 @@ body > .entete-site, body > .pied { flex-shrink: 0; }
 /* Bandeau d'accueil (desktop) : le texte, sans cadre, se pose dans le ciel */
 @media (min-width: 1024px) { .bandeau__contenu { align-items: flex-start; padding-top: calc(var(--entete-total) + 24px); } }
 
+/* Texte à compléter dans les mentions légales (à retirer avant mise en ligne) */
+mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-radius: 2px; }
+
 /* ---------- Texte mis en forme (description des événements) et son éditeur ---------- */
 .riche > :first-child { margin-top: 0; }
 .riche > :last-child { margin-bottom: 0; }

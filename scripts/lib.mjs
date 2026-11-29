@@ -41,7 +41,6 @@ export function prelude(cfg) {
     `const ASSOCIATION = ${J(assoDepart(site))};`,   // rubrique « L'association » (lue auprès du back-end sur le site)
     `const DOCUMENTS = ${J(site.documents || [])};`,
     `const BUREAU = ${J(site.bureau || [])};`,
-    `const PARTENAIRES = ${J(site.partenaires)};`,
     `const SOUTIENS = ${J(site.soutiens)};`,
     `const EVENEMENTS = ${J(evenements)};`,
     `const ALBUMS = ${J(albums)};`,

@@ -55,6 +55,15 @@ const HEURE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const dateValide = s => typeof s === 'string' && ISO.test(s) && new Date(`${s}T12:00:00Z`).toISOString().startsWith(s);
 const sansAccent = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+// Un album est créé pour chaque fête publique, dès le jour où elle a lieu (les photos se partagent après la fête)
+export function albumsDesFetes(liste, aujourdhui) {
+  return publiques(liste).filter(e => e.date <= aujourdhui).map(e => ({
+    id: `${e.id}-${e.date.slice(0, 4)}`, annee: Number(e.date.slice(0, 4)), titre: e.titre, date: e.date,
+    photos: 0, videos: 0, illu: e.illu || 'village', couleur: e.couleur || 'creme', recit: '',
+  }));
+}
+
+
 /* L'assemblée générale de content/site.json devient, au départ, un événement « association » (que le bureau peut modifier ou supprimer) */
 export function assembleeDepart(site = siteDepart) {
   const a = site && site.assemblee;

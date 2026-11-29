@@ -1664,7 +1664,7 @@ body > main { flex: 1 0 auto; }
 body > .entete-site, body > .pied { flex-shrink: 0; }
 
 /* Bandeau d'accueil (desktop) : le texte, sans cadre, se pose dans le ciel */
-@media (min-width: 1024px) { .bandeau__contenu { align-items: flex-start; padding-top: calc(var(--entete-total) + 24px); } }
+@media (min-width: 1024px) { .bandeau__contenu { align-items: flex-start; padding-top: calc(var(--entete-total) + 56px); } }
 
 /* Profil du bureau : photo, pastille dans la bande */
 .initiale--photo { object-fit: cover; background: var(--doux); }

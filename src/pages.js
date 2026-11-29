@@ -1801,16 +1801,17 @@ function pageMentions() {
   ${entete({ titre: 'Mentions légales', chapo: 'Qui édite ce site, qui l’héberge, et ce que devient ce que vous nous envoyez.' })}
   <section class="bloc bloc--serre"><div class="wrap--etroit texte-long">
     <h2>Éditeur du site</h2>
-    <p>${NOM_SITE}, association de bénévoles.<br>${CONTACT.adresse}, ${CONTACT.ville}<br>E-mail : <a href="mailto:${CONTACT.email}">${CONTACT.email}</a></p>
-    <p>Responsable de la publication : ${CONTACT.responsable}.</p>
+    <p>${NOM_SITE}, association de bénévoles <mark class="a-completer">régie par la loi du 1er juillet 1901 (à confirmer)</mark>.<br>${CONTACT.adresse}, ${CONTACT.ville}<br>E-mail : <a href="mailto:${CONTACT.email}">${CONTACT.email}</a><br><mark class="a-completer">Numéro RNA : W… · Numéro SIREN/SIRET : … (à renseigner)</mark><br><mark class="a-completer">Téléphone : … (à renseigner)</mark></p>
+    <p>Directeur ou directrice de la publication : <mark class="a-completer">nom et qualité (présidente ou président) à renseigner</mark>.</p>
     <h2>Hébergement</h2>
-    <p>Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (vercel.com).</p>
+    <p>Site et application : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (vercel.com). <mark class="a-completer">Région d’exécution des fonctions : … (à renseigner).</mark></p>
+    <p>Données et photos (stockage Vercel Blob) : <mark class="a-completer">hébergeur, adresse et région du stockage (ex. Francfort, Allemagne, ou États-Unis) à renseigner</mark>. <mark class="a-completer">Mention du transfert de données hors Union européenne et de ses garanties (clauses contractuelles types) si le stockage est aux États-Unis.</mark></p>
     <h2>Billetterie en ligne</h2>
-    <p>Les paiements (billets, adhésions, dons) passent par HelloAsso, la plateforme de paiement des associations. Le comité ne voit ni ne garde vos coordonnées bancaires.</p>
+    <p>Les paiements (billets, adhésions, dons) passent par HelloAsso, la plateforme de paiement des associations. Le comité ne voit ni ne garde vos coordonnées bancaires. <mark class="a-completer">Ajuster « billets, adhésions, dons » après le retrait de l’adhésion.</mark></p>
     <h2>Ce que le site garde</h2>
     <p>Le site ne garde que ce que vous envoyez vous-même, et ne s’en sert que pour l’usage décrit ici.</p>
     <ul>
-      <li><b>Formulaire de contact</b> : votre nom, votre e-mail ou téléphone et votre message, pour vous répondre. Le bureau les supprime une fois la réponse donnée.</li>
+      <li><b>Formulaire de contact</b> : votre nom, votre e-mail ou téléphone et votre message, pour vous répondre. Le bureau les supprime une fois la réponse donnée. <mark class="a-completer">Promesse à revoir : l’outil ne permet pas de supprimer les messages (voir D2). Indiquer la durée de conservation réelle.</mark></li>
       <li><b>La lettre du comité</b> : votre adresse e-mail, pour vous envoyer les nouvelles des événements. Gardée jusqu’à votre demande de retrait.</li>
       <li><b>Vos photos</b> : vos photos, votre nom et votre e-mail, pour que le bureau les regarde et les publie. Gardés jusqu’à la publication ou à votre demande de retrait.</li>
     </ul>

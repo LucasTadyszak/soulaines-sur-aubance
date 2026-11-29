@@ -151,6 +151,8 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
   }
   if (obsOnglets) { obsOnglets.disconnect(); const og = $('.onglets-espace', main); if (og) obsOnglets.observe(og); }
   if (!garderScroll && !(premier && PRERENDU)) animerApparitions(main);
+  // Planning : les cases d'avancement se remplissent à l'arrivée sur la page (pas à chaque mise à jour)
+  if (!garderScroll && animationsPermises()) { const av = $('.avance', main); if (av) av.classList.add('avance--intro'); }
   const active = $('.orga__liste [aria-current="page"]');
   if (active) { const l = active.closest('ul'); l.scrollLeft = active.parentElement.offsetLeft - l.offsetLeft - 4; }
 
@@ -571,6 +573,8 @@ document.addEventListener('click', ev => {
     }
     case 'inscrire': inscrire(id, true); break;
     case 'desinscrire': inscrire(id, false); break;
+    case 'tiroir': basculerTiroir(el, id); break;
+    case 'aller-etape': allerEtape(id); break;
     case 'filtre': {
       FILTRE_ORGA = el.dataset.filtre;
       $$('.filtre').forEach(b => b.setAttribute('aria-pressed', String(b === el)));

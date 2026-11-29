@@ -69,18 +69,20 @@ const resumeTexte = (r, lignes = false) => {
 };
 // Réservation en ligne : toujours « ouverte » dans les maquettes ; sur le site, seulement si un lien HelloAsso est renseigné
 const enLigne = e => MODE !== 'production' || !!e.helloasso;
-// Aperçu en direct d'un réseau social (iframe officielle) ; sans page précise renseignée, on garde un simple lien
+// Carte de profil d'un réseau social : logo, nom, identifiant et petite icône qui renvoie vers le réseau
 function integrationReseau(reseau, nom, url) {
   let u;
   try { u = new URL(url); } catch { u = null; }
-  const chemin = u ? u.pathname.replace(/\/+$/, '') : '';
-  const bouton = `<a class="btn${reseau === 'instagram' ? ' btn--contour' : ''}" href="${url}" target="_blank" rel="noopener">${ICO[reseau]} ${nom}</a>`;
-  if (!u || u.protocol !== 'https:' || !chemin) return `<div class="reseau reseau--lien">${bouton}</div>`;
-  const src = reseau === 'facebook'
-    ? `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(u.origin + decodeURI(chemin))}&tabs=timeline&width=500&height=560&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=false`
-    : `${u.origin}${chemin}/embed`;
-  return `<div class="reseau"><iframe class="reseau__cadre" src="${src}" title="Aperçu de notre page ${nom}" loading="lazy" scrolling="${reseau === 'facebook' ? 'no' : 'yes'}" allow="encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-    <p class="reseau__lien">${bouton}</p></div>`;
+  const ok = !!u && u.protocol === 'https:';
+  const identifiant = reseau === 'instagram' && ok ? '@' + u.pathname.split('/').filter(Boolean)[0] : 'Page Facebook';
+  const titre = reseau === 'instagram' ? 'CDF Soulaines-sur-Aubance' : 'Comité des Fêtes de Soulaines-sur-Aubance';
+  const texte = reseau === 'instagram' ? 'Les coulisses en images' : 'Les nouvelles du comité';
+  const carte = `<img class="reseau__logo" src="${LOGO}" alt="" width="64" height="64">
+    <div class="reseau__texte"><b>${titre}</b><span>${identifiant}</span><span>${texte}</span></div>
+    <span class="reseau__ico reseau__ico--${reseau}" aria-hidden="true">${ICO[reseau]}</span>`;
+  return ok
+    ? `<a class="reseau carte-blanche" href="${url}" target="_blank" rel="noopener" aria-label="${nom} : ${titre} (ouvre ${nom} dans un nouvel onglet)">${carte}</a>`
+    : `<div class="reseau carte-blanche">${carte}</div>`;
 }
 
 // Adresse du formulaire HelloAsso à intégrer (iframe) : uniquement une page https helloasso.com, sinon rien

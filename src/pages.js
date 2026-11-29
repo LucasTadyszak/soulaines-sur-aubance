@@ -298,7 +298,7 @@ function pageAgenda() {
     titre: `Agenda ${annee}`,
     actions: prochains.length ? `<button class="btn btn--contour btn--petit" type="button" data-action="imprimer-agenda">${ICO.imprimer} Imprimer</button>
       <button class="btn btn--contour btn--petit" type="button" data-action="agenda-tout">${ICO.agenda} Tout ajouter à mon agenda</button>` : '',
-    extra: `<p class="impression-seule">Comité des Fêtes de Soulaines-sur-Aubance. Réservations : ${CONTACT.email}</p>`,
+    extra: `<p class="impression-seule">Comité des Fêtes de Soulaines-sur-Aubance. Réservations en ligne sur HelloAsso.</p>`,
   })}
   <section class="bloc bloc--serre"><div class="wrap">
     ${saisons.length ? saisons.map((s, k) => `<section class="saison" aria-labelledby="saison-${k}">
@@ -440,10 +440,10 @@ function pageReservations() {
     <h2 class="sr-only" id="t-billets">Les événements à réserver</h2>
     ${prochains.length ? `<ul class="tickets">${prochains.map((e, k) => ticket(e, k)).join('')}</ul>` : aucuneDate()}
   </div></section>
-  <section class="bloc sans-haut" id="soutenir" aria-labelledby="t-soutenir"><div class="wrap">
+  ${MODE !== 'production' || SOUTIENS.don.helloasso ? `<section class="bloc sans-haut" id="soutenir" aria-labelledby="t-soutenir"><div class="wrap">
     <h2 class="titre-bloc espace-bas" id="t-soutenir">Soutenir le comité</h2>
     <ul class="tickets tickets--duo">${ticketSoutien(SOUTIENS.adhesion, 4)}${ticketSoutien(SOUTIENS.don, 2)}</ul>
-  </div></section>`;
+  </div></section>` : ''}`;
 }
 
 // Récapitulatif (Réserver, Merci) : image colorée à drapeau, titre, infos pratiques, prix
@@ -504,10 +504,9 @@ function pageReserver(id) {
     </div>`;
   } else {
     cadre = `<div class="cadre-helloasso carte-blanche" role="region" aria-labelledby="t-ha">
-      <h2 id="t-ha">${s ? (id === 'don' ? 'Faire un don' : 'Adhérer') : 'Réserver par e-mail'}</h2>
-      <p>${s ? 'Le paiement en ligne n’est pas encore ouvert. Écrivez-nous : nous vous répondons rapidement.' : 'La réservation en ligne n’est pas encore ouverte. Écrivez-nous : nous notons votre place.'}</p>
-      <a class="btn btn--large" href="mailto:${CONTACT.email}">${ICO.email} ${CONTACT.email}</a>
-      <a class="lien-ico" href="#/contact?sujet=info&ancre=t-form">${ICO.lettre} Ou par le formulaire de contact</a>
+      <h2 id="t-ha">Réservations bientôt ouvertes</h2>
+      <p>${s ? 'Le paiement en ligne n’est pas encore ouvert.' : 'La réservation en ligne n’est pas encore ouverte.'} Laissez-nous votre e-mail : nous vous prévenons dès l’ouverture.</p>
+      <a class="btn btn--large" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu</a>
     </div>`;
   }
   return `
@@ -1837,7 +1836,7 @@ function pageAccessibilite() {
       <li>Une structure claire (titres, listes, libellés) pour les lecteurs d’écran.</li>
     </ul>
     <h2>Une difficulté ?</h2>
-    <p>Si vous n’arrivez pas à lire une page ou à utiliser une fonction, dites-le-nous à <a href="mailto:${CONTACT.email}">${CONTACT.email}</a> : nous cherchons une solution et nous corrigeons le site. Vous pouvez aussi réserver une place par téléphone.</p>
+    <p>Si vous n’arrivez pas à lire une page ou à utiliser une fonction, dites-le-nous à <a href="mailto:${CONTACT.email}">${CONTACT.email}</a> : nous cherchons une solution et nous corrigeons le site.</p>
     <p>Si notre réponse ne vous convient pas, vous pouvez écrire au Défenseur des droits (defenseurdesdroits.fr).</p>
   </div></section>`;
 }

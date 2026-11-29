@@ -748,7 +748,6 @@ function pageContact(params) {
     <ul class="partenaires">${PARTENAIRES.map(p => `<li class="partenaire">${p}</li>`).join('')}</ul>
   </div></section>
   <section class="bloc bloc--creme" aria-labelledby="t-suivre"><div class="wrap suivre">
-    <div class="qr" role="img" aria-label="QR code vers la page du comité">${QR_SVG}</div>
     <div class="flux">
       <h2 class="titre-bloc" id="t-suivre">Suivez-nous</h2>
       <div class="reseaux">

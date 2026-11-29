@@ -182,8 +182,7 @@ vercel.json  réglages de publication : adresses, en-têtes de sécurité
 ```
 
 `npm run build` écrit le site dans `dist/` : chaque page en HTML complet (lisible sans JavaScript),
-un script et une feuille de style minifiés, le plan du site (`sitemap.xml`), `robots.txt`, le manifeste
-et le QR code du pied de page, généré à partir de l'adresse du site.
+un script et une feuille de style minifiés, le plan du site (`sitemap.xml`), `robots.txt`, le manifeste.
 
 ## Sécurité et vie privée
 

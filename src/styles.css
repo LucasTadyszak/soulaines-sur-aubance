@@ -700,10 +700,6 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 @media (min-width: 720px) { .partenaires { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .partenaires { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .partenaire { display: grid; place-items: center; text-align: center; aspect-ratio: 3 / 2; padding: 10px; border-radius: var(--r); background: var(--carte); border: 1px solid var(--bord-carte); box-shadow: var(--carte-ombre); font-weight: 600; font-size: .9375rem; color: var(--gris); }
-.suivre { display: grid; gap: 24px; align-items: center; }
-@media (min-width: 720px) { .suivre { grid-template-columns: auto minmax(0, 1fr); gap: 40px; } }
-.qr { width: 160px; padding: 14px; background: var(--blanc); border-radius: var(--r); }
-.qr svg { width: 100%; height: auto; }
 .reseaux { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* ---------- Pied de page ---------- */
@@ -719,8 +715,6 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 .pied a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: .9375rem; color: var(--lien-gris); text-decoration: none; }
 .pied a:hover { color: var(--nuit); text-decoration: underline; }
 .pied a .ico { width: 20px; height: 20px; }
-.pied__qr { margin-top: 8px; }
-.pied__qr .qr { width: 88px; padding: 8px; border-radius: 12px; }
 .pied__bas { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--trait-doux); font-size: .8125rem; color: var(--gris); }
 @media (max-width: 719px) { .pied__bas { margin-top: 18px; } }
 .pied__espace { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; }
@@ -738,7 +732,7 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
   .pied__marque { flex-basis: 100%; gap: 12px; }
   .pied__marque img { width: 48px; height: 48px; }
   .pied__marque strong { font-size: 1.0625rem; }
-  .pied__titre, .pied__qr { display: none; }
+  .pied__titre { display: none; }
   .pied .pied__icones { display: flex; gap: 8px; }
   .pied .pied__icones a { justify-content: center; min-width: 46px; height: 46px; min-height: 46px; padding: 0 12px; border-radius: 999px; background: var(--blanc); color: var(--nuit); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); text-decoration: none; }
   .pied .pied__icones a:hover { box-shadow: 0 3px 10px rgba(0, 0, 0, .12); }
@@ -1418,7 +1412,6 @@ body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
 .pied__marque p { font-family: var(--manuscrit); font-size: 1.125rem; color: #BFD9CC; }
 .pied__marque img { border-radius: 50%; background: #fff; }
 .pied__titre { color: #fff; }
-.pied__qr .qr { background: #fff; }
 .pied__bas { border-top-color: rgba(255, 255, 255, .16); color: #BFD9CC; }
 .pied .pied__espace .pied__tel { color: var(--nuit); }
 

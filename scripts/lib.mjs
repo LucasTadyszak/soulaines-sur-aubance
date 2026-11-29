@@ -28,7 +28,6 @@ export function prelude(cfg) {
     `const LOGO = ${J(cfg.logo)};`,
     `const VILLAGE = ${J(cfg.village || '')};`,
     `const BANDEAU = ${J(cfg.bandeau || cfg.village || '')};`,
-    `const QR_SVG = ${J(cfg.qr)};`,
     `const CONTACT = ${J(site.contact)};`,
     `const ASSEMBLEE = ${J(site.assemblee || null)};`,
     `const DOCUMENTS = ${J(site.documents || [])};`,

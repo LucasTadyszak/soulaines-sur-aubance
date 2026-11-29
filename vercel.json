@@ -30,6 +30,10 @@
       "destination": "/app"
     },
     {
+      "source": "/album/:id",
+      "destination": "/app"
+    },
+    {
       "source": "/reserver/:id",
       "destination": "/app"
     }

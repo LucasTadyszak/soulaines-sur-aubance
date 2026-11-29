@@ -83,11 +83,16 @@ async function chargerBoite() {
 }
 /* ---------- Site : les fêtes en vigueur et le bureau viennent du back-end (le bureau peut les modifier) ----------
    Les pages construites à la publication servent de point de départ ; si le back-end répond autre chose, on met à jour sur place. */
-function appliquerEvenements(liste, bureau, prives) {
+function appliquerEvenements(liste, bureau, prives, albums) {
   let change = false;
+  if (Array.isArray(albums) && JSON.stringify(albums) !== JSON.stringify(ALBUMS)) { ALBUMS.splice(0, ALBUMS.length, ...albums); change = true; }
   if (Array.isArray(prives) && JSON.stringify(prives) !== JSON.stringify(PRIVES)) { PRIVES.splice(0, PRIVES.length, ...prives); change = true; }
   if (Array.isArray(liste) && JSON.stringify(liste) !== JSON.stringify(EVENEMENTS)) { EVENEMENTS.splice(0, EVENEMENTS.length, ...liste); change = true; }
-  // Le bureau affiché sur le site est une liste publique (content/site.json), indépendante des comptes.
+  // Le bureau affiché sur le site : les comptes validés (prénom + fonction). Sans compte validé, on garde la liste de content/site.json.
+  if (Array.isArray(bureau) && bureau.length) {
+    const comptes = bureau.filter(m => m && m.prenom).map(m => ({ nom: proteger(String(m.prenom)), fonction: proteger(String(m.fonction || 'Membre du bureau')), photo: null }));
+    if (comptes.length && JSON.stringify(comptes) !== JSON.stringify(BUREAU)) { BUREAU.splice(0, BUREAU.length, ...comptes); change = true; }
+  }
   return change;
 }
 function chargerEvenements() {
@@ -95,7 +100,7 @@ function chargerEvenements() {
   if (!CHARGEMENT_EVENEMENTS) {
     CHARGEMENT_EVENEMENTS = appelApi('GET', '/api/evenements').then(r => {
       EVENEMENTS_LUS = true;
-      return r.ok && r.donnees ? appliquerEvenements(r.donnees.evenements, r.donnees.bureau) : false;
+      return r.ok && r.donnees ? appliquerEvenements(r.donnees.evenements, r.donnees.bureau, undefined, r.donnees.albums) : false;
     });
   }
   return CHARGEMENT_EVENEMENTS;
@@ -900,7 +905,7 @@ async function enregistrerEvenement(f) {
     messageForm(f, '#ev-err', r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === 'plein' ? 'Il y a déjà trop d’événements : supprimez les plus anciennes.' : 'L’enregistrement n’a pas abouti : vérifiez les champs.');
     return;
   }
-  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives);
+  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives, r.donnees.albums);
   const ou = donnees.visibilite === 'bureau' ? 'visible du bureau seulement' : donnees.visibilite === 'benevoles' ? 'visible du bureau et des bénévoles' : 'sur le site';
   // Nouvel événement : on enchaîne sur la préparation de son planning (la page propose aussi « plus tard »)
   if (!id && r.donnees.id && !ORGA[r.donnees.id]) {
@@ -930,7 +935,7 @@ async function supprimerEvenement(f) {
   if (r.statut === 401) { sessionExpiree(); return; }
   if (!r.ok) { toast(MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'La suppression n’a pas abouti.'); return; }
   fermerFeuille();
-  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives);
+  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives, r.donnees.albums);
   await chargerEtat();
   aller('#/benevoles/evenements');
   toast(`« ${e ? e.titre : 'L’événement'} » est supprimé.`);

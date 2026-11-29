@@ -15,7 +15,7 @@ import {
   hacherMdp, mdpCorrect, mdpValide, emailNormalise, empreinteCompte, compteParId, compteParEmail, bureauPublic, MDP_MIN,
 } from './comptes.js';
 import { creerJournal, MOIS, nomMois } from './journal.js';
-import { FICHIER_EVENEMENTS, documentInitial, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
+import { FICHIER_EVENEMENTS, documentInitial, albumsDesFetes, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
 
 const FICHIER_ETAT = 'espace/etat.json';
 const FICHIER_BOITE = 'espace/boite.json';
@@ -51,7 +51,7 @@ function limiteur(max, fenetre) {
   };
 }
 
-export function creerApp({ stockage, env = process.env, maintenant = () => Date.now() }) {
+export function creerApp({ stockage, env = process.env, maintenant = () => Date.now(), albums: albumsFixes = ALBUMS }) {
   const secret = env.SESSION_SECRET || '';
   // CODE_BENEVOLE : entrée des bénévoles. CODE_BUREAU : à donner aux personnes qui demandent l'accès au bureau (il ne suffit pas à entrer).
   // CODE_SECOURS : détenu par la personne qui gère l'hébergement ; sert si la présidence a perdu son accès ou si le poste est vacant.
@@ -85,6 +85,10 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   const lireEtat = async () => ((await stockage.lire(FICHIER_ETAT)) || { valeur: etatInitial() }).valeur;
   const lireBoite = async () => normaliserBoite(((await stockage.lire(FICHIER_BOITE)) || { valeur: boiteVide() }).valeur);
   const lireEvenements = async () => ((await stockage.lire(FICHIER_EVENEMENTS)) || { valeur: documentInitial() }).valeur;
+  // Albums : ceux du fichier de départ, plus un par fête publique déjà commencée (date du jour à Paris)
+  const aujourdhui = () => new Date(maintenant()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  const albumsDe = liste => [...albumsFixes, ...albumsDesFetes(liste, aujourdhui()).filter(a => !albumsFixes.some(f => f.id === a.id))];
+  const albumsActuels = async () => albumsDe((await lireEvenements()).liste);
   // Ce que voit une personne de l'espace ; pour les bénévoles, sans les plannings des événements réservés au bureau
   async function vueEtat(e, s, doc = null) {
     const v = etatPour(e, s.role, s.membre);
@@ -181,7 +185,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     const fete = String(f.get('fete') || '');
     const fichier = f.get('fichier');
     if (!/^[\w-]{8,64}$/.test(lot) || !Number.isInteger(n) || n < 1 || n > LIMITES.photosParLot || !nom || !EMAIL.test(email) || email.length > 254
-      || !ALBUMS.some(a => a.id === fete) || !fichier || typeof fichier === 'string') return erreur('invalide');
+      || !(await albumsActuels()).some(a => a.id === fete) || !fichier || typeof fichier === 'string') return erreur('invalide');
     const octets = Buffer.from(await fichier.arrayBuffer());
     if (octets.length < 100 || octets.length > 4 * 1024 * 1024 || octets[0] !== 0xff || octets[1] !== 0xd8 || octets[2] !== 0xff) return erreur('invalide');
     const id = `${lot}-${n}`;
@@ -433,7 +437,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
     if (s.role !== 'bureau') return erreur('interdit');
     const b = await corps(request);
-    if (!b || typeof b.lot !== 'string' || !ALBUMS.some(a => a.id === b.fete)) return erreur('invalide');
+    if (!b || typeof b.lot !== 'string' || !(await albumsActuels()).some(a => a.id === b.fete)) return erreur('invalide');
     const r = await modifier(FICHIER_BOITE, boiteVide, bo => {
       const l = bo.photos.find(x => x.id === b.lot);
       if (!l) return { erreur: 'introuvable' };
@@ -532,7 +536,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   // Public : les fêtes en vigueur et le bureau (prénoms et fonctions) pour la page « Le comité »
   async function evenementsPublics() {
     const [doc, e] = await Promise.all([lireEvenements(), lireEtat()]);
-    return reponse(200, { evenements: publiques(doc.liste), bureau: bureauPublic(e) });   // jamais les événements privés
+    return reponse(200, { evenements: publiques(doc.liste), bureau: bureauPublic(e), albums: albumsDe(doc.liste) });   // jamais les événements privés
   }
 
   // Illustration d'une fête : une image carrée, déjà réduite par le navigateur (JPEG), envoyée avant l'enregistrement de la fête
@@ -609,7 +613,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       const p = await modifier(FICHIER_ETAT, etatInitial, e => (e.orga[b.id] ? OPERATIONS['manifestation-supprimer'](e, { eid: b.id }) : {}));
       if (p.journal) await journal.noter({ qui: acteur, ...p.journal });
     }
-    return reponse(200, { id: r.id, evenements: publiques(r.valeur.liste), prives: privesPour(r.valeur.liste, 'bureau') });
+    return reponse(200, { id: r.id, evenements: publiques(r.valeur.liste), prives: privesPour(r.valeur.liste, 'bureau'), albums: albumsDe(r.valeur.liste) });
   }
 
   /* ===================== Journal d'activité (bureau) ===================== */

@@ -745,15 +745,6 @@ function pageContact(params) {
   <section class="bloc sans-haut" aria-labelledby="t-partenaires"><div class="wrap">
     <div class="entete-bloc"><h2 class="titre-bloc" id="t-partenaires">Nos partenaires</h2><a class="lien-ico" href="#/contact?sujet=partenaire&ancre=t-form">Devenir partenaire</a></div>
     <ul class="partenaires">${PARTENAIRES.map(p => `<li class="partenaire">${p}</li>`).join('')}</ul>
-  </div></section>
-  <section class="bloc bloc--creme" aria-labelledby="t-suivre"><div class="wrap suivre">
-    <div class="flux">
-      <h2 class="titre-bloc" id="t-suivre">Suivez-nous</h2>
-      <div class="reseaux">
-        <a class="btn" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook} Facebook</a>
-        <a class="btn btn--contour" href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram} Instagram</a>
-      </div>
-    </div>
   </div></section>`;
 }
 

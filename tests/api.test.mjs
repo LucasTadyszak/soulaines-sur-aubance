@@ -1083,3 +1083,43 @@ test('albums : un par fête publique déjà commencée, jamais pour une fête à
   assert.deepEqual(await ids(), ['aujourdhui-2026', 'demain-2026', 'vieille-2026'], 'l’album apparaît tout seul le jour venu');
   assert.equal((await envoi('demain-2026')).statut, 200);
 });
+
+test('profil du bureau : prénom, nom, e-mail, photo', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  await inscrireBureau(api, { prenom: 'Paul', email: 'paul@exemple.fr' });
+  await api.appel('POST', 'espace/compte-accepter', { corps: { id: 'paul' }, cookie: pres });
+  const paul = (await connecterBureau(api, 'paul@exemple.fr')).cookie;
+
+  // sans connexion : refusé
+  assert.equal((await api.appel('POST', 'bureau/profil', { corps: { prenom: 'X', email: 'x@exemple.fr' } })).statut, 401);
+  // prénom déjà pris, champs invalides
+  assert.equal((await api.appel('POST', 'bureau/profil', { corps: { prenom: 'Paul', nom: '<b>', email: 'paul@exemple.fr' }, cookie: paul })).statut, 400);
+  // nom et prénom : sans mot de passe tant que l'e-mail ne change pas
+  const ok = await api.appel('POST', 'bureau/profil', { corps: { prenom: 'Paulo', nom: 'Martin', email: 'paul@exemple.fr' }, cookie: paul });
+  assert.equal(ok.statut, 200);
+  const etat = (await api.appel('GET', 'espace/etat', { cookie: paul })).donnees.etat;
+  assert.equal(etat.equipe.moi.email, 'paul@exemple.fr'); assert.equal(etat.equipe.moi.nom, 'Martin');
+  assert.equal(etat.equipe.actifs.find(a => a.id === 'paul').prenom, 'Paulo');
+  assert.equal(etat.membres.find(m => m.id === 'paul').prenom, 'Paulo');
+  // changer d'e-mail demande le mot de passe, et refuse une adresse déjà prise
+  assert.equal((await api.appel('POST', 'bureau/profil', { corps: { prenom: 'Paulo', email: 'nouveau@exemple.fr', actuel: 'faux' }, cookie: paul })).statut, 403);
+  const pris = await api.appel('POST', 'bureau/profil', { corps: { prenom: 'Paulo', email: 'paul@exemple.fr'.replace('paul', 'x'), actuel: 'un-mot-de-passe-solide' }, cookie: paul });
+  assert.equal(pris.statut, 200);
+  assert.equal((await connecterBureau(api, 'x@exemple.fr')).statut, 200, 'la nouvelle adresse sert à se connecter');
+  assert.equal((await connecterBureau(api, 'paul@exemple.fr')).statut, 401);
+
+  // photo : JPEG seulement, visible des personnes connectées, remplacée puis retirée
+  const envoyer = fichier => { const fd = new FormData(); fd.append('fichier', new Blob([fichier], { type: 'image/jpeg' }), 'p.jpg'); return api.appel('POST', 'bureau/avatar', { formData: fd, cookie: paul }); };
+  assert.equal((await envoyer(Buffer.from('pas une image'.repeat(20)))).statut, 400);
+  const a1 = await envoyer(JPEG);
+  assert.equal(a1.statut, 200);
+  const id1 = a1.donnees.avatar;
+  assert.equal((await api.appel('GET', `avatar/${id1}`)).statut, 401, 'réservé aux connectés');
+  assert.equal((await api.appel('GET', `avatar/${id1}`, { cookie: paul })).statut, 200);
+  const a2 = await envoyer(JPEG);
+  assert.equal((await api.appel('GET', `avatar/${id1}`, { cookie: paul })).statut, 404, 'l’ancienne photo est effacée');
+  assert.equal((await api.appel('GET', 'espace/etat', { cookie: paul })).donnees.etat.membres.find(m => m.id === 'paul').avatar, a2.donnees.avatar);
+  assert.equal((await api.appel('POST', 'bureau/avatar', { corps: {}, cookie: paul })).statut, 200);
+  assert.equal((await api.appel('GET', `avatar/${a2.donnees.avatar}`, { cookie: paul })).statut, 404);
+});

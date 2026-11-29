@@ -674,6 +674,63 @@ async function enregistrerCode(f) {
   toast(type === 'benevole' ? 'Code des bénévoles changé. Les bénévoles connectés devront saisir le nouveau code : pensez à le leur donner.' : 'Code d’inscription au bureau changé.');
 }
 
+/* ----- Mon profil : informations, photo ----- */
+async function enregistrerProfil(f) {
+  const prenom = $('#pf-prenom'); const nom = $('#pf-nom'); const email = $('#pf-email'); const actuel = $('#pf-actuel');
+  const moi = EQUIPE && EQUIPE.moi;
+  const mailChange = !!moi && !!moi.email && email.value.trim().toLowerCase() !== String(moi.email).toLowerCase();
+  $('#pf-actuel-champ').hidden = !mailChange;
+  const kos = [
+    erreurChamp(prenom, '#pf-prenom-err', prenom.value.trim() ? '' : 'Indiquez votre prénom.'),
+    erreurChamp(email, '#pf-email-err', emailOk(email.value) ? '' : 'Indiquez une adresse e-mail valide.'),
+    erreurChamp(actuel, '#pf-actuel-err', mailChange && !actuel.value ? 'Indiquez votre mot de passe pour changer d’adresse.' : ''),
+  ];
+  if (kos.includes(true)) { $$('[aria-invalid="true"]', f)[0].focus(); return; }
+  const bouton = $('button[type=submit]', f);
+  bouton.disabled = true;
+  const r = await appelApi('POST', '/api/bureau/profil', { prenom: prenom.value, nom: nom.value, email: email.value, actuel: actuel.value });
+  bouton.disabled = false;
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) {
+    if (r.erreur === 'mdp') { $('#pf-actuel-champ').hidden = false; erreurChamp(actuel, '#pf-actuel-err', 'Ce n’est pas votre mot de passe actuel.'); actuel.focus(); return; }
+    if (r.erreur === 'doublon') {
+      if (r.donnees && r.donnees.champ === 'email') erreurChamp(email, '#pf-email-err', 'Cette adresse est déjà utilisée par un autre compte.');
+      else erreurChamp(prenom, '#pf-prenom-err', 'Ce prénom existe déjà : ajoutez l’initiale du nom (par exemple Michel B.).');
+      $$('[aria-invalid="true"]', f)[0].focus(); return;
+    }
+    messageForm(f, '#pf-err', MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'L’enregistrement n’a pas abouti : vérifiez les champs.');
+    return;
+  }
+  actuel.value = '';
+  await actualiserProfil('Profil enregistré.');
+}
+
+async function deposerPhotoProfil(fichier) {
+  const err = $('#profil-photo-err');
+  if (err) err.hidden = true;
+  if (!fichier || !/^image\//.test(fichier.type)) { if (err) err.hidden = false; return; }
+  try {
+    const blob = await reduirePhoto(fichier, 400, 0.85, true);
+    const fd = new FormData();
+    fd.append('fichier', blob, 'profil.jpg');
+    const r = await appelApi('POST', '/api/bureau/avatar', fd);
+    if (r.statut === 401) { sessionExpiree(); return; }
+    if (!r.ok) { if (err) err.hidden = false; return; }
+  } catch (e) { if (err) err.hidden = false; return; }
+  await actualiserProfil('Photo mise à jour.');
+}
+async function retirerPhotoProfil() {
+  const r = await appelApi('POST', '/api/bureau/avatar', {});
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (r.ok) await actualiserProfil('Photo retirée.');
+}
+async function actualiserProfil(message) {
+  ETAT_LE = 0; EQUIPE = null;
+  await chargerEtat();
+  rendre({ garderScroll: true });
+  toast(message);
+}
+
 /* ----- Équipe (présidence) ----- */
 const comptePar = id => (EQUIPE ? [...EQUIPE.actifs, ...EQUIPE.demandes].find(c => c.id === id) : null);
 
@@ -765,7 +822,7 @@ async function actionFonction(act, nom) {
 function ouvrirMdpMembre(id) {
   const c = comptePar(id);
   feuille(`Nouveau mot de passe pour ${c ? c.prenom : ''}`, `<form class="formulaire" id="form-mdp-membre" data-form="mdp-membre" data-id="${id}" novalidate>
-    <p class="meta">Choisissez un mot de passe provisoire et communiquez-le à la personne, qui pourra le changer depuis « Équipe → Mon compte ». Ses appareils actuels seront déconnectés.</p>
+    <p class="meta">Choisissez un mot de passe provisoire et communiquez-le à la personne, qui pourra le changer depuis son profil (en cliquant sur son nom, en haut de l’espace). Ses appareils actuels seront déconnectés.</p>
     ${champMdp('mm-mdp', 'Mot de passe provisoire', 'Au moins 10 caractères.', 'new-password')}</form>`, { valider: 'Enregistrer', formulaire: 'form-mdp-membre' });
 }
 async function enregistrerMdpMembre(f) {

@@ -5,7 +5,9 @@
    ne sert que de point de départ, tant que le bureau n'a rien modifié.
    ===================================================================== */
 import evenementsDepart from '../content/evenements.json' with { type: 'json' };
+import siteDepart from '../content/site.json' with { type: 'json' };
 import { texte as texteBrut, lienHelloAsso } from './regles.js';
+import { descriptionRiche } from './texteRiche.js';
 // Prix en euros, écrit à la française
 export function prixEuros(t) {
   const m = /^(\d{1,5})(?:[,.](\d{1,2}))?$/.exec(String(t ?? '').replace(/€|\s|\u00a0|\u202f/g, ''));
@@ -23,12 +25,18 @@ export const COULEURS = ['terre', 'vert', 'creme'];
 export const MAX_EVENEMENTS = 80;
 export const IMAGE_ID = /^[\w-]{8,40}$/;
 
-/* Qui voit une fête : « public » (le site, par défaut quand rien n'est indiqué), « benevoles » (bureau et bénévoles
-   connectés à l'espace) ou « bureau » (le bureau seul). Les deux derniers ne sortent jamais sur le site public. */
-export const VISIBILITES = ['public', 'benevoles', 'bureau'];
+/* Qui voit une fête : « public » (le site, par défaut quand rien n'est indiqué), « association » (la rubrique
+   « L'association » de la page « Le comité » : date, titre, heure et lieu seulement, ni agenda ni réservation),
+   « benevoles » (bureau et bénévoles connectés à l'espace) ou « bureau » (le bureau seul).
+   « benevoles » et « bureau » ne sortent jamais sur le site public. */
+export const VISIBILITES = ['public', 'association', 'benevoles', 'bureau'];
 export const estPublic = e => !e.visibilite || e.visibilite === 'public';
 export const publiques = liste => liste.filter(estPublic);
-export const privesPour = (liste, role) => liste.filter(e => !estPublic(e) && (role === 'bureau' || (role === 'benevole' && e.visibilite === 'benevoles')));
+// Hors fêtes du village : visible du bureau et des bénévoles dans l'espace (sauf « bureau » : le bureau seul)
+export const privesPour = (liste, role) => liste.filter(e => !estPublic(e) && (role === 'bureau' || (role === 'benevole' && e.visibilite !== 'bureau')));
+// Rubrique « L'association » du site : seulement de quoi afficher la date, le titre, l'heure et le lieu
+export const associationPubliques = liste => liste.filter(e => e.visibilite === 'association')
+  .map(({ id, titre, date, dateFin, debut, fin, heure, lieu }) => ({ id, titre, date, ...(dateFin ? { dateFin } : {}), debut, fin, heure, lieu }));
 export const FICHIER_EVENEMENTS = 'espace/evenements.json';
 
 // Lien de réunion ou de document : une adresse https, rien d'autre
@@ -48,7 +56,27 @@ const HEURE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const dateValide = s => typeof s === 'string' && ISO.test(s) && new Date(`${s}T12:00:00Z`).toISOString().startsWith(s);
 const sansAccent = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-export const documentInitial = () => ({ v: 1, modifie: false, liste: copie(evenementsDepart) });
+// Un album est créé pour chaque fête publique, dès le jour où elle a lieu (les photos se partagent après la fête)
+export function albumsDesFetes(liste, aujourdhui) {
+  return publiques(liste).filter(e => e.date <= aujourdhui).map(e => ({
+    id: `${e.id}-${e.date.slice(0, 4)}`, annee: Number(e.date.slice(0, 4)), titre: e.titre, date: e.date,
+    photos: 0, videos: 0, illu: e.illu || 'village', couleur: e.couleur || 'creme', recit: '',
+  }));
+}
+
+
+/* L'assemblée générale de content/site.json devient, au départ, un événement « association » (que le bureau peut modifier ou supprimer) */
+export function assembleeDepart(site = siteDepart) {
+  const a = site && site.assemblee;
+  const m = a && /^(\d{1,2}) h(?: (\d{2}))?$/.exec(String(a.heure || ''));
+  if (!a || !m || !dateValide(a.date) || !a.lieu) return [];
+  const debut = `${m[1].padStart(2, '0')}:${m[2] || '00'}`;
+  const fin = `${String(Math.min(23, Number(m[1]) + 2)).padStart(2, '0')}:${m[2] || '00'}`;
+  if (!HEURE.test(debut) || fin <= debut) return [];
+  return [{ id: 'assemblee-generale', visibilite: 'association', categorie: 'Association', titre: 'Assemblée générale', affiche: ['Assemblée', 'générale'], date: a.date, debut, fin, heure: heureLisible(debut), lieu: a.lieu, resume: 'L’assemblée générale annuelle de l’association.', deroule: [], benevoles: '', lien: null, couleur: 'creme', illu: 'village' }];
+}
+
+export const documentInitial = () => ({ v: 1, modifie: false, liste: [...copie(evenementsDepart), ...assembleeDepart()].sort((x, y) => x.date.localeCompare(y.date)) });
 
 // « 14:30 » → « 14 h 30 », « 09:00 » → « 9 h »
 export const heureLisible = h => { const [a, b] = h.split(':'); return `${Number(a)} h${b === '00' ? '' : ` ${b}`}`; };
@@ -85,7 +113,7 @@ export function fabriquerFiche(d, existante = null) {
   if (d.categorie !== undefined && d.categorie !== null && d.categorie !== '') { categorie = texte(d.categorie, 1, 40); if (!categorie) return ko('categorie'); }
   const lieu = texte(d.lieu, 1, 80);
   if (!lieu) return ko('lieu');
-  const resume = texte(d.resume, 1, 300);
+  const resume = descriptionRiche(d.resume);   // mise en forme permise, aucune limite de caractères
   if (!resume) return ko('resume');
   if (!dateValide(d.date)) return ko('date');
   if (typeof d.debut !== 'string' || !HEURE.test(d.debut)) return ko('debut');
@@ -123,6 +151,8 @@ export function fabriquerFiche(d, existante = null) {
 
   /* ----- Événement privé : pas de tarif, de billetterie ni d'affiche ; un lien (visio, compte rendu) ----- */
   if (prive) {
+    // « Association » est affiché sur le site : pas de lien, ni de personnes attendues
+    if (visibilite === 'association') return { fiche: { ...base, benevoles: '', lien: null, couleur: 'creme', illu: 'village' } };
     const lien = lienHttps(d.lien);
     if (lien.erreur) return ko('lien');
     return { fiche: { ...base, lien: lien.valeur, couleur: 'creme', illu: 'village' } };

@@ -794,7 +794,7 @@ const ONGLETS = [
 function bandeCoulisses(actif = '') {
   const m = moiConnecte();
   const titre = ESPACE ? '' : `<p class="coulisses-bande__titre">${ICO.cadenas} Espace bénévoles</p>`;
-  const qui = m ? `<p class="coulisses-bande__moi"><span class="initiale initiale--petite" aria-hidden="true">${m.prenom[0]}</span><span>${m.prenom}, ${estBureau(m) ? m.fonction.toLowerCase() : 'bénévole'}</span> <button class="lien-ico" type="button" data-action="deconnexion">${API_ACTIVE && estBureau(m) ? 'Se déconnecter' : 'Ce n’est pas moi'}</button></p>` : '';
+  const qui = m ? `<p class="coulisses-bande__moi">${API_ACTIVE && estBureau(m) ? `<a class="coulisses-bande__profil" href="#/benevoles/profil"${actif === 'profil' ? ' aria-current="page"' : ''}>${pastilleDe(m)}<span>${m.prenom}, ${m.fonction.toLowerCase()}<span class="sr-only"> : mon profil</span></span></a>` : `${pastilleDe(m)}<span>${m.prenom}, ${estBureau(m) ? m.fonction.toLowerCase() : 'bénévole'}</span>`} <button class="lien-ico" type="button" data-action="deconnexion">${API_ACTIVE && estBureau(m) ? 'Se déconnecter' : 'Ce n’est pas moi'}</button></p>` : '';
   let onglets = '';
   if (m) {
     // Sur téléphone : 4 onglets principaux + « Plus » qui ouvre une feuille avec le reste (réservé au bureau)
@@ -1434,6 +1434,10 @@ const FONCTION_DEFAUT = 'Membre du bureau';
 const optionsFonctions = (liste, choisie) => [FONCTION_DEFAUT, ...liste, ...(choisie && choisie !== FONCTION_DEFAUT && !liste.includes(choisie) ? [choisie] : [])].map(f => `<option value="${val(f)}"${f === choisie ? ' selected' : ''}>${f}</option>`).join('');
 const val = v => echapper(v == null ? '' : v);
 const estPresident = () => !!(SESSION && SESSION.president);
+// Pastille d'une personne : sa photo si elle en a une, sinon son initiale
+const pastilleDe = (m, classe = 'initiale--petite') => m.avatar && /^av-[\w-]+$/.test(m.avatar)
+  ? `<img class="initiale ${classe} initiale--photo" src="/api/avatar/${m.avatar}" alt="" width="38" height="38" loading="lazy" decoding="async">`
+  : `<span class="initiale ${classe}" aria-hidden="true">${m.prenom[0]}</span>`;
 const champMdp = (id, libelle, aide = '', auto = 'current-password') => `<div class="champ"><label for="${id}">${libelle}</label>
   <input id="${id}" type="password" autocomplete="${auto}" maxlength="128" required aria-describedby="${id}-err">${aide ? `<p class="aide">${aide}</p>` : ''}
   <p class="erreur" id="${id}-err" hidden></p></div>`;
@@ -1564,7 +1568,7 @@ function pageEquipe() {
   ${demandes}
   <section class="bloc bloc--serre sans-haut" aria-labelledby="t-bureau"><div class="wrap colonne">
     <h2 class="titre-bloc espace-bas-s" id="t-bureau">Le bureau</h2>
-    <ul class="boite boite--liste">${eq.actifs.map(a => `<li class="boite__entree boite__entree--ligne"><span class="initiale initiale--petite" aria-hidden="true">${a.prenom[0]}</span>
+    <ul class="boite boite--liste">${eq.actifs.map(a => `<li class="boite__entree boite__entree--ligne">${pastilleDe(a)}
       <div class="boite__corps"><p class="boite__titre">${a.prenom} <span class="badge${a.president ? '' : ' badge--gris'}">${a.fonction}</span>${a.id === moi.id ? ' <span class="badge badge--gris">Vous</span>' : ''}</p>${a.email ? `<p class="meta">${a.email}</p>` : ''}</div>
       ${actions(a)}</li>`).join('')}</ul>
     ${eq.sansCompte.length ? `<h3 class="titre-bloc titre-bloc--petit espace-haut">Sans compte</h3>
@@ -1591,9 +1595,47 @@ function pageEquipe() {
       <p class="erreur erreur-envoi" id="ps-err" role="alert" hidden></p>
       <button class="btn" type="submit">Passer la présidence</button>
     </form>` : '<p class="panneau-doux panneau-doux--petit">Pour passer la présidence, la personne qui vous succède doit d’abord demander l’accès (Accès du bureau → Demander l’accès). Sa demande apparaîtra ici.</p>'}
-  </div></section>` : ''}
-  <section class="bloc bloc--serre" aria-labelledby="t-compte"><div class="wrap colonne">
-    <h2 class="titre-bloc" id="t-compte">Mon compte</h2>
+  </div></section>` : ''}`;
+}
+
+/* ---------- Bureau : mon profil (photo, nom, e-mail, mot de passe) ---------- */
+function pageProfil() {
+  if (!API_ACTIVE) return null;
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  if (!estBureau(moi)) return pageReserveBureau();
+  const p = { prenom: moi.prenom, ...((EQUIPE && EQUIPE.moi) || {}) };
+  return `${bandeCoulisses('profil')}
+  <section class="bloc bloc--serre"><div class="wrap colonne">
+    <div class="salut"><h1 class="titre-page" id="titre-page" tabindex="-1">Mon profil</h1><span class="statut">${moi.fonction}</span></div>
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-photo"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-photo">Photo de profil</h2>
+    <div class="carte-blanche carte-blanche--form profil-photo">
+      <span id="profil-apercu">${pastilleDe(moi, 'initiale--grande')}</span>
+      <div class="profil-photo__actions">
+        <label class="btn btn--contour btn--petit"><input type="file" id="profil-fichier" accept="image/*" class="sr-only"> ${ICO.photo} Choisir une photo</label>
+        <button class="lien-ico" type="button" data-action="profil-photo-retirer"${moi.avatar ? '' : ' hidden'} id="profil-retirer">${ICO.corbeille} Retirer la photo</button>
+        <p class="erreur" id="profil-photo-err" role="alert" hidden>Cette image n’a pas pu être utilisée. Essayez une autre photo.</p>
+      </div>
+    </div>
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-identite"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-identite">Mes informations</h2>
+    <form class="formulaire carte-blanche carte-blanche--form" data-form="profil" novalidate>
+      <div class="champ"><label for="pf-prenom">Prénom</label>
+        <input id="pf-prenom" type="text" autocomplete="given-name" maxlength="30" required value="${p.prenom}" aria-describedby="pf-prenom-err"><p class="erreur" id="pf-prenom-err" hidden></p></div>
+      <div class="champ"><label for="pf-nom">Nom <span class="facultatif">(facultatif)</span></label>
+        <input id="pf-nom" type="text" autocomplete="family-name" maxlength="30" value="${p.nom || ''}" aria-describedby="pf-nom-err"><p class="erreur" id="pf-nom-err" hidden></p></div>
+      <div class="champ"><label for="pf-email">Adresse e-mail</label>
+        <input id="pf-email" type="email" autocomplete="email" maxlength="254" required value="${p.email || ''}" aria-describedby="pf-email-aide pf-email-err"><p class="aide" id="pf-email-aide">C’est votre identifiant de connexion. Seule la présidence la voit.</p><p class="erreur" id="pf-email-err" hidden></p></div>
+      <div class="champ" id="pf-actuel-champ" hidden>${champMdp('pf-actuel', 'Mot de passe actuel, pour confirmer le changement d’adresse').replace('required', '')}</div>
+      <p class="erreur erreur-envoi" id="pf-err" role="alert" hidden></p>
+      <button class="btn" type="submit">Enregistrer</button>
+    </form>
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-compte"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-compte">Mot de passe</h2>
     <form class="formulaire carte-blanche carte-blanche--form" data-form="mdp" novalidate>
       ${champMdp('mp-actuel', 'Mot de passe actuel')}
       ${champMdp('mp-nouveau', 'Nouveau mot de passe', 'Au moins 10 caractères. Vos autres appareils seront déconnectés.', 'new-password')}

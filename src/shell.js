@@ -38,6 +38,7 @@ const ROUTES = [
   [/^benevoles\/bureau\/inscription$/, 'benevoles', 'Rejoindre le bureau', pageInscriptionBureau],
   [/^benevoles\/bureau\/secours$/, 'benevoles', 'Accès perdu', pageSecours],
   [/^benevoles\/equipe$/, 'benevoles', 'Équipe', pageEquipe],
+  [/^benevoles\/profil$/, 'benevoles', 'Mon profil', pageProfil],
   [/^benevoles\/evenements$/, 'benevoles', 'Événements', pageEvenements],
   [/^benevoles\/evenements\/([\w-]+)$/, 'benevoles', 'Événement', pageEvenementForm],
   [/^benevoles\/evenement\/([\w-]+)$/, 'benevoles', 'Événement', pageEvenementPrive],

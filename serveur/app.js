@@ -9,7 +9,7 @@ import { Conflit, NonConfigure } from './stockage.js';
 import {
   OPERATIONS, OPERATIONS_BUREAU, OPERATIONS_PRESIDENT, etatInitial, etatPour, boiteVide, LIMITES, SUJETS, ALBUMS, texte,
   normaliserBoite, normaliserLot, deciderPhoto, photoPubliee, DECISIONS_PHOTO,
-  demanderBureau, secoursBureau,
+  demanderBureau, secoursBureau, modifierProfil,
 } from './regles.js';
 import {
   hacherMdp, mdpCorrect, mdpValide, emailNormalise, empreinteCompte, compteParId, compteParEmail, bureauPublic, MDP_MIN,
@@ -293,6 +293,65 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (r.erreur) return erreur(r.erreur);
     await journal.noter({ qui: acteurDe(r.valeur, { ...s, compte: r.compte }), action: 'bureau.mdp' });
     return reponse(200, { ok: true }, { cookies: [cookieBureau(request, r.compte, false)] });   // les autres appareils devront se reconnecter
+  }
+
+  /* ----- Profil personnel : prénom, nom, e-mail, photo ----- */
+  async function changerProfil(request) {
+    const s = await session(request);
+    if (!s || s.role !== 'bureau') return reponse(401, { erreur: 'session' });
+    const b = await corps(request);
+    if (!b) return erreur('invalide');
+    // Changer d'adresse e-mail (c'est l'identifiant de connexion) demande le mot de passe
+    if (emailNormalise(b.email) !== s.compte.email) {
+      const adresse = ip(request);
+      const t = maintenant();
+      if (echecsCode.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-essais' }, { entetes: { 'Retry-After': '600' } });
+      if (!(await mdpCorrect(b.actuel, s.compte))) { echecsCode.noter(adresse, t); await pause(pauseEchec); return erreur('mdp'); }
+    }
+    const r = await modifier(FICHIER_ETAT, etatInitial, e => modifierProfil(e, s.membre, b));
+    if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(r.champ ? { champ: r.champ } : {}) });
+    if (r.changes.length) await journal.noter({ qui: acteurDe(r.valeur, s), ...r.journal });
+    return reponse(200, { ok: true });
+  }
+
+  // Photo de profil : un carré JPEG déjà réduit par le navigateur ; l'ancienne image est effacée
+  async function changerAvatar(request) {
+    const s = await session(request);
+    if (!s || s.role !== 'bureau') return reponse(401, { erreur: 'session' });
+    let octets = null;
+    if ((request.headers.get('content-type') || '').startsWith('multipart/')) {
+      let f;
+      try { f = await request.formData(); } catch (e) { return erreur('invalide'); }
+      const fichier = f.get('fichier');
+      if (!fichier || typeof fichier === 'string') return erreur('invalide');
+      octets = Buffer.from(await fichier.arrayBuffer());
+      if (octets.length < 100 || octets.length > 600 * 1024 || octets[0] !== 0xff || octets[1] !== 0xd8 || octets[2] !== 0xff) return erreur('invalide');
+    }   // sans fichier : on retire la photo
+    const id = octets ? `av-${aleatoire(6)}${aleatoire(6)}` : null;
+    if (id) await stockage.ecrireOctets(`avatars/${id}.jpg`, octets, 'image/jpeg');
+    let ancien = null;
+    const r = await modifier(FICHIER_ETAT, etatInitial, e => {
+      const c = compteParId(e, s.membre);
+      if (!c || c.statut !== 'actif') return { erreur: 'interdit' };
+      ancien = c.avatar || null;
+      if (id) c.avatar = id; else delete c.avatar;
+      const m = e.membres.find(x => x.id === c.id);
+      if (m) { if (id) m.avatar = id; else delete m.avatar; }
+      return { donnees: { avatar: id } };
+    });
+    if (r.erreur) { if (id) await stockage.supprimer(`avatars/${id}.jpg`).catch(() => {}); return erreur(r.erreur); }
+    if (ancien) await stockage.supprimer(`avatars/${ancien}.jpg`).catch(() => {});
+    await journal.noter({ qui: acteurDe(r.valeur, s), action: 'bureau.profil', cible: { type: 'compte', id: s.membre, nom: s.compte.prenom }, detail: id ? 'photo' : 'photo retirée' });
+    return reponse(200, { avatar: id });
+  }
+  // Les photos de profil ne sont montrées qu'aux personnes connectées à l'espace
+  async function lireAvatar(request, id) {
+    const s = await session(request);
+    if (!s || !s.membre) return reponse(401, { erreur: 'session' });
+    if (!/^av-[\w-]{8,40}$/.test(id)) return erreur('introuvable');
+    const p = await stockage.lireOctets(`avatars/${id}.jpg`);
+    if (!p) return erreur('introuvable');
+    return new Response(p.octets, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' } });
   }
 
   async function secours(request) {
@@ -669,6 +728,10 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       if (chemin === 'bureau/connexion' && methode === 'POST') return await connexionBureau(request);
       if (chemin === 'bureau/inscription' && methode === 'POST') return await inscriptionBureau(request);
       if (chemin === 'bureau/mot-de-passe' && methode === 'POST') return await changerMotDePasse(request);
+      if (chemin === 'bureau/profil' && methode === 'POST') return await changerProfil(request);
+      if (chemin === 'bureau/avatar' && methode === 'POST') return await changerAvatar(request);
+      let av;
+      if ((av = chemin.match(/^avatar\/([\w-]+)$/)) && methode === 'GET') return await lireAvatar(request, av[1]);
       if (chemin === 'bureau/secours' && methode === 'POST') return await secours(request);
       if (chemin === 'espace/journal' && methode === 'GET') return await lireJournal(request, url);
       let ev;

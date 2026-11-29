@@ -139,6 +139,9 @@ site (facultative) et logo (déposé par glisser-déposer, facultatif). Sur le s
 *Nous contacter*) affiche leur logo, ou leur nom sans logo, avec un lien vers leur site dans un nouvel onglet.
 **Tant qu'il n'y a aucun partenaire, la rubrique n'apparaît pas.** Données : `espace/partenaires.json` et `partenaires/`
 (logos) ; code : `serveur/partenaires.js`.
+À la saisie de l'adresse du site, le serveur cherche tout seul son logo (`apple-touch-icon`, icône, image de partage, puis
+`favicon.ico`) ; on peut ensuite le remplacer, le retirer, ou relancer la recherche (`serveur/logo.js`, refuse toute adresse
+interne).
 
 ### Les fêtes du site
 

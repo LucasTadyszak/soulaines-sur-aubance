@@ -1182,7 +1182,9 @@ function formulairePartenaire(p) {
       <p class="erreur" id="pt-nom-err" hidden>Indiquez le nom du partenaire (2 caractères au moins).</p></div>
     <div class="champ"><label for="pt-site">Adresse de son site <span class="facultatif">(facultatif)</span></label>
       <input id="pt-site" type="url" inputmode="url" maxlength="300" placeholder="https://www.exemple.fr" value="${val(p ? p.site : '')}" aria-describedby="pt-site-aide pt-site-err" autocomplete="off">
-      <p class="aide" id="pt-site-aide">Le logo (ou le nom) mènera à cette page, dans un nouvel onglet.</p>
+      <p class="aide" id="pt-site-aide">Le logo (ou le nom) mènera à cette page, dans un nouvel onglet. Le logo du site est cherché tout seul ; vous pouvez ensuite le remplacer.</p>
+      <button class="lien-ico" type="button" id="pt-chercher" data-action="partenaire-logo-chercher">${ICO.photo} Chercher le logo sur ce site</button>
+      <p class="aide" id="pt-chercher-etat" role="status" hidden></p>
       <p class="erreur" id="pt-site-err" hidden>Cette adresse n’est pas valide. Exemple : https://www.exemple.fr</p></div>
     <div class="champ champ--image">
       <span class="etiquette" id="pt-image-titre">Logo <span class="facultatif">(facultatif)</span></span>
@@ -1234,6 +1236,34 @@ function retirerLogo(f) {
   marquer(null, $('#pt-image-err', f), false);
   apercuLogo(f);
 }
+// Cherche le logo du site saisi (côté serveur) ; sans `forcer`, on ne remplace pas un logo déjà choisi
+async function chercherLogoSite(f, forcer) {
+  const etat = $('#pt-chercher-etat', f);
+  const site = adresseSaisie($('#pt-site', f).value);
+  const dit = t => { etat.textContent = t; etat.hidden = !t; };
+  if (!site || !siteValide(site)) { if (forcer) { marquer($('#pt-site', f), $('#pt-site-err', f), true); $('#pt-site', f).focus(); } return; }
+  if (!forcer && $('#pt-image', f).value) return;
+  if (f.dataset.cherche === site && !forcer) return;
+  f.dataset.cherche = site;
+  const depot = $('#pt-depot', f);
+  dit('Recherche du logo…');
+  depot.setAttribute('aria-busy', 'true');
+  const r = await appelApi('GET', `/api/espace/partenaire-logo?site=${encodeURIComponent(site)}`);
+  depot.removeAttribute('aria-busy');
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) { dit(r.statut === 0 ? MESSAGES_ERREUR.reseau : 'Aucun logo trouvé sur ce site : déposez-en un vous-même.'); return; }
+  try {
+    const octets = Uint8Array.from(atob(r.donnees.donnees), c => c.charCodeAt(0));
+    dit('Logo trouvé sur le site. Vous pouvez le remplacer ou le retirer.');
+    await deposerLogo(f, new File([octets], 'logo', { type: r.donnees.type }));
+  } catch (e) { dit('Le logo trouvé n’a pas pu être lu : déposez-en un vous-même.'); }
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'pt-site') return;
+  const f = ev.target.closest('form');
+  if (f) chercherLogoSite(f, false);
+});
+
 // « exemple.fr » est accepté : on complète en https
 const adresseSaisie = v => { const t = v.trim(); return !t ? '' : /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`; };
 const siteValide = v => { if (!v) return true; try { const u = new URL(v); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && !u.username && !u.password; } catch (e) { return false; } };

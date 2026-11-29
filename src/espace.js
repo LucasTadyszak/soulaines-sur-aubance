@@ -89,8 +89,9 @@ async function chargerBoite() {
 }
 /* ---------- Site : les fêtes en vigueur et le bureau viennent du back-end (le bureau peut les modifier) ----------
    Les pages construites à la publication servent de point de départ ; si le back-end répond autre chose, on met à jour sur place. */
-function appliquerEvenements(liste, bureau, prives, albums, association) {
+function appliquerEvenements(liste, bureau, prives, albums, association, partenaires) {
   let change = false;
+  if (Array.isArray(partenaires) && JSON.stringify(partenaires) !== JSON.stringify(PARTENAIRES)) { PARTENAIRES.splice(0, PARTENAIRES.length, ...partenaires); change = true; }
   if (Array.isArray(association) && JSON.stringify(association) !== JSON.stringify(ASSOCIATION)) { ASSOCIATION.splice(0, ASSOCIATION.length, ...association); change = true; }
   if (Array.isArray(albums) && JSON.stringify(albums) !== JSON.stringify(ALBUMS)) { ALBUMS.splice(0, ALBUMS.length, ...albums); change = true; }
   if (Array.isArray(prives) && JSON.stringify(prives) !== JSON.stringify(PRIVES)) { PRIVES.splice(0, PRIVES.length, ...prives); change = true; }
@@ -107,7 +108,7 @@ function chargerEvenements() {
   if (!CHARGEMENT_EVENEMENTS) {
     CHARGEMENT_EVENEMENTS = appelApi('GET', '/api/evenements').then(r => {
       EVENEMENTS_LUS = true;
-      return r.ok && r.donnees ? appliquerEvenements(r.donnees.evenements, r.donnees.bureau, undefined, r.donnees.albums, r.donnees.association) : false;
+      return r.ok && r.donnees ? appliquerEvenements(r.donnees.evenements, r.donnees.bureau, undefined, r.donnees.albums, r.donnees.association, r.donnees.partenaires) : false;
     });
   }
   return CHARGEMENT_EVENEMENTS;
@@ -178,7 +179,7 @@ async function connecter(f) {
     role = r.donnees.role;
     MEMBRES.splice(0, MEMBRES.length, ...proteger(r.donnees.membres));
   } else {
-    role = CODES[code.toUpperCase()];
+    role = CODES_ESSAI[code.toUpperCase()];
     if (marquer(i, $('#code-err'), !role)) { i.focus(); return; }
   }
   SESSION = { role };
@@ -316,10 +317,147 @@ async function operer(nom, args) {
 }
 
 /* ---------- Suivi des tâches : avancement, commentaires, pièces jointes ---------- */
-async function changerAvancement(id, statut) {
+
+/* Planning : le tiroir des étapes terminées (ouvert ou fermé, il le reste d'un affichage à l'autre) */
+function basculerTiroir(bouton, eid) {
+  const t = bouton.closest('.termines');
+  const ouvert = t.dataset.ouvert !== 'true';
+  t.dataset.ouvert = String(ouvert);
+  bouton.setAttribute('aria-expanded', String(ouvert));
+  if (ouvert) TERMINEES_OUVERTES.add(eid || bouton.dataset.id); else TERMINEES_OUVERTES.delete(eid || bouton.dataset.id);
+}
+function clignoter(li) {
+  li.classList.remove('etape--flash'); void li.offsetWidth; li.classList.add('etape--flash');
+  setTimeout(() => li.classList.remove('etape--flash'), 1400);
+}
+// Saut vers une étape (case d'avancement, « Prochaine étape ») ; une étape rangée dans le tiroir : on l'ouvre d'abord
+async function allerEtape(id) {
+  const li = $(`.etape[data-etape="${id}"]`);
+  if (!li) return;
+  const t = li.closest('.termines');
+  if (t && t.dataset.ouvert !== 'true') { basculerTiroir($('.termines__bascule', t)); await attendre(animationsPermises() ? 520 : 0); }
+  li.scrollIntoView({ block: 'center', behavior: animationsPermises() ? 'smooth' : 'auto' });
+  clignoter(li);
+}
+
+/* Planning : mouvements d'une étape qui passe à « Terminé » (ou qui en sort). Ils jouent sur la page
+   affichée ; la page est ensuite redessinée avec les nouvelles données (sans animation si l'appareil la refuse). */
+const COURBE_ETAPE = 'cubic-bezier(.28, .11, .32, 1)';
+function replierLigne(el) {
+  if (!el.animate) return Promise.resolve();
+  const cs = getComputedStyle(el), h = el.getBoundingClientRect().height;
+  el.style.overflow = 'hidden';
+  return el.animate([
+    { height: `${h}px`, opacity: 1, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, borderTopWidth: cs.borderTopWidth },
+    { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px' },
+  ], { duration: 460, easing: COURBE_ETAPE, fill: 'forwards' }).finished.catch(() => {});
+}
+function deplierLigne(el) {
+  if (!el.animate || !animationsPermises()) return;
+  const cs = getComputedStyle(el), h = el.getBoundingClientRect().height;
+  el.style.overflow = 'hidden';
+  el.animate([
+    { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px' },
+    { height: `${h}px`, opacity: 1, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom },
+  ], { duration: 460, easing: COURBE_ETAPE }).finished.then(() => { el.style.overflow = ''; }).catch(() => {});
+}
+// La pastille de l'étape s'envole vers le tiroir et atterrit à la place de la prochaine pastille (ou en haut de la liste s'il n'existe pas encore)
+function cibleVol() {
+  const pu = $('.termines__puces');
+  if (!pu || !pu.offsetParent) { const z = $('.liste-etapes').getBoundingClientRect(); return { left: z.left + 44, top: z.top + 8, width: 30, height: 30 }; }
+  const r = pu.getBoundingClientRect(), complet = $$('.puce', pu).length >= 4;
+  return { left: complet ? r.right - 30 : r.right - 4, top: r.top + (r.height - 30) / 2, width: 30, height: 30 };
+}
+function volerVers(depuis, b) {
+  if (!depuis || !document.body.animate) return;
+  const a = depuis.getBoundingClientRect();
+  const rond = document.createElement('span');
+  rond.className = 'vol'; rond.setAttribute('aria-hidden', 'true'); rond.innerHTML = ICO.ok;
+  Object.assign(rond.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` });
+  document.body.append(rond);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+  const dy = Math.min(Math.max(b.top + b.height / 2, 24), innerHeight - 40) - (a.top + a.height / 2);
+  rond.animate([
+    { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+    { transform: `translate(${dx * 0.3}px, ${dy * 0.3 - 60}px) scale(1.3)`, opacity: 1, offset: 0.35 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.55)`, opacity: 0.95 },
+  ], { duration: 900, easing: 'cubic-bezier(.45, .05, .3, 1)' }).finished.then(() => rond.remove(), () => rond.remove());
+}
+// Cases, anneau de la prochaine étape et chiffres, mis à jour sur la page affichée
+function majAvance() {
+  const segs = $$('.seg'), faites = segs.filter(x => x.classList.contains('seg--fait')).length;
+  const prochaine = segs.find(x => !x.classList.contains('seg--fait'));
+  segs.forEach(x => x.classList.toggle('seg--suite', x === prochaine));
+  const ch = $('.avance__chiffres');
+  if (!ch || !segs.length) return;
+  $('b', ch).textContent = `${faites} sur ${segs.length}`;
+  const pct = $('span', ch); if (pct) pct.textContent = ` · ${Math.round(100 * faites / segs.length)} %`;
+}
+async function animerAvancement(id, avant, apres) {
+  const li = $(`.etape[data-etape="${id}"]`), seg = $(`.seg[data-id="${id}"]`);
+  if (!li || !seg) return;
+  const etiquette = $('.avancement', li);
+  if (etiquette) etiquette.className = `avancement avancement--${apres}`;
+  seg.classList.toggle('seg--fait', apres === 'termine');
+  seg.classList.toggle('seg--cours', apres === 'en-cours');
+  majAvance();
+  if (avant !== 'termine' && apres === 'termine') {
+    // la ligne se coche et se barre, la case se remplit, la pastille s'envole vers le tiroir, la ligne se replie
+    const rond = $('.etape__num', li);
+    li.classList.add('etape--fait-anim');
+    rond.innerHTML = ICO.ok.replace('class="ico"', 'class="ico coche"');
+    const suite = $('.avance__suite'); if (suite) suite.classList.add('suite--sort');
+    await attendre(300);
+    volerVers(rond, cibleVol());
+    await attendre(350);
+    const phase = li.closest('.phase');
+    await replierLigne(phase && $$('.etape', phase).length === 1 ? phase : li);
+  } else if (avant === 'termine' && apres !== 'termine') {
+    // l'étape est rouverte : elle quitte le tiroir
+    const t = li.closest('.termines');
+    await replierLigne(t && $$('.etape', t).length === 1 ? t : li);
+  }
+}
+// Après le redessin de la page : le tiroir et son compteur réagissent, l'étape rouverte reprend sa place
+function apresAvancement(id, avant, apres, { avaitFocus, avaitTiroir }) {
+  const anime = animationsPermises();
+  const suite = $('.avance__suite');
+  if (anime && suite && (avant === 'termine') !== (apres === 'termine')) suite.classList.add('suite--entre');
+  if (avant !== 'termine' && apres === 'termine') {
+    const t = $('.termines');
+    if (t && anime) {
+      if (!avaitTiroir) t.classList.add('termines--arrive');
+      $('.termines__n', t).classList.add('termines__n--rebond');
+      const puce = $(`.puce[data-s="${id}"]`, t) || $('.puce--plus', t);
+      if (puce) puce.classList.add('puce--nouvelle');
+      const li = $(`.etape[data-etape="${id}"]`, t);
+      if (li && t.dataset.ouvert === 'true') { deplierLigne(li); clignoter(li); }
+    }
+    // la ligne a disparu avec le menu qui avait le focus : il passe au tiroir
+    if (avaitFocus) { const b = $('.termines__bascule'); if (b) b.focus({ preventScroll: true }); }
+  } else if (avant === 'termine' && apres !== 'termine') {
+    const li = $(`.etape[data-etape="${id}"]`);
+    if (!li) return;
+    if (anime) { deplierLigne(li); clignoter(li); }
+    if (avaitFocus) { const sel = $('select', li); if (sel) sel.focus({ preventScroll: true }); }
+  }
+}
+let FILE_AVANCEMENT = Promise.resolve();   // les changements s'enchaînent : une animation à la fois
+function changerAvancement(id, statut) {
+  FILE_AVANCEMENT = FILE_AVANCEMENT.then(() => appliquerAvancement(id, statut)).catch(() => {});
+  return FILE_AVANCEMENT;
+}
+async function appliquerAvancement(id, statut) {
+  const { s } = trouverEtape(id);
+  const avant = (s && s.statut) || 'a-faire';
   const r = await operer('etape-avancement', { id, statut });
+  if (!r.ok) { rendre({ garderScroll: true }); return; }
+  const li = $(`.etape[data-etape="${id}"]`);
+  const contexte = { avaitFocus: !!li && li.contains(document.activeElement), avaitTiroir: !!$('.termines') };
+  if (animationsPermises()) await animerAvancement(id, avant, statut);
   rendre({ garderScroll: true });
-  if (r.ok) toast({ 'a-faire': 'Tâche remise à faire.', 'en-cours': 'Tâche en cours.', termine: 'Tâche terminée. Merci !' }[statut]);
+  apresAvancement(id, avant, statut, contexte);
+  toast({ 'a-faire': 'Tâche remise à faire.', 'en-cours': 'Tâche en cours.', termine: 'Tâche terminée. Merci !' }[statut]);
 }
 async function envoyerSuivi(f) {
   const id = f.dataset.etape;
@@ -1030,3 +1168,163 @@ async function supprimerEvenement(f) {
   aller('#/benevoles/evenements');
   toast(`« ${e ? e.titre : 'L’événement'} » est supprimé.`);
 }
+
+
+/* ----- Partenaires du site (présidence) : ajout, modification, suppression, logo déposé en glissant ----- */
+const partenaireDe = id => PARTENAIRES.find(p => p.id === id);
+const logoPartenaire = id => `<img class="illu-perso illu-perso--logo" src="/api/partenaire-image/${echapper(id)}" alt="">`;
+
+function formulairePartenaire(p) {
+  const image = p ? p.image : '';
+  return `<form class="formulaire" id="form-partenaire" data-form="partenaire" data-id="${p ? echapper(p.id) : ''}" novalidate>
+    <div class="champ"><label for="pt-nom">Nom du partenaire</label>
+      <input id="pt-nom" type="text" maxlength="60" value="${val(p ? p.nom : '')}" required aria-describedby="pt-nom-err" autocomplete="off">
+      <p class="erreur" id="pt-nom-err" hidden>Indiquez le nom du partenaire (2 caractères au moins).</p></div>
+    <div class="champ"><label for="pt-site">Adresse de son site <span class="facultatif">(facultatif)</span></label>
+      <input id="pt-site" type="url" inputmode="url" maxlength="300" placeholder="https://www.exemple.fr" value="${val(p ? p.site : '')}" aria-describedby="pt-site-aide pt-site-err" autocomplete="off">
+      <p class="aide" id="pt-site-aide">Le logo (ou le nom) mènera à cette page, dans un nouvel onglet. Le logo du site est cherché tout seul ; vous pouvez ensuite le remplacer.</p>
+      <button class="lien-ico" type="button" id="pt-chercher" data-action="partenaire-logo-chercher">${ICO.photo} Chercher le logo sur ce site</button>
+      <p class="aide" id="pt-chercher-etat" role="status" hidden></p>
+      <p class="erreur" id="pt-site-err" hidden>Cette adresse n’est pas valide. Exemple : https://www.exemple.fr</p></div>
+    <div class="champ champ--image">
+      <span class="etiquette" id="pt-image-titre">Logo <span class="facultatif">(facultatif)</span></span>
+      <div class="depot" id="pt-depot" role="group" aria-labelledby="pt-image-titre" aria-describedby="pt-image-err">
+        <div class="depot__apercu" id="pt-apercu">${image ? logoPartenaire(image) : ICO.photo}</div>
+        <div class="depot__texte">
+          <p class="depot__titre">Glissez le logo ici</p>
+          <p class="meta">ou</p>
+          <label class="btn btn--contour btn--petit depot__choix"><input type="file" id="pt-fichier" accept="image/*" class="sr-only"> ${ICO.photo} Choisir une image</label>
+          <button class="lien-ico" type="button" id="pt-retirer" data-action="partenaire-logo-retirer"${image ? '' : ' hidden'}>${ICO.corbeille} Retirer le logo</button>
+        </div>
+      </div>
+      <input type="hidden" id="pt-image" value="${val(image)}">
+      <p class="aide">Sans logo, le nom du partenaire est affiché.</p>
+      <p class="erreur" id="pt-image-err" hidden>Cette image n’a pas pu être lue ou envoyée : essayez-en une autre.</p></div>
+    <p class="erreur erreur-envoi" id="pt-err" role="alert" hidden></p></form>`;
+}
+function ouvrirPartenaire(id) {
+  const p = id ? partenaireDe(id) : null;
+  if (id && !p) return;
+  feuille(p ? 'Modifier le partenaire' : 'Nouveau partenaire', formulairePartenaire(p), { valider: 'Enregistrer', formulaire: 'form-partenaire' });
+}
+function apercuLogo(f, locale) {
+  const id = $('#pt-image', f).value;
+  $('#pt-apercu', f).innerHTML = locale ? `<img class="illu-perso illu-perso--logo" src="${locale}" alt="">` : id ? logoPartenaire(id) : ICO.photo;
+  $('#pt-retirer', f).hidden = !id;
+}
+async function deposerLogo(f, fichier) {
+  const depot = $('#pt-depot', f);
+  const echec = () => { marquer(null, $('#pt-image-err', f), true); apercuLogo(f); };
+  marquer(null, $('#pt-image-err', f), false);
+  if (!fichier || !/^image\//.test(fichier.type)) { echec(); return; }
+  depot.setAttribute('aria-busy', 'true');
+  try {
+    const blob = await reduirePhoto(fichier, 600, 0.9, false, '#ffffff');   // fond blanc : un logo transparent ne devient pas noir
+    const apercu = await blobEnDonnees(blob);
+    apercuLogo(f, apercu);
+    const fd = new FormData();
+    fd.append('fichier', blob, 'logo.jpg');
+    const r = await appelApi('POST', '/api/espace/partenaire-image', fd);
+    if (r.statut === 401) { sessionExpiree(); return; }
+    if (!r.ok) { echec(); return; }
+    $('#pt-image', f).value = r.donnees.image;
+    apercuLogo(f, apercu);
+  } catch (e) { echec(); } finally { depot.removeAttribute('aria-busy'); }
+}
+function retirerLogo(f) {
+  $('#pt-image', f).value = '';
+  marquer(null, $('#pt-image-err', f), false);
+  apercuLogo(f);
+}
+// Cherche le logo du site saisi (côté serveur) ; sans `forcer`, on ne remplace pas un logo déjà choisi
+async function chercherLogoSite(f, forcer) {
+  const etat = $('#pt-chercher-etat', f);
+  const site = adresseSaisie($('#pt-site', f).value);
+  const dit = t => { etat.textContent = t; etat.hidden = !t; };
+  if (!site || !siteValide(site)) { if (forcer) { marquer($('#pt-site', f), $('#pt-site-err', f), true); $('#pt-site', f).focus(); } return; }
+  if (!forcer && $('#pt-image', f).value) return;
+  if (f.dataset.cherche === site && !forcer) return;
+  f.dataset.cherche = site;
+  const depot = $('#pt-depot', f);
+  dit('Recherche du logo…');
+  depot.setAttribute('aria-busy', 'true');
+  const r = await appelApi('GET', `/api/espace/partenaire-logo?site=${encodeURIComponent(site)}`);
+  depot.removeAttribute('aria-busy');
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) { dit(r.statut === 0 ? MESSAGES_ERREUR.reseau : 'Aucun logo trouvé sur ce site : déposez-en un vous-même.'); return; }
+  try {
+    const octets = Uint8Array.from(atob(r.donnees.donnees), c => c.charCodeAt(0));
+    dit('Logo trouvé sur le site. Vous pouvez le remplacer ou le retirer.');
+    await deposerLogo(f, new File([octets], 'logo', { type: r.donnees.type }));
+  } catch (e) { dit('Le logo trouvé n’a pas pu être lu : déposez-en un vous-même.'); }
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'pt-site') return;
+  const f = ev.target.closest('form');
+  if (f) chercherLogoSite(f, false);
+});
+
+// « exemple.fr » est accepté : on complète en https
+const adresseSaisie = v => { const t = v.trim(); return !t ? '' : /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`; };
+const siteValide = v => { if (!v) return true; try { const u = new URL(v); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && !u.username && !u.password; } catch (e) { return false; } };
+async function enregistrerPartenaire(f) {
+  const nom = $('#pt-nom', f).value.trim();
+  const site = adresseSaisie($('#pt-site', f).value);
+  const kos = [marquer($('#pt-nom', f), $('#pt-nom-err', f), nom.length < 2), marquer($('#pt-site', f), $('#pt-site-err', f), !siteValide(site))];
+  if (kos.includes(true)) { $$('[aria-invalid="true"]', f)[0].focus(); return; }
+  const id = f.dataset.id;
+  const bouton = $('button[type=submit]', f) || $('button[type=submit][form="form-partenaire"]');
+  if (bouton) bouton.disabled = true;
+  const r = await appelApi('POST', `/api/espace/partenaire/${id ? 'modifier' : 'creer'}`, { id: id || undefined, donnees: { nom, site, image: $('#pt-image', f).value } });
+  if (bouton) bouton.disabled = false;
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) {
+    if (r.erreur === 'invalide' && r.donnees && r.donnees.champ === 'site') { marquer($('#pt-site', f), $('#pt-site-err', f), true); $('#pt-site', f).focus(); return; }
+    messageForm(f, '#pt-err', r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === 'plein' ? 'Il y a déjà trop de partenaires : supprimez-en.' : r.erreur === 'interdit' ? 'Seule la présidence gère les partenaires.' : 'L’enregistrement n’a pas abouti : vérifiez les champs.');
+    return;
+  }
+  fermerFeuille();
+  appliquerEvenements(undefined, undefined, undefined, undefined, undefined, r.donnees.partenaires);
+  rendre({ garderScroll: true });
+  toast(`« ${nom} » est ${id ? 'enregistré' : 'ajouté au site'}.`);
+}
+function confirmerSuppressionPartenaire(id) {
+  const p = partenaireDe(id);
+  if (!p) return;
+  feuille('Supprimer ?', `<form class="formulaire" id="form-sup-part" data-form="partenaire-sup" data-id="${echapper(id)}" novalidate>
+    <p><b>${echapper(p.nom)}</b></p><p class="meta">Il disparaît du site${PARTENAIRES.length === 1 ? ' (la rubrique « Nos partenaires » sera masquée)' : ''}.</p></form>`, { valider: 'Supprimer', formulaire: 'form-sup-part', danger: true });
+}
+async function supprimerPartenaire(f) {
+  const id = f.dataset.id;
+  const p = partenaireDe(id);
+  const r = await appelApi('POST', '/api/espace/partenaire/supprimer', { id });
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) { toast(MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'La suppression n’a pas abouti.'); return; }
+  fermerFeuille();
+  appliquerEvenements(undefined, undefined, undefined, undefined, undefined, r.donnees.partenaires);
+  rendre({ garderScroll: true });
+  toast(`« ${p ? p.nom : 'Le partenaire'} » est supprimé.`);
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'pt-fichier') return;
+  const f = ev.target.closest('form');
+  if (f) deposerLogo(f, ev.target.files[0]).then(() => { ev.target.value = ''; });
+});
+['dragenter', 'dragover'].forEach(nom => document.addEventListener(nom, ev => {
+  const d = ev.target.closest && ev.target.closest('#pt-depot');
+  if (!d) return;
+  ev.preventDefault();
+  d.classList.add('depot--survol');
+}));
+document.addEventListener('dragleave', ev => {
+  const d = ev.target.closest && ev.target.closest('#pt-depot');
+  if (d && !d.contains(ev.relatedTarget)) d.classList.remove('depot--survol');
+});
+document.addEventListener('drop', ev => {
+  const d = ev.target.closest && ev.target.closest('#pt-depot');
+  if (!d) return;
+  ev.preventDefault();
+  d.classList.remove('depot--survol');
+  const f = d.closest('form');
+  if (f && ev.dataTransfer.files[0]) deposerLogo(f, ev.dataTransfer.files[0]);
+});

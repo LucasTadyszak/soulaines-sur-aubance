@@ -18,6 +18,10 @@ const dateAbregee = iso => { const x = d(iso); return `${jourTxt(x)} ${MOIS_COUR
 const dateMois = iso => { const x = d(iso); return `${cap(MOIS[x.getMonth()])} ${x.getFullYear()}`; };
 const jourZero = () => new Date(AUJOURDHUI.getFullYear(), AUJOURDHUI.getMonth(), AUJOURDHUI.getDate());
 const joursAvant = iso => Math.round((d(iso) - jourZero()) / 86400000);
+// Un événement sur plusieurs jours reste « en cours » jusqu'à son dernier jour : on se fie à la date de fin, pas à celle de début
+const finEvt = e => e.dateFin && e.dateFin > e.date ? e.dateFin : e.date;
+const evtTermine = e => joursAvant(finEvt(e)) < 0;
+const statutEvt = e => { const j = joursAvant(e.date); return j > 0 ? `J-${j}` : evtTermine(e) ? '' : 'Aujourd’hui'; };
 const evt = id => EVENEMENTS.find(e => e.id === id);
 // Public ou privé (le bureau gère les deux)
 const evtTous = id => evt(id) || PRIVES.find(e => e.id === id);
@@ -45,7 +49,7 @@ const SAISONS = [
 
 /* ---------- Dates : ce qui est à venir, ce qui est passé ---------- */
 const parDateEvt = (a, b) => a.date.localeCompare(b.date);
-const prochainsEvenements = () => EVENEMENTS.filter(e => joursAvant(e.date) >= 0).sort(parDateEvt);
+const prochainsEvenements = () => EVENEMENTS.filter(e => !evtTermine(e)).sort(parDateEvt);
 const anneesAlbums = () => [...new Set(albumsPublics().map(a => a.annee))].sort((a, b) => b - a);
 const anneeDe = liste => (liste[0] ? d(liste[0].date) : AUJOURDHUI).getFullYear();
 // Site en ligne : l'agenda (programmation annuelle) est réservé aux membres du bureau et aux bénévoles
@@ -53,14 +57,39 @@ const AGENDA_RESERVE = MODE === 'production';
 // La lettre du comité n'est que sur l'accueil : « Être prévenu » y mène, jusqu'au formulaire
 const LIEN_LETTRE = '#/?ancre=lettre';
 const versReservations = () => (AGENDA_RESERVE ? ['#/reservations', 'Voir les réservations'] : ['#/agenda', 'Voir l’agenda']);
-const jTxt = j => (j === 0 ? 'Aujourd’hui' : `J-${j}`);
 // « Bientôt » devient « ouvert » à la date d'ouverture, sans rien modifier dans les contenus
 const statutDe = e => (e.statut === 'bientot' && e.ouverture && new Date(`${e.ouverture}T${e.ouvertureHeure || '00:00'}`) <= new Date() ? 'ouvert' : e.statut);
 // « le 1 mars » ou « le 1 mars à 18 h »
-const ouvertureTexte = e => `${dateCourte(e.ouverture)}${e.ouvertureHeure ? ` à ${e.ouvertureHeure.replace(':00', ' h').replace(':', ' h ')}` : ''}`;
+const ouvertureTexte = e => (e.ouverture
+  ? `Ouverture le ${dateCourte(e.ouverture)}${e.ouvertureHeure ? ` à ${e.ouvertureHeure.replace(':00', ' h').replace(':', ' h ')}` : ''}`
+  : 'Ouverture prochainement');
 const echapper = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* Description d'un événement : du HTML déjà nettoyé par le serveur (mise en forme du bureau), ou un ancien texte brut */
+const resumeHtml = r => { const t = String(r == null ? '' : r).trim(); return /<\/?[a-z][^>]*>/i.test(t) ? t : !t ? '' : t.split(/\n{2,}/).map(x => `<p>${echapper(x.trim()).replace(/\n/g, '<br>')}</p>`).join(''); };
+// Le même texte sans mise en forme (agenda, résumé pour les moteurs de recherche) ; lignes : garde les retours à la ligne
+const resumeTexte = (r, lignes = false) => {
+  const t = String(r == null ? '' : r).replace(/<(br|\/p|\/li|\/h2|\/h3|\/blockquote|hr)\b[^>]*>/gi, lignes ? '\n' : ' ').replace(/<[^>]*>/g, '')
+    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (m, c) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': '’', nbsp: ' ' }[c]));
+  return (lignes ? t.replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n') : t.replace(/\s+/g, ' ')).trim();
+};
 // Réservation en ligne : toujours « ouverte » dans les maquettes ; sur le site, seulement si un lien HelloAsso est renseigné
 const enLigne = e => MODE !== 'production' || !!e.helloasso;
+// Carte de profil d'un réseau social : logo, nom, identifiant et petite icône qui renvoie vers le réseau
+function integrationReseau(reseau, nom, url) {
+  let u;
+  try { u = new URL(url); } catch { u = null; }
+  const ok = !!u && u.protocol === 'https:';
+  const identifiant = reseau === 'instagram' && ok ? '@' + u.pathname.split('/').filter(Boolean)[0] : 'Page Facebook';
+  const titre = reseau === 'instagram' ? 'CDF Soulaines-sur-Aubance' : 'Comité des Fêtes de Soulaines-sur-Aubance';
+  const texte = reseau === 'instagram' ? 'Les coulisses en images' : 'Les nouvelles du comité';
+  const carte = `<img class="reseau__logo" src="${LOGO}" alt="" width="64" height="64">
+    <div class="reseau__texte"><b>${titre}</b><span>${identifiant}</span><span>${texte}</span></div>
+    <span class="reseau__ico reseau__ico--${reseau}" aria-hidden="true">${ICO[reseau]}</span>`;
+  return ok
+    ? `<a class="reseau carte-blanche" href="${url}" target="_blank" rel="noopener" aria-label="${nom} : ${titre} (ouvre ${nom} dans un nouvel onglet)">${carte}</a>`
+    : `<div class="reseau carte-blanche">${carte}</div>`;
+}
+
 // Adresse du formulaire HelloAsso à intégrer (iframe) : uniquement une page https helloasso.com, sinon rien
 function urlWidgetHelloAsso(url) {
   try {
@@ -96,7 +125,7 @@ function prixPastille(e) {
 function boutonResa(e, petit = false) {
   const taille = petit ? ' btn--petit' : '';
   if (statutDe(e) === 'bientot') {
-    return `<div class="resa-ligne"><p class="prix prix--attente">${ICO.heure}<span>Ouverture le ${ouvertureTexte(e)}</span></p>
+    return `<div class="resa-ligne"><p class="prix prix--attente">${ICO.heure}<span>${ouvertureTexte(e)}</span></p>
       <a class="btn btn--contour${taille}" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`;
   }
   return `<div class="resa-ligne">${prixBloc(e)}<a class="btn${taille}" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
@@ -196,15 +225,15 @@ function bandeLettre() {
 /* ---------- Accueil ---------- */
 // Prochaine fête : grande image colorée avec son drapeau de date, puis titre, infos pratiques et réservation
 function vedette(e) {
-  const j = joursAvant(e.date);
+  const st = statutEvt(e);
   const x = d(e.date);
   return `<article class="une" aria-labelledby="une-titre">
     <a class="une__img fond-fete fond-fete--1" href="#/evenement/${e.id}" tabindex="-1" aria-hidden="true">${illuEvt(e, 'illu--vivant')}
       <span class="drapeau drapeau--grand"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span></a>
     <div class="une__corps">
-      <p class="une__sur"><span class="une__etiquette">Prochain événement</span>${j >= 0 ? ` <span class="statut">${jTxt(j)}</span>` : ''}</p>
+      <p class="une__sur"><span class="une__etiquette">Prochain événement</span>${st ? ` <span class="statut">${st}</span>` : ''}</p>
       <h2 class="une__titre" id="une-titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h2>
-      ${e.resume ? `<p class="une__resume">${e.resume}</p>` : ''}
+      ${e.resume ? `<div class="une__resume riche">${resumeHtml(e.resume)}</div>` : ''}
       <ul class="une__infos">
         <li>${ICO.date}<span>${cap(dateLongue(e.date))}</span></li>
         ${e.heure ? `<li>${ICO.heure}<span>${e.heure}</span></li>` : ''}
@@ -240,7 +269,12 @@ function carteEvt(e, k) {
   </li>`;
 }
 
+// Assemblée générale à venir : événement purement associatif, montré sur l'accueil et sur « Le comité »
+const assoAVenir = () => ASSOCIATION.filter(x => joursAvant(x.dateFin || x.date) >= 0).sort((a, b) => a.date.localeCompare(b.date) || a.debut.localeCompare(b.debut));
+const carteAsso = x => `<div class="ag carte-blanche">${tuile(x.date)}<div><p class="ag__titre">${x.titre}</p><p class="meta">${x.heure} / ${x.lieu}</p></div></div>`;
+
 function pageAccueil() {
+  const asso = assoAVenir();
   const prochains = prochainsEvenements();
   const albums = albumsPublics().filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
   const suite = prochains.slice(1, 6);
@@ -258,6 +292,12 @@ function pageAccueil() {
     <h2 class="titre-orne" id="t-prochains">Prochains événements</h2>
     <ul class="evts">${suite.map(carteEvt).join('')}</ul>
     <p class="lien-suite"><a class="lien-ico" href="${versReservations()[0]}">Tous nos événements à venir ${ICO.suivant}</a></p>
+  </div></section>` : ''}
+
+  ${asso.length ? `<section class="bloc bloc--fete" aria-labelledby="t-asso-accueil"><div class="wrap">
+    <h2 class="titre-orne" id="t-asso-accueil">L’association</h2>
+    ${asso.map(carteAsso).join('')}
+    <p class="lien-suite"><a class="lien-ico" href="#/le-comite">Découvrir le comité ${ICO.suivant}</a></p>
   </div></section>` : ''}
 
   <section class="bloc bloc--fete" aria-labelledby="t-aide"><div class="wrap"><div class="coupdemain panneau-doux panneau-fete">
@@ -319,8 +359,7 @@ function pageAgenda() {
 function pageEvenement(id) {
   const e = evt(id);
   if (!e) return null;
-  const j = joursAvant(e.date);
-  const passee = j < 0;
+  const passee = evtTermine(e);
   const album = albumsPublics().find(a => a.id === `${e.id}-${d(e.date).getFullYear()}`);
   const fh = h => h === '23:59' ? 'minuit' : h.replace(':00', ' h').replace(':', ' h ');
   const quand = e.dateFin && e.dateFin > e.date
@@ -338,11 +377,11 @@ function pageEvenement(id) {
         <div class="affiche__haut">
           ${tuile(e.date, true)}
           <div>
-            <p class="vedette__sur">${e.categorie}${passee ? ' <span class="statut statut--passee">Terminée</span>' : ` <span class="statut">${jTxt(j)}</span>`}</p>
+            <p class="vedette__sur">${e.categorie}${passee ? ' <span class="statut statut--passee">Terminée</span>' : ` <span class="statut">${statutEvt(e)}</span>`}</p>
             <h1 class="affiche__titre" id="titre-page" tabindex="-1">${e.titre}</h1>
           </div>
         </div>
-        <p class="affiche__resume">${e.resume}</p>
+        <div class="affiche__resume riche">${resumeHtml(e.resume)}</div>
         <div class="affiche__actions">
           ${action}
           ${passee ? '' : `<button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>`}
@@ -402,7 +441,7 @@ function prixBloc(e, extra = '') {
 function ticket(e, k = 0) {
   const x = d(e.date);
   const talon = statutDe(e) === 'bientot'
-    ? `<p class="prix prix--attente ticket__prix">${ICO.heure}<span>Ouverture le ${ouvertureTexte(e)}</span></p>
+    ? `<p class="prix prix--attente ticket__prix">${ICO.heure}<span>${ouvertureTexte(e)}</span></p>
        <div class="ticket__action"><a class="btn btn--contour btn--petit" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a></div>`
     : `${prixBloc(e, 'ticket__prix')}
        <div class="ticket__action"><a class="btn btn--petit" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
@@ -476,7 +515,7 @@ function pageReserver(id) {
   const e = s || evt(id);
   if (!e) return null;
   const retour = ['#/reservations', 'Réservations'];
-  if (!s && joursAvant(e.date) < 0) {
+  if (!s && evtTermine(e)) {
     return `
   ${entete({ titre: 'Réserver', retour })}
   <section class="bloc bloc--serre"><div class="wrap--etroit">
@@ -655,7 +694,7 @@ function pagePartager(params) {
 /* ---------- Le comité ---------- */
 function pageComite() {
   const docs = DOCUMENTS.filter(x => x.url || MODE !== 'production');
-  const asso = ASSOCIATION.filter(x => joursAvant(x.dateFin || x.date) >= 0).sort((a, b) => a.date.localeCompare(b.date) || a.debut.localeCompare(b.debut));
+  const asso = assoAVenir();
   return `
   <header class="entete-page entete-page--photo">
     <div class="wrap intro-comite">
@@ -692,7 +731,7 @@ function pageComite() {
   ${asso.length || docs.length ? `<section class="bloc bloc--creme" aria-labelledby="t-asso"><div class="wrap deux-col">
     <div class="flux">
       <h2 class="titre-bloc" id="t-asso">L’association</h2>
-      ${asso.map(x => `<div class="ag carte-blanche">${tuile(x.date)}<div><p class="ag__titre">${x.titre}</p><p class="meta">${x.heure} / ${x.lieu}</p></div></div>`).join('')}
+      ${asso.map(carteAsso).join('')}
     </div>
     ${docs.length ? `<ul class="documents">${docs.map(x => `<li><a href="${x.url || '#'}"${x.url ? ' download' : ' data-action="doc"'}>${ICO.telecharger}<span>${x.titre}<small>${x.detail}</small></span></a></li>`).join('')}</ul>` : ''}
   </div></section>` : ''}`;
@@ -700,6 +739,21 @@ function pageComite() {
 
 /* ---------- Contact ---------- */
 const SUJETS = [['info', 'Un renseignement'], ['benevole', 'Devenir bénévole'], ['partenaire', 'Devenir partenaire'], ['idee', 'Une idée d’événement'], ['photo', 'Une photo à retirer'], ['autre', 'Autre chose']];
+// Rubrique « Nos partenaires » : absente tant que la présidence n'en a ajouté aucun
+function sectionPartenaires() {
+  if (!PARTENAIRES.length) return '';
+  const carte = p => {
+    const contenu = p.image
+      ? `<img class="partenaire__logo" src="/api/partenaire-image/${echapper(p.image)}" alt="${echapper(p.nom)}" loading="lazy" decoding="async">`
+      : `<span>${echapper(p.nom)}</span>`;
+    return `<li class="partenaire">${p.site ? `<a href="${echapper(p.site)}" target="_blank" rel="noopener noreferrer">${contenu}<span class="sr-only"> (site de ${echapper(p.nom)}, nouvelle fenêtre)</span></a>` : contenu}</li>`;
+  };
+  return `<section class="bloc sans-haut" aria-labelledby="t-partenaires"><div class="wrap">
+    <div class="entete-bloc"><h2 class="titre-bloc" id="t-partenaires">Nos partenaires</h2><a class="lien-ico" href="#/contact?sujet=partenaire&ancre=t-form">Devenir partenaire</a></div>
+    <ul class="partenaires">${PARTENAIRES.map(carte).join('')}</ul>
+  </div></section>`;
+}
+
 function pageContact(params) {
   const sujet = params.get('sujet') || 'info';
   return `
@@ -751,15 +805,7 @@ function pageContact(params) {
         <div class="boutons"><a class="btn" href="#/reserver/don">${ICO.coeur} Je fais un don</a></div></div>
     </div>
   </div></section>
-  <section class="bloc bloc--creme" aria-labelledby="t-suivre"><div class="wrap suivre">
-    <div class="flux">
-      <h2 class="titre-bloc" id="t-suivre">Suivez-nous</h2>
-      <div class="reseaux">
-        <a class="btn" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook} Facebook</a>
-        <a class="btn btn--contour" href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram} Instagram</a>
-      </div>
-    </div>
-  </div></section>`;
+  ${sectionPartenaires()}`;
 }
 
 /* ---------- Espace bénévoles ---------- */
@@ -770,7 +816,7 @@ const ESPACE = typeof MODE !== 'undefined' && MODE === 'benevoles';
 const fete = id => evt(id) || PRIVES.find(e => e.id === id) || PERSO.find(e => e.id === id);
 const fetes = () => [...EVENEMENTS, ...PRIVES, ...PERSO].sort((a, b) => a.date.localeCompare(b.date));
 // Bureau : événements à venir qui n'ont pas encore de planning
-const sansPlanning = () => [...EVENEMENTS, ...PRIVES].filter(e => !ORGA[e.id] && joursAvant(e.dateFin || e.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
+const sansPlanning = () => [...EVENEMENTS, ...PRIVES].filter(e => !ORGA[e.id] && !evtTermine(e)).sort((a, b) => a.date.localeCompare(b.date));
 const moiConnecte = () => (SESSION && SESSION.membre ? membre(SESSION.membre) : null);
 const estBureau = m => !!m && m.role === 'bureau';
 const enBrouillon = eid => !!BROUILLONS[eid];
@@ -778,7 +824,7 @@ const enBrouillon = eid => !!BROUILLONS[eid];
 const planningVisible = (eid, m) => !!ORGA[eid] && !!fete(eid) && (!enBrouillon(eid) || estBureau(m));
 function prochaineFete(m) {
   const v = fetes().filter(x => planningVisible(x.id, m));
-  return v.find(x => joursAvant(x.date) >= 0) || v[0] || null;
+  return v.find(x => !evtTermine(x)) || v[0] || null;
 }
 function dansTxt(iso) {
   const n = joursAvant(iso);
@@ -794,6 +840,7 @@ const ONGLETS = [
   ['missions', '#/benevoles/missions', 'Mes missions', 'Missions', 'missions'],
   ['evenements', '#/benevoles/evenements', 'Événements', 'Événements', 'agenda', true, true],
   ['equipe', '#/benevoles/equipe', 'Équipe', 'Équipe', 'groupe', true, true],
+  ['partenaires', '#/benevoles/partenaires', 'Partenaires', 'Partenaires', 'coeur', true, true, true],
   ['gestion', '#/benevoles/gestion', 'Gestion', 'Gestion', 'reglages', true, true],
 ];
 function bandeCoulisses(actif = '') {
@@ -1004,6 +1051,7 @@ const BADGES = {
 
 let FILTRE_ORGA = 'tout';
 const SUIVI_OUVERT = new Set();   // tâches dont le fil de suivi est déplié (gardé d'un affichage à l'autre)
+const TERMINEES_OUVERTES = new Set();   // plannings dont le tiroir des étapes terminées est ouvert (fermé par défaut)
 const AVANCEMENTS = [['a-faire', 'À faire'], ['en-cours', 'En cours'], ['termine', 'Terminé']];
 // Peut suivre une tâche (avancement, commentaires, pièces) : les personnes inscrites, sa ou son responsable, le bureau
 const peutSuivre = (s, moi) => estBureau(moi) || (s.inscrits || []).includes(moi.id) || s.referent === moi.id;
@@ -1042,7 +1090,10 @@ function filSuivi(s, moi) {
     </form>` : '<p class="meta">Inscrivez-vous à la tâche pour participer au suivi.</p>'}
   </details>`;
 }
-function etape(s, moi, n) {
+const estTerminee = s => (s.statut || 'a-faire') === 'termine';
+const numEtape = n => String(n).padStart(2, '0');
+// suivante : c'est la prochaine étape à faire (elle porte une pastille) ; k : rang dans le tiroir des terminées (apparition en cascade)
+function etape(s, moi, n, { suivante = false, k = 0 } = {}) {
   const finie = passee(s);
   const libres = (s.places || 0) - (s.inscrits || []).length;
   const inscrit = (s.inscrits || []).includes(moi.id);
@@ -1063,10 +1114,10 @@ function etape(s, moi, n) {
   const avancement = peutSuivre(s, moi)
     ? `<label class="avancement avancement--${statut}"><span class="sr-only">Avancement de « ${s.titre} »</span><select data-action="avancement" data-id="${s.id}">${AVANCEMENTS.map(([v, l]) => `<option value="${v}"${v === statut ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`
     : `<span class="avancement avancement--${statut}">${AVANCEMENTS.find(x => x[0] === statut)[1]}</span>`;
-  return `<li class="etape${statut === 'termine' ? ' etape--passee' : ''}${statut === 'termine' ? ' etape--terminee' : ''}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
-    <span class="etape__num" aria-hidden="true">${String(n).padStart(2, '0')}</span>
+  return `<li class="etape${statut === 'termine' ? ' etape--passee' : ''}${statut === 'termine' ? ' etape--terminee' : ''}${suivante ? ' etape--prochaine' : ''}" style="--k:${k}" data-etape="${s.id}" data-manque="${manque}" data-moi="${inscrit}">
+    <span class="etape__num" aria-hidden="true">${numEtape(n)}</span>
     <div class="etape__corps">
-      <h3 class="etape__titre">${s.titre} ${BADGES[s.acces]()} ${avancement}${pastilleRetard}</h3>
+      <h3 class="etape__titre"><span class="etape__intitule">${s.titre}</span> ${BADGES[s.acces]()} ${avancement}${suivante ? '<span class="pastille-suite">Prochaine étape</span>' : ''}${pastilleRetard}</h3>
       ${s.note ? `<p class="etape__consignes">${s.note}</p>` : ''}
       <p class="etape__infos">
         <span>${ICO.date} ${s.date ? dateAbregee(s.date) : 'Date à fixer'}</span>
@@ -1080,6 +1131,41 @@ function etape(s, moi, n) {
     </div>
     <div class="etape__action">${action}${modifier}</div>
   </li>`;
+}
+
+/* Planning : avancement (une case par étape, dans l'ordre du calendrier) et postes pourvus */
+function avanceHtml(ordre, numeros, suivante, c) {
+  const total = ordre.length, faites = ordre.filter(estTerminee).length;
+  const enCours = ordre.filter(s => s.statut === 'en-cours').length;
+  const s_ = total > 1 ? 's' : '';
+  const texte = `${faites} sur ${total} étape${s_} terminée${s_}`;
+  const cases = ordre.map((s, k) => `<span class="seg${estTerminee(s) ? ' seg--fait' : s.statut === 'en-cours' ? ' seg--cours' : ''}${suivante && suivante.id === s.id ? ' seg--suite' : ''}" style="--i:${k}" data-action="aller-etape" data-id="${s.id}" data-nom="${numEtape(numeros[s.id])} · ${s.titre}"><i></i></span>`).join('');
+  const suite = suivante
+    ? `<span class="suite__lib">Prochaine étape</span><button class="suite__btn" type="button" data-action="aller-etape" data-id="${suivante.id}">${numEtape(numeros[suivante.id])} · ${suivante.titre}</button>${suivante.date ? `<span class="suite__date">${dateCourte(suivante.date)}</span>` : ''}`
+    : '<span class="suite__lib">Toutes les étapes sont terminées</span>';
+  return `<section class="avance" aria-labelledby="titre-avance">
+          <div class="avance__tete">
+            <h2 class="avance__titre" id="titre-avance">Avancement</h2>
+            <p class="avance__chiffres"><b>${faites} sur ${total}</b> étape${s_} terminée${s_}<span aria-hidden="true"> · ${Math.round(100 * faites / total)} %</span></p>
+          </div>
+          <div class="segs" role="progressbar" aria-labelledby="titre-avance" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${faites}" aria-valuetext="${texte}${enCours ? `, ${enCours} en cours` : ''}">${cases}</div>
+          <p class="avance__suite">${suite}</p>
+          <p class="avance__postes"><span class="mini-jauge" aria-hidden="true"><span style="width:${c.pct}%"></span></span><b>${c.pris} postes pourvus sur ${c.total}</b></p>
+        </section>`;
+}
+
+/* Planning : les étapes terminées sont rangées dans un tiroir fermé, pour garder les prochaines étapes en tête */
+function tiroirHtml(finies, numeros, moi, eid) {
+  const n = finies.length, ouvert = TERMINEES_OUVERTES.has(eid);
+  const puces = finies.slice(0, 4).map((s, k) => `<span class="puce" data-s="${s.id}" style="--k:${k}">${numEtape(numeros[s.id])}</span>`).join('') + (n > 4 ? `<span class="puce puce--plus">+${n - 4}</span>` : '');
+  return `<section class="termines" data-ouvert="${ouvert}" aria-labelledby="titre-termines">
+        <h2 class="termines__titre" id="titre-termines"><button class="termines__bascule" type="button" data-action="tiroir" data-id="${eid}" aria-expanded="${ouvert}" aria-controls="zone-termines">
+          <span class="termines__puces" aria-hidden="true">${puces}</span>
+          <span class="termines__texte"><b><span class="termines__n">${n}</span> ${n > 1 ? 'étapes terminées' : 'étape terminée'}</b><small>${finies.map(s => s.titre).join(', ')}</small></span>
+          <span class="termines__chevron" aria-hidden="true">${ICO.suivant}</span>
+        </button></h2>
+        <div class="termines__zone" id="zone-termines"><div class="termines__interieur"><ol class="etapes etapes--finies">${finies.map((s, k) => etape(s, moi, numeros[s.id], { k })).join('')}</ol></div></div>
+      </section>`;
 }
 
 function pageManif(id) {
@@ -1096,15 +1182,20 @@ function pageManif(id) {
   }
   const liste = ORGA[e.id].slice().sort(parDate);
   const isoVeille = isoPlus(e.date, -1);
-  const phases = [
-    { titre: 'Avant l’événement', l: liste.filter(s => !s.date || s.date < isoVeille) },
-    { titre: 'La veille', l: liste.filter(s => s.date === isoVeille) },
-    { titre: 'Le jour J', l: liste.filter(s => s.date === e.date) },
-    { titre: 'Le lendemain', l: liste.filter(s => s.date && s.date > e.date) },
+  const parPhase = l => [
+    { titre: 'Avant l’événement', l: l.filter(s => !s.date || s.date < isoVeille) },
+    { titre: 'La veille', l: l.filter(s => s.date === isoVeille) },
+    { titre: 'Le jour J', l: l.filter(s => s.date === e.date) },
+    { titre: 'Le lendemain', l: l.filter(s => s.date && s.date > e.date) },
   ].filter(p => p.l.length);
+  // Les numéros suivent le calendrier, terminées comprises : une étape garde son numéro quand elle passe dans le tiroir
+  const ordre = parPhase(liste).flatMap(p => p.l);
+  const numeros = Object.fromEntries(ordre.map((s, k) => [s.id, k + 1]));
+  const finies = ordre.filter(estTerminee);
+  const phases = parPhase(liste.filter(s => !estTerminee(s)));
+  const suivante = phases.length ? phases[0].l[0] : null;
   const c = compte(e.id);
   const brouillon = enBrouillon(e.id);
-  let n = 0;
   return `${bandeCoulisses('planning')}
   <section class="bloc bloc--serre"><div class="wrap orga">
     <nav class="orga__liste" aria-label="Manifestations">
@@ -1123,13 +1214,15 @@ function pageManif(id) {
           <span class="statut orga__statut${brouillon ? ' statut--brouillon' : ''}">${brouillon ? 'Brouillon' : 'Inscriptions ouvertes'}</span>
         </div>
         ${brouillon ? `<div class="orga__brouillon"><p>${ICO.cadenas} Seul le bureau voit ce planning.</p><button class="btn btn--petit" type="button" data-action="publier" data-id="${e.id}">${ICO.ok} Ouvrir les inscriptions</button></div>` : ''}
-        <div class="orga__jauge"><span class="jauge" aria-hidden="true"><span style="width:${c.pct}%"></span></span><p class="meta"><b>${c.pris} postes pourvus sur ${c.total}</b></p></div>
+        ${ordre.length ? avanceHtml(ordre, numeros, suivante, c) : ''}
         <div class="filtres" role="group" aria-label="Afficher les étapes">
           ${[['tout', 'Toutes'], ['manque', 'À pourvoir'], ['moi', 'Mes inscriptions']].map(([v, l]) => `<button class="filtre" type="button" aria-pressed="${FILTRE_ORGA === v}" data-action="filtre" data-filtre="${v}">${l}</button>`).join('')}
         </div>
       </header>
       <div class="liste-etapes" data-filtre="${FILTRE_ORGA}">
-        ${phases.length ? phases.map(p => `<section class="phase"><h2 class="phase__titre">${p.titre}</h2><ol class="etapes">${p.l.map(s => etape(s, moi, ++n)).join('')}</ol></section>`).join('')
+        ${finies.length ? tiroirHtml(finies, numeros, moi, e.id) : ''}
+        ${phases.length ? phases.map(p => `<section class="phase"><h2 class="phase__titre">${p.titre}</h2><ol class="etapes">${p.l.map(s => etape(s, moi, numeros[s.id], { suivante: !!suivante && s.id === suivante.id })).join('')}</ol></section>`).join('')
+          : finies.length ? '<p class="orga__vide orga__vide--bravo">Toutes les étapes sont terminées : bravo à l’équipe !</p>'
           : '<p class="orga__vide">Aucune étape pour l’instant.</p>'}
       </div>
       <footer class="orga__pied">
@@ -1518,7 +1611,7 @@ function pageInscriptionBureau() {
       ${champMdp('bi-mdp2', 'Mot de passe, une seconde fois', '', 'new-password')}
       ${champTexte('bi-code', 'Code d’inscription du bureau', '', { erreur: 'Ce code ne fonctionne pas.', max: 64 })}
       <div class="piege" aria-hidden="true"><label>Ne pas remplir<input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>
-      <p class="aide">Vous serez « Membre du bureau » ; la présidence pourra ensuite vous attribuer une fonction. Votre prénom et votre fonction apparaîtront sur la page « Le comité » dès que la présidence vous aura accepté.</p>
+      <p class="aide">Vous serez « Membre du bureau » ; la présidence pourra ensuite vous attribuer une fonction. Votre prénom et votre fonction apparaîtront dans la liste du bureau dès que la présidence vous aura accepté.</p>
       <p class="erreur erreur-envoi" id="bi-err" role="alert" hidden></p>
       <button class="btn btn--large" type="submit">Envoyer ma demande</button>
       <p class="message-ok" role="status" hidden>${ICO.ok}<span>Demande envoyée. La présidence va l’examiner : vous pourrez vous connecter dès qu’elle l’aura acceptée.</span></p>
@@ -1675,6 +1768,34 @@ function pageProfil() {
   </div></section>`;
 }
 
+/* ---------- Présidence : les partenaires du site ---------- */
+function pagePartenaires() {
+  if (!API_ACTIVE) return null;
+  const moi = moiConnecte();
+  if (!moi) return pageCode();
+  if (!estBureau(moi) || !(SESSION && SESSION.president)) return pageReserveBureau();
+  const ligne = p => `<li class="boite__entree boite__entree--ligne">
+      <div class="boite__corps part-ligne">
+        <span class="part-ligne__logo" aria-hidden="true">${p.image ? `<img src="/api/partenaire-image/${echapper(p.image)}" alt="">` : ICO.coeur}</span>
+        <div><p class="boite__titre">${echapper(p.nom)}</p>
+        <p class="meta">${p.site ? echapper(p.site.replace(/^https?:\/\//, '').replace(/\/$/, '')) : 'Sans lien vers un site'}</p></div>
+      </div>
+      <div class="boite__actions">
+        <button class="btn btn--contour btn--petit" type="button" data-action="partenaire-modifier" data-id="${echapper(p.id)}">${ICO.crayon}<span class="lib-texte"> Modifier</span><span class="sr-only"> : ${echapper(p.nom)}</span></button>
+        <button class="lien-ico lien-ico--rouge" type="button" data-action="partenaire-supprimer" data-id="${echapper(p.id)}">${ICO.corbeille}<span class="lib-texte">Supprimer</span><span class="sr-only"> : ${echapper(p.nom)}</span></button>
+      </div></li>`;
+  return `${bandeCoulisses('partenaires')}
+  <section class="bloc bloc--serre"><div class="wrap colonne">
+    <div class="entete-bloc"><h1 class="titre-page" id="titre-page" tabindex="-1">Partenaires</h1>
+      <button class="btn" type="button" data-action="partenaire-ajouter">${ICO.plus} Ajouter un partenaire</button></div>
+    <p class="meta">Les partenaires s’affichent sur la page « Nous contacter », avec leur logo qui mène à leur site. Tant qu’il n’y en a aucun, la rubrique n’apparaît pas sur le site.</p>
+  </div></section>
+  <section class="bloc bloc--serre sans-haut" aria-labelledby="t-liste-part"><div class="wrap colonne">
+    <h2 class="titre-bloc espace-bas-s" id="t-liste-part">Sur le site</h2>
+    ${PARTENAIRES.length ? `<ul class="boite boite--liste">${PARTENAIRES.map(ligne).join('')}</ul>` : '<p class="panneau-doux panneau-doux--petit">Aucun partenaire pour le moment : la rubrique est masquée sur le site.</p>'}
+  </div></section>`;
+}
+
 /* ---------- Bureau : les fêtes du site ---------- */
 
 function pageEvenements() {
@@ -1683,7 +1804,7 @@ function pageEvenements() {
   if (!moi) return pageCode();
   if (!estBureau(moi)) return pageReserveBureau();
   const liste = [...EVENEMENTS, ...PRIVES].sort(parDateEvt);
-  const fini = e => joursAvant(e.dateFin || e.date) < 0;
+  const fini = e => evtTermine(e);
   const aVenir = liste.filter(e => !fini(e));
   const passees = liste.filter(fini).reverse();
   const ligne = e => `<li class="boite__entree${fini(e) ? ' boite__entree--traitee' : ''}">
@@ -1723,7 +1844,7 @@ const lignePrive = e => `<li class="agenda-ligne">
   </li>`;
 
 function sectionPrives() {
-  const l = PRIVES.filter(e => joursAvant(e.dateFin || e.date) >= 0).sort(parDateEvt);
+  const l = PRIVES.filter(e => !evtTermine(e)).sort(parDateEvt);
   if (!l.length) return '';
   return `<section class="bloc bloc--serre sans-haut" aria-labelledby="t-prives"><div class="wrap">
     <h2 class="titre-bloc espace-bas-s" id="t-prives">Réunions et événements privés</h2>
@@ -1747,7 +1868,7 @@ function pageEvenementPrive(id) {
   ${entete({ titre: e.titre, chapo: `${e.categorie && e.categorie !== 'Événement' ? `${e.categorie} · ` : ''}${e.visibilite === 'bureau' ? 'Visible du bureau seulement' : e.visibilite === 'association' ? 'Affiché sur le site, rubrique « L’association »' : 'Visible du bureau et des bénévoles'}`, retour: [estBureau(moi) ? '#/benevoles/evenements' : '#/benevoles/agenda', estBureau(moi) ? 'Événements' : 'Agenda'], actions: estBureau(moi) ? `<a class="btn btn--contour btn--petit" href="#/benevoles/evenements/${e.id}">${ICO.crayon} Modifier</a>` : '' })}
   <section class="bloc bloc--serre"><div class="wrap fiche">
     <div>
-      <p class="affiche__resume">${e.resume}</p>
+      <div class="affiche__resume riche">${resumeHtml(e.resume)}</div>
       <dl class="infos espace-haut">
         <div>${ICO.date}<dt>Quand</dt><dd>${quand}</dd></div>
         <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}<br><a class="lien-ico" href="${urlItineraire(e.lieu)}" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> (nouvel onglet)</span></a></dd></div>
@@ -1813,7 +1934,7 @@ function pageEvenementForm(id) {
           ${champTexte('ev-dateFin', 'Jour de fin', e.dateFin || e.date, { type: 'date', erreur: 'La fin ne peut pas précéder le début.' })}
           ${champ('fin', 'Heure de fin', { type: 'time', erreur: 'Indiquez l’heure de fin, après le début.' })}
         </div>
-        <div class="champ"><label for="ev-resume">Description</label><textarea id="ev-resume" maxlength="300" required aria-describedby="ev-resume-aide ev-resume-err">${val(e.resume)}</textarea><p class="aide" id="ev-resume-aide">${prive ? 'Pourquoi on se réunit, en deux phrases.' : 'Affichée sur l’affiche, sur le site.'}</p><p class="erreur" id="ev-resume-err" hidden>Écrivez une courte description.</p></div>
+        ${champDescription(e.resume, prive ? 'Pourquoi on se réunit, de quoi on parle : mettez en forme comme vous voulez.' : 'Affichée sur l’affiche, sur le site. Pas de limite de longueur.')}
         <div data-public${pub}>${champImage(e.image)}</div>
       </fieldset>
       <fieldset class="groupe" data-public${pub}><legend class="legende h-moyen">2. Tarif et réservation</legend>
@@ -1873,16 +1994,17 @@ function pageMentions() {
   ${entete({ titre: 'Mentions légales', chapo: 'Qui édite ce site, qui l’héberge, et ce que devient ce que vous nous envoyez.' })}
   <section class="bloc bloc--serre"><div class="wrap--etroit texte-long">
     <h2>Éditeur du site</h2>
-    <p>${NOM_SITE}, association de bénévoles.<br>${CONTACT.adresse}, ${CONTACT.ville}<br>E-mail : <a href="mailto:${CONTACT.email}">${CONTACT.email}</a></p>
-    <p>Responsable de la publication : ${CONTACT.responsable}.</p>
+    <p>${NOM_SITE}, association de bénévoles <mark class="a-completer">régie par la loi du 1er juillet 1901 (à confirmer)</mark>.<br>${CONTACT.adresse}, ${CONTACT.ville}<br>E-mail : <a href="mailto:${CONTACT.email}">${CONTACT.email}</a><br><mark class="a-completer">Numéro RNA : W… · Numéro SIREN/SIRET : … (à renseigner)</mark><br><mark class="a-completer">Téléphone : … (à renseigner)</mark></p>
+    <p>Directeur ou directrice de la publication : <mark class="a-completer">nom et qualité (présidente ou président) à renseigner</mark>.</p>
     <h2>Hébergement</h2>
-    <p>Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (vercel.com).</p>
+    <p>Site et application : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (vercel.com). <mark class="a-completer">Région d’exécution des fonctions : … (à renseigner).</mark></p>
+    <p>Données et photos (stockage Vercel Blob) : <mark class="a-completer">hébergeur, adresse et région du stockage (ex. Francfort, Allemagne, ou États-Unis) à renseigner</mark>. <mark class="a-completer">Mention du transfert de données hors Union européenne et de ses garanties (clauses contractuelles types) si le stockage est aux États-Unis.</mark></p>
     <h2>Billetterie en ligne</h2>
-    <p>Les paiements (billets, adhésions, dons) passent par HelloAsso, la plateforme de paiement des associations. Le comité ne voit ni ne garde vos coordonnées bancaires.</p>
+    <p>Les paiements (billets, adhésions, dons) passent par HelloAsso, la plateforme de paiement des associations. Le comité ne voit ni ne garde vos coordonnées bancaires. <mark class="a-completer">Ajuster « billets, adhésions, dons » après le retrait de l’adhésion.</mark></p>
     <h2>Ce que le site garde</h2>
     <p>Le site ne garde que ce que vous envoyez vous-même, et ne s’en sert que pour l’usage décrit ici.</p>
     <ul>
-      <li><b>Formulaire de contact</b> : votre nom, votre e-mail ou téléphone et votre message, pour vous répondre. Le bureau les supprime une fois la réponse donnée.</li>
+      <li><b>Formulaire de contact</b> : votre nom, votre e-mail ou téléphone et votre message, pour vous répondre. Le bureau les supprime une fois la réponse donnée. <mark class="a-completer">Promesse à revoir : l’outil ne permet pas de supprimer les messages (voir D2). Indiquer la durée de conservation réelle.</mark></li>
       <li><b>La lettre du comité</b> : votre adresse e-mail, pour vous envoyer les nouvelles des événements. Gardée jusqu’à votre demande de retrait.</li>
       <li><b>Vos photos</b> : vos photos, votre nom et votre e-mail, pour que le bureau les regarde et les publie. Gardés jusqu’à la publication ou à votre demande de retrait.</li>
     </ul>

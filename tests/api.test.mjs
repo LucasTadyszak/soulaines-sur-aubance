@@ -716,6 +716,12 @@ test('fêtes : le bureau crée, modifie et supprime ; le site public suit', asyn
   }
   assert.equal(modif.helloasso, 'https://www.helloasso.com/associations/comite/evenements/crepes');
   assert.equal(modif.id, 'soiree-crepes', 'l’identifiant ne change pas');
+
+  // Payant « Ouvert » sans lien : passe d'office en « Bientôt » ; avec lien ou gratuit, reste « Ouvert »
+  const sans = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'soiree-crepes', donnees: ficheType({ statut: 'ouvert', helloasso: null }) }, cookie: pres });
+  assert.equal(sans.donnees.evenements.find(e => e.id === 'soiree-crepes').statut, 'bientot');
+  const grat = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'soiree-crepes', donnees: ficheType({ statut: 'ouvert', gratuit: true, helloasso: null }) }, cookie: pres });
+  assert.equal(grat.donnees.evenements.find(e => e.id === 'soiree-crepes').statut, 'ouvert');
   assert.equal((await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'inconnue', donnees: ficheType() }, cookie: pres })).statut, 404);
 
   // un planning rattaché à la fête : la suppression demande confirmation
@@ -778,6 +784,22 @@ test('événements privés : même modèle que les fêtes, visibles selon la vis
   await mal({ lien: 'javascript:alert(1)' }, 'lien');
   await mal({ visibilite: 'tout-le-monde' }, 'visibilite');
   await mal({ resume: '' }, 'resume');
+  await mal({ resume: '<p> </p><br>' }, 'resume');
+
+  // Description : aucune limite de longueur, mise en forme gardée, le reste retiré
+  const longue = `<p>${'Un long paragraphe. '.repeat(500)}</p><h2>Programme</h2><ul><li><b>Accueil</b></li><li>Bilan</li></ul>`;
+  const rl = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee({ titre: 'Assemblée longue', resume: longue }) }, cookie: pres });
+  assert.equal(rl.statut, 200);
+  const fl = rl.donnees.prives.find(e => e.titre === 'Assemblée longue');
+  assert.ok(fl.resume.length > 9000 && fl.resume.includes('<h2>Programme</h2>') && fl.resume.includes('<li><strong>Accueil</strong></li>'));
+  const rs = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee({ titre: 'Assemblée piégée', resume: '<p onclick="x()">Bonjour <script>alert(1)</script><a href="javascript:alert(1)">piège</a> <a href="https://exemple.fr/a?b=1&c=2" onmouseover="y()">ok</a><img src=x onerror=z()></p>' }) }, cookie: pres });
+  assert.equal(rs.statut, 200);
+  const fs2 = rs.donnees.prives.find(e => e.titre === 'Assemblée piégée').resume;
+  assert.equal(fs2, '<p>Bonjour piège <a href="https://exemple.fr/a?b=1&amp;c=2" target="_blank" rel="noopener noreferrer">ok</a></p>');
+  // Ancien texte brut : devient des paragraphes
+  const rb = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee({ titre: 'Assemblée brute', resume: 'Ligne un\nLigne deux\n\nPartie 2 <3' }) }, cookie: pres });
+  assert.equal(rb.donnees.prives.find(e => e.titre === 'Assemblée brute').resume, '<p>Ligne un<br>Ligne deux</p><p>Partie 2 &lt;3</p>');
+  for (const t of ['Assemblée longue', 'Assemblée piégée', 'Assemblée brute']) assert.equal((await api.appel('POST', 'espace/evenement/supprimer', { corps: { id: rb.donnees.prives.find(e => e.titre === t).id }, cookie: pres })).statut, 200);
   await mal({ fin: '17:00' }, 'fin');
 
   // Un bénévole ne peut rien modifier
@@ -1087,6 +1109,48 @@ test('fonctions du bureau : catalogue géré par la présidence, attribué aux m
   assert.equal((await etat()).equipe.actifs.filter(a => a.president).length, 1, 'il reste toujours une présidence');
 });
 
+test('partenaires : vides au départ, gérés par la présidence seule, visibles du public', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  await inscrireBureau(api, { prenom: 'Karim', email: 'karim@exemple.fr', fonction: 'Trésorier' });
+  await api.appel('POST', 'espace/compte-accepter', { corps: { id: 'karim' }, cookie: pres });
+  const karim = (await connecterBureau(api, 'karim@exemple.fr')).cookie;
+  const publics = async () => (await api.appel('GET', 'evenements')).donnees.partenaires;
+  assert.deepEqual(await publics(), [], 'aucun partenaire au départ : la rubrique est masquée');
+
+  // Seule la présidence : ni le bureau, ni les bénévoles, ni le public
+  const donnees = { nom: 'Boulangerie du bourg', site: 'boulangerie.exemple.fr' };
+  assert.equal((await api.appel('POST', 'espace/partenaire/creer', { corps: { donnees }, cookie: karim })).statut, 403);
+  assert.equal((await api.appel('POST', 'espace/partenaire/creer', { corps: { donnees } })).statut, 401);
+  const fd = () => { const f = new FormData(); f.append('fichier', new Blob([JPEG], { type: 'image/jpeg' }), 'logo.jpg'); return f; };
+  assert.equal((await api.appel('POST', 'espace/partenaire-image', { formData: fd(), cookie: karim })).statut, 403);
+
+  const { image } = (await api.appel('POST', 'espace/partenaire-image', { formData: fd(), cookie: pres })).donnees;
+  assert.match(image, /^lg-/);
+  const c = await api.appel('POST', 'espace/partenaire/creer', { corps: { donnees: { ...donnees, image } }, cookie: pres });
+  assert.equal(c.statut, 200);
+  const [p] = await publics();
+  assert.deepEqual(p, { id: c.donnees.id, nom: 'Boulangerie du bourg', site: 'https://boulangerie.exemple.fr/', image }, 'adresse complétée en https');
+  assert.equal((await api.appel('GET', `partenaire-image/${image}`)).statut, 200, 'le logo est public');
+
+  // Adresses refusées
+  for (const site of ['javascript:alert(1)', 'https://u:p@exemple.fr', 'pas une adresse']) {
+    const r = await api.appel('POST', 'espace/partenaire/creer', { corps: { donnees: { nom: 'Cave', site } }, cookie: pres });
+    assert.equal(r.statut, 400, site);
+    assert.equal(r.donnees.champ, 'site');
+  }
+  assert.equal((await api.appel('POST', 'espace/partenaire/creer', { corps: { donnees: { nom: '' } }, cookie: pres })).statut, 400);
+
+  // Modification (changer de logo supprime l'ancien), puis suppression : la rubrique redevient vide
+  const m = await api.appel('POST', 'espace/partenaire/modifier', { corps: { id: p.id, donnees: { nom: 'Boulangerie', site: '' } }, cookie: pres });
+  assert.equal(m.statut, 200);
+  assert.deepEqual(m.donnees.partenaires.map(x => [x.nom, x.site, x.image]), [['Boulangerie', '', '']]);
+  assert.equal((await api.appel('GET', `partenaire-image/${image}`)).statut, 404, 'ancien logo effacé');
+  assert.equal((await api.appel('POST', 'espace/partenaire/supprimer', { corps: { id: p.id }, cookie: pres })).statut, 200);
+  assert.deepEqual(await publics(), []);
+  assert.equal((await api.appel('POST', 'espace/partenaire/supprimer', { corps: { id: p.id }, cookie: pres })).statut, 404);
+});
+
 test('albums : un par fête publique déjà commencée, jamais pour une fête à venir ou privée', async () => {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'cdf-'));
   const fete = (id, date, visibilite) => ({ id, titre: `Fête ${id}`, categorie: 'Test', date, illu: 'cartes', couleur: 'terre', ...(visibilite ? { visibilite } : {}) });
@@ -1163,4 +1227,37 @@ test('profil du bureau : prénom, nom, e-mail, photo', async () => {
   assert.equal((await api.appel('POST', 'bureau/avatar', { corps: {}, cookie: paul })).statut, 200);
   assert.equal((await api.appel('GET', `bureau-photo/${a2.donnees.avatar}`)).statut, 404);
   assert.equal((await api.appel('GET', `avatar/${a2.donnees.avatar}`, { cookie: paul })).statut, 404);
+});
+
+test('partenaires : recherche du logo à partir du site (présidence seule, jamais d’adresse interne)', async () => {
+  const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(200, 3)]);
+  const pages = {
+    'https://boulangerie.exemple.fr/': () => new Response('<html><head><link rel="icon" href="/petit.png" sizes="16x16"><link rel="apple-touch-icon" sizes="180x180" href="/grand.png"></head></html>', { headers: { 'content-type': 'text/html' } }),
+    'https://boulangerie.exemple.fr/grand.png': () => new Response(PNG, { headers: { 'content-type': 'image/png' } }),
+    'https://vide.exemple.fr/': () => new Response('<html></html>', { headers: { 'content-type': 'text/html' } }),
+    'https://redirige.exemple.fr/': () => new Response(null, { status: 302, headers: { location: 'http://192.168.0.1/' } }),
+  };
+  const demandes = [];
+  const recuperer = async url => { demandes.push(url); const f = pages[url]; return f ? f() : new Response('', { status: 404 }); };
+  const resoudre = async h => (h === 'interne.exemple.fr' ? ['10.0.0.5'] : ['93.184.216.34']);
+  const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'cdf-'));
+  const app = creerApp({ stockage: stockageFichiers(dossier), env: { ...ENV }, maintenant: () => Date.parse('2026-11-23T10:00:00Z'), externe: { recuperer, resoudre } });
+  const appel = async (chemin, cookie) => { const r = await app(new Request(`http://localhost/api/${chemin}`, { headers: { host: 'localhost', ...(cookie ? { cookie } : {}) } })); return { statut: r.status, donnees: await r.json() }; };
+  const ins = await app(new Request('http://localhost/api/bureau/inscription', { method: 'POST', headers: { host: 'localhost', 'content-type': 'application/json', 'x-forwarded-for': '10.9.9.9' }, body: JSON.stringify({ prenom: 'Martine', email: 'martine@exemple.fr', fonction: 'Présidente', motDePasse: 'un-mot-de-passe-solide', code: CODE_BUREAU }) }));
+  const pres = ins.headers.getSetCookie()[0].split(';')[0];
+
+  assert.equal((await appel('espace/partenaire-logo?site=boulangerie.exemple.fr')).statut, 401, 'sans session');
+  const ok = await appel('espace/partenaire-logo?site=boulangerie.exemple.fr', pres);
+  assert.equal(ok.statut, 200);
+  assert.equal(ok.donnees.type, 'image/png');
+  assert.equal(ok.donnees.source, 'https://boulangerie.exemple.fr/grand.png', 'l’apple-touch-icon passe avant la petite icône');
+  assert.deepEqual(Buffer.from(ok.donnees.donnees, 'base64'), PNG);
+
+  assert.equal((await appel('espace/partenaire-logo?site=vide.exemple.fr', pres)).statut, 404, 'aucune icône : introuvable');
+  assert.equal((await appel('espace/partenaire-logo?site=redirige.exemple.fr', pres)).statut, 404);
+  const avant = demandes.length;
+  for (const site of ['interne.exemple.fr', 'http://127.0.0.1/', 'http://[::1]/', 'localhost', 'javascript:alert(1)', '']) {
+    assert.notEqual((await appel(`espace/partenaire-logo?site=${encodeURIComponent(site)}`, pres)).statut, 200, site);
+  }
+  assert.ok(!demandes.slice(avant).some(u => /interne|127\.0|::1|192\.168/.test(u)), 'aucune requête vers une adresse interne');
 });

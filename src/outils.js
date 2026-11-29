@@ -24,7 +24,7 @@ async function appelApi(methode, url, corps) {
 }
 
 /* ---------- Photos : réduites sur l'appareil avant l'envoi (téléphones : 5 à 10 Mo par photo) ---------- */
-async function reduirePhoto(fichier, cote = 1800, qualite = 0.82, carre = false) {
+async function reduirePhoto(fichier, cote = 1800, qualite = 0.82, carre = false, fond = '') {
   let image;
   if (window.createImageBitmap) {
     try { image = await createImageBitmap(fichier, { imageOrientation: 'from-image' }); } catch (e) { image = null; }
@@ -49,7 +49,9 @@ async function reduirePhoto(fichier, cote = 1800, qualite = 0.82, carre = false)
     const e = Math.min(1, cote / Math.max(l, h));
     toile.width = Math.round(l * e);
     toile.height = Math.round(h * e);
-    toile.getContext('2d').drawImage(image, 0, 0, toile.width, toile.height);
+    const ctx = toile.getContext('2d');
+    if (fond) { ctx.fillStyle = fond; ctx.fillRect(0, 0, toile.width, toile.height); }
+    ctx.drawImage(image, 0, 0, toile.width, toile.height);
   }
   if (image.close) image.close();
   return new Promise((ok, ko) => toile.toBlob(b => (b ? ok(b) : ko(new Error('format'))), 'image/jpeg', qualite));

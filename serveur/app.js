@@ -15,6 +15,8 @@ import {
   hacherMdp, mdpCorrect, mdpValide, emailNormalise, empreinteCompte, compteParId, compteParEmail, comptesDe, bureauPublic, MDP_MIN,
 } from './comptes.js';
 import { creerJournal, MOIS, nomMois } from './journal.js';
+import { chercherLogo } from './logo.js';
+import { FICHIER_PARTENAIRES, MAX_PARTENAIRES, IMAGE_PARTENAIRE, documentInitial as partenairesInitial, fabriquerPartenaire, partenairesPublics } from './partenaires.js';
 import { FICHIER_EVENEMENTS, documentInitial, albumsDesFetes, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, associationPubliques, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
 
 const FICHIER_ETAT = 'espace/etat.json';
@@ -53,7 +55,8 @@ function limiteur(max, fenetre) {
   };
 }
 
-export function creerApp({ stockage, env = process.env, maintenant = () => Date.now(), albums: albumsFixes = ALBUMS }) {
+export function creerApp({ stockage, env = process.env, maintenant = () => Date.now(), albums: albumsFixes = ALBUMS, externe = {} }) {   // externe : { recuperer, resoudre } remplaçables dans les tests
+
   const secret = env.SESSION_SECRET || '';
   // CODE_BENEVOLE : entrée des bénévoles. CODE_BUREAU : à donner aux personnes qui demandent l'accès au bureau (il ne suffit pas à entrer).
   // CODE_SECOURS : détenu par la personne qui gère l'hébergement ; sert si la présidence a perdu son accès ou si le poste est vacant.
@@ -91,6 +94,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   const codeBureau = async () => (await lireAcces()).codeBureau || codes.bureau;
   const lireBoite = async () => normaliserBoite(((await stockage.lire(FICHIER_BOITE)) || { valeur: boiteVide() }).valeur);
   const lireEvenements = async () => ((await stockage.lire(FICHIER_EVENEMENTS)) || { valeur: documentInitial() }).valeur;
+  const lirePartenaires = async () => ((await stockage.lire(FICHIER_PARTENAIRES)) || { valeur: partenairesInitial() }).valeur;
   // Albums : ceux du fichier de départ, plus un par fête publique déjà commencée (date du jour à Paris)
   const aujourdhui = () => new Date(maintenant()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
   const albumsDe = liste => [...albumsFixes, ...albumsDesFetes(liste, aujourdhui()).filter(a => !albumsFixes.some(f => f.id === a.id))];
@@ -642,8 +646,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   /* ===================== Fêtes du site public ===================== */
   // Public : les fêtes en vigueur et le bureau (prénoms et fonctions) pour la page « Le comité »
   async function evenementsPublics() {
-    const [doc, e] = await Promise.all([lireEvenements(), lireEtat()]);
-    return reponse(200, { evenements: publiques(doc.liste), association: associationPubliques(doc.liste), bureau: bureauPublic(e), albums: albumsDe(doc.liste) });   // jamais les événements privés
+    const [doc, e, part] = await Promise.all([lireEvenements(), lireEtat(), lirePartenaires()]);
+    return reponse(200, { evenements: publiques(doc.liste), association: associationPubliques(doc.liste), bureau: bureauPublic(e), partenaires: partenairesPublics(part.liste), albums: albumsDe(doc.liste) });   // jamais les événements privés
   }
 
   // Illustration d'une fête : une image carrée, déjà réduite par le navigateur (JPEG), envoyée avant l'enregistrement de la fête
@@ -723,6 +727,79 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     return reponse(200, { id: r.id, evenements: publiques(r.valeur.liste), association: associationPubliques(r.valeur.liste), prives: privesPour(r.valeur.liste, 'bureau'), albums: albumsDe(r.valeur.liste) });
   }
 
+  /* ===================== Partenaires du site (présidence) ===================== */
+  async function presidence(request) {
+    const s = await session(request);
+    if (!s || !s.membre) return { rep: reponse(401, { erreur: 'session' }) };
+    if (s.role !== 'bureau' || !s.president) return { rep: erreur('interdit') };
+    return { s };
+  }
+  // Logo : une image déjà réduite par le navigateur (JPEG), envoyée avant l'enregistrement du partenaire
+  async function partenaireImage(request) {
+    const { s, rep } = await presidence(request);
+    if (rep) return rep;
+    let f;
+    try { f = await request.formData(); } catch (e) { return erreur('invalide'); }
+    const fichier = f.get('fichier');
+    if (!fichier || typeof fichier === 'string') return erreur('invalide');
+    const octets = Buffer.from(await fichier.arrayBuffer());
+    if (octets.length < 100 || octets.length > 1.5 * 1024 * 1024 || octets[0] !== 0xff || octets[1] !== 0xd8 || octets[2] !== 0xff) return erreur('invalide');
+    const image = `lg-${aleatoire(6)}${aleatoire(6)}`;
+    await stockage.ecrireOctets(`partenaires/${image}.jpg`, octets, 'image/jpeg');
+    return reponse(200, { image });
+  }
+  // Cherche le logo d'un site (apple-touch-icon, icône, image de partage, favicon) et le renvoie pour que le navigateur le réduise puis l'envoie
+  async function partenaireLogoDuSite(request, url) {
+    const { rep } = await presidence(request);
+    if (rep) return rep;
+    const r = await chercherLogo(url.searchParams.get('site'), externe);
+    if (r.erreur) return erreur(r.erreur);
+    return reponse(200, { type: r.logo.type, source: r.logo.source, donnees: r.logo.octets.toString('base64') });
+  }
+  async function lireImagePartenaire(id) {
+    if (!IMAGE_PARTENAIRE.test(id)) return erreur('introuvable');
+    const p = await stockage.lireOctets(`partenaires/${id}.jpg`);
+    if (!p) return erreur('introuvable');
+    return new Response(p.octets, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' } });
+  }
+  async function partenaireOperation(request, action) {
+    const { s, rep } = await presidence(request);
+    if (rep) return rep;
+    const b = await corps(request);
+    if (!b) return erreur('invalide');
+    let fait = null;
+    let champ = null;
+    const aEffacer = [];
+    const acteur = { id: s.membre, prenom: s.compte.prenom, role: 'bureau', fonction: s.compte.fonction };
+    const r = await modifier(FICHIER_PARTENAIRES, partenairesInitial, doc => {
+      const k = typeof b.id === 'string' ? doc.liste.findIndex(x => x.id === b.id) : -1;
+      if (action === 'creer') {
+        if (doc.liste.length >= MAX_PARTENAIRES) return { erreur: 'plein' };
+        const f = fabriquerPartenaire(b.donnees, null, () => `p-${aleatoire(6)}${aleatoire(6)}`);
+        if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
+        doc.liste.push(f.fiche);
+        fait = { action: 'partenaire.creer', cible: { type: 'partenaire', id: f.fiche.id, nom: f.fiche.nom }, detail: 'ajouté au site' };
+      } else if (action === 'modifier') {
+        if (k < 0) return { erreur: 'introuvable' };
+        const f = fabriquerPartenaire(b.donnees, doc.liste[k]);
+        if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
+        if (doc.liste[k].image && doc.liste[k].image !== f.fiche.image) aEffacer.push(doc.liste[k].image);
+        doc.liste[k] = f.fiche;
+        fait = { action: 'partenaire.modifier', cible: { type: 'partenaire', id: f.fiche.id, nom: f.fiche.nom }, detail: 'modifié' };
+      } else {
+        if (k < 0) return { erreur: 'introuvable' };
+        const [sup] = doc.liste.splice(k, 1);
+        if (sup.image) aEffacer.push(sup.image);
+        fait = { action: 'partenaire.supprimer', cible: { type: 'partenaire', id: sup.id, nom: sup.nom }, detail: 'retiré du site' };
+      }
+      return { id: fait.cible.id };
+    });
+    if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(champ ? { champ } : {}) });
+    await journal.noter({ qui: acteur, ...fait });
+    if (aEffacer.length) { try { await stockage.supprimer(aEffacer.map(i => `partenaires/${i}.jpg`)); } catch (e) { /* une image orpheline est sans conséquence */ } }
+    return reponse(200, { id: r.id, partenaires: partenairesPublics(r.valeur.liste) });
+  }
+
   /* ===================== Journal d'activité (bureau) ===================== */
   async function lireJournal(request, url) {
     const s = await session(request);
@@ -777,6 +854,12 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       let im;
       if ((im = chemin.match(/^evenement-image\/([\w-]+)$/)) && methode === 'GET') return await lireImageEvenement(im[1]);
       if (chemin === 'espace/evenement-image' && methode === 'POST') return await evenementImage(request);
+      let pi;
+      if ((pi = chemin.match(/^partenaire-image\/([\w-]+)$/)) && methode === 'GET') return await lireImagePartenaire(pi[1]);
+      if (chemin === 'espace/partenaire-logo' && methode === 'GET') return await partenaireLogoDuSite(request, url);
+      if (chemin === 'espace/partenaire-image' && methode === 'POST') return await partenaireImage(request);
+      let pa;
+      if ((pa = chemin.match(/^espace\/partenaire\/(creer|modifier|supprimer)$/)) && methode === 'POST') return await partenaireOperation(request, pa[1]);
       if (chemin === 'bureau/connexion' && methode === 'POST') return await connexionBureau(request);
       if (chemin === 'bureau/inscription' && methode === 'POST') return await inscriptionBureau(request);
       if (chemin === 'bureau/mot-de-passe' && methode === 'POST') return await changerMotDePasse(request);

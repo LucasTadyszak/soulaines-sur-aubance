@@ -132,6 +132,17 @@ lisent le fil ; un message se retire par son auteur ou par le bureau. Une date l
   non), les fêtes, plannings, étapes, inscriptions, comptes et passations de présidence. Un fichier par mois
   (`journal/AAAA-MM.json`), jamais modifié ni effacé par le site ; ni e-mail ni mot de passe dedans.
 
+### Les partenaires du site
+
+L'onglet **Partenaires** (réservé à la présidence) ajoute, modifie et supprime les partenaires : nom, adresse de leur
+site (facultative) et logo (déposé par glisser-déposer, facultatif). Sur le site, la rubrique « Nos partenaires » (page
+*Nous contacter*) affiche leur logo, ou leur nom sans logo, avec un lien vers leur site dans un nouvel onglet.
+**Tant qu'il n'y a aucun partenaire, la rubrique n'apparaît pas.** Données : `espace/partenaires.json` et `partenaires/`
+(logos) ; code : `serveur/partenaires.js`.
+À la saisie de l'adresse du site, le serveur cherche tout seul son logo (`apple-touch-icon`, icône, image de partage, puis
+`favicon.ico`) ; on peut ensuite le remplacer, le retirer, ou relancer la recherche (`serveur/logo.js`, refuse toute adresse
+interne).
+
 ### Les fêtes du site
 
 L'onglet **Événements** crée, modifie et supprime les fêtes de l'agenda, des réservations et du lien HelloAsso.
@@ -156,6 +167,7 @@ Dans un stockage Vercel Blob **privé**, relié au projet (variable `BLOB_READ_W
 
 - `espace/etat.json` : bénévoles, comptes du bureau (mots de passe hachés), plannings, inscriptions ;
 - `espace/evenements.json` : les fêtes du site ;
+- `espace/partenaires.json` : les partenaires du site (les logos sont dans `partenaires/`) ;
 - `journal/AAAA-MM.json` : le journal d'activité ;
 - `espace/boite.json` : messages, abonnés à la lettre, photos reçues ;
 - `pieces/` : les pièces jointes du suivi des tâches (lisibles par les membres de l'espace seulement) ;

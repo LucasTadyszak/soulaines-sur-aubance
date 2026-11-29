@@ -41,6 +41,7 @@ export function prelude(cfg) {
     `const ASSOCIATION = ${J(assoDepart(site))};`,   // rubrique « L'association » (lue auprès du back-end sur le site)
     `const DOCUMENTS = ${J(site.documents || [])};`,
     `const BUREAU = ${J(site.bureau || [])};`,
+    `const PARTENAIRES = ${J(site.partenaires || [])};`,
     `const SOUTIENS = ${J(site.soutiens)};`,
     `const EVENEMENTS = ${J(evenements)};`,
     `const ALBUMS = ${J(albums)};`,
@@ -55,7 +56,7 @@ export function prelude(cfg) {
     'const PHOTOS_PUBLIEES = {};',   // photos approuvées par deux membres du bureau, par album (site : lues auprès du back-end)   // événements privés (bureau, bénévoles) : jamais dans les pages publiques
     'const BROUILLONS = {};',
   ];
-  if (cfg.codes) l.push(`const CODES = ${J(cfg.codes)};`);
+  if (cfg.codes) l.push(`const CODES_ESSAI = ${J(cfg.codes)};`);   // maquettes : code saisi -> rôle (ne pas appeler CODES, nom pris par src/espace.js)
   return l.join('\n') + '\n';
 }
 

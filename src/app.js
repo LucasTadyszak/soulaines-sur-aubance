@@ -49,7 +49,7 @@ function aller(h, forcer = false) {
 }
 
 /* ---------- Apparition en douceur au défilement ---------- */
-const APPARITIONS = '.vedette, .une, .evts > li, .coupdemain, .albums > li, .lettre, .saison, .ticket-cont, .affiche, .infos > div, .deroule, .cote, .valeur, .portrait, .deux-col > *, .joindre > li, .voie, .suivre, .prochaine, .cartes-tdb > section, .manifs--grille > li, .missions, .faites, .orga__panneau, .entree, .noms > li, .modeles, .editeur';
+const APPARITIONS = '.vedette, .une, .evts > li, .coupdemain, .albums > li, .lettre, .saison, .ticket-cont, .affiche, .infos > div, .deroule, .cote, .valeur, .portrait, .deux-col > *, .joindre > li, .voie, .partenaire, .prochaine, .cartes-tdb > section, .manifs--grille > li, .missions, .faites, .orga__panneau, .entree, .noms > li, .modeles, .editeur';
 const PRERENDU = document.documentElement.dataset.pre === '1';
 let obsApparitions = null;
 function animerApparitions(racine) {
@@ -151,6 +151,8 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
   }
   if (obsOnglets) { obsOnglets.disconnect(); const og = $('.onglets-espace', main); if (og) obsOnglets.observe(og); }
   if (!garderScroll && !(premier && PRERENDU)) animerApparitions(main);
+  // Planning : les cases d'avancement se remplissent à l'arrivée sur la page (pas à chaque mise à jour)
+  if (!garderScroll && animationsPermises()) { const av = $('.avance', main); if (av) av.classList.add('avance--intro'); }
   const active = $('.orga__liste [aria-current="page"]');
   if (active) { const l = active.closest('ul'); l.scrollLeft = active.parentElement.offsetLeft - l.offsetLeft - 4; }
 
@@ -266,7 +268,7 @@ function fichierIcs(evts, nom) {
     l.push('BEGIN:VEVENT', `UID:${e.id}-${e.date}@${domaine}`, `DTSTAMP:${maintenant}`,
       `DTSTART:${compact(e.date, e.debut)}`, `DTEND:${compact(e.dateFin || e.date, e.fin)}`,
       `SUMMARY:${echap(e.titre)}`, `LOCATION:${echap(`${e.lieu}, Soulaines-sur-Aubance`)}`,
-      `DESCRIPTION:${echap(e.resume || '')}`, 'END:VEVENT');
+      `DESCRIPTION:${echap(resumeTexte(e.resume, true))}`, 'END:VEVENT');
   });
   l.push('END:VCALENDAR');
   const a = document.createElement('a');
@@ -275,7 +277,7 @@ function fichierIcs(evts, nom) {
   document.body.appendChild(a); a.click(); a.remove();
 }
 function lienGoogle(e) {
-  const p = new URLSearchParams({ action: 'TEMPLATE', text: e.titre, dates: `${compact(e.date, e.debut)}/${compact(e.dateFin || e.date, e.fin)}`, details: e.resume || '', location: `${e.lieu}, Soulaines-sur-Aubance`, ctz: 'Europe/Paris' });
+  const p = new URLSearchParams({ action: 'TEMPLATE', text: e.titre, dates: `${compact(e.date, e.debut)}/${compact(e.dateFin || e.date, e.fin)}`, details: resumeTexte(e.resume, true), location: `${e.lieu}, Soulaines-sur-Aubance`, ctz: 'Europe/Paris' });
   return `https://calendar.google.com/calendar/render?${p}`;
 }
 function etapeEnEvt(s) {
@@ -433,6 +435,8 @@ async function soumettre(f) {
   if (type === 'retrait') { enregistrerRetrait(f); return; }
   if (type === 'evenement') { enregistrerEvenement(f); return; }
   if (type === 'evenement-sup') { supprimerEvenement(f); return; }
+  if (type === 'partenaire') { enregistrerPartenaire(f); return; }
+  if (type === 'partenaire-sup') { supprimerPartenaire(f); return; }
   if (type === 'nouvelle') creerManifestation(f, false);
   if (type === 'suivi') envoyerSuivi(f);
   if (type === 'etape') enregistrerEtape(f);
@@ -571,6 +575,8 @@ document.addEventListener('click', ev => {
     }
     case 'inscrire': inscrire(id, true); break;
     case 'desinscrire': inscrire(id, false); break;
+    case 'tiroir': basculerTiroir(el, id); break;
+    case 'aller-etape': allerEtape(id); break;
     case 'filtre': {
       FILTRE_ORGA = el.dataset.filtre;
       $$('.filtre').forEach(b => b.setAttribute('aria-pressed', String(b === el)));
@@ -631,6 +637,11 @@ document.addEventListener('click', ev => {
     case 'deroule-retirer': retirerLigneDeroule(el); break;
     case 'image-retirer': retirerImage(el.closest('form')); break;
     case 'as-retour': assistantPrecedent(el.closest('form')); break;
+    case 'partenaire-ajouter': ouvrirPartenaire(null); break;
+    case 'partenaire-modifier': ouvrirPartenaire(id); break;
+    case 'partenaire-supprimer': confirmerSuppressionPartenaire(id); break;
+    case 'partenaire-logo-chercher': chercherLogoSite(el.closest('form'), true); break;
+    case 'partenaire-logo-retirer': retirerLogo(el.closest('form')); break;
     case 'evenement-supprimer': confirmerSuppressionEvenement(id); break;
     case 'traiter': traiterBoite(el.dataset.type, id, el.dataset.traite === 'oui'); break;
     case 'suivi-supprimer': supprimerSuivi(el.dataset.etape, id); break;

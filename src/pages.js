@@ -575,7 +575,9 @@ function pageAlbum(id) {
   const vraies = photosAlbum(a.id);
   const n = 14;
   const items = Array.from({ length: n }, (_, k) => ({ k, ratio: RATIOS[k % RATIOS.length], video: a.videos > 0 && (k === 2 || (a.videos > 1 && k === 9)) }));
-  const grille = vraies.length
+  const grille = !vraies.length && !a.photos
+    ? '<div class="vide carte-blanche"><span class="icone-tuile icone-tuile--grande" aria-hidden="true">' + illu('village') + '</span><p>Pas encore de photos : soyez le premier à partager les vôtres !</p></div>'
+    : vraies.length
     ? `<ul class="photos">${vraies.map((p, k) => `<li>
       <button class="vignette" type="button" data-action="voir" data-album="${a.id}" data-index="${k}">
         <span class="sr-only">Agrandir la photo ${k + 1} sur ${vraies.length}${p.auteur ? `, de ${p.auteur}` : ''}</span>

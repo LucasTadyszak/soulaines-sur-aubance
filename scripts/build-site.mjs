@@ -7,7 +7,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
-import QRCode from 'qrcode';
 import { chemin, POLICES, contenu, prelude, assembler, js, css, lireSource, gabarit, remplir } from './lib.mjs';
 
 const DIST = chemin('dist');
@@ -18,7 +17,7 @@ const echapperXml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').
 
 /* ---------- Adresse du site ---------- */
 const siteUrl = (process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')).replace(/\/+$/, '');
-console.log(siteUrl ? `Adresse du site : ${siteUrl}` : 'Adresse du site inconnue : pas de lien canonique, de plan du site ni de QR code à jour.');
+console.log(siteUrl ? `Adresse du site : ${siteUrl}` : 'Adresse du site inconnue : pas de lien canonique, de plan du site.');
 
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(path.join(DIST, 'assets'), { recursive: true });
@@ -35,14 +34,9 @@ const logo = deposer('logo-comite', 'webp', fs.readFileSync(chemin('src/assets/l
 const village = deposer('village', 'webp', fs.readFileSync(chemin('src/assets/village.webp')));
 const bandeau = deposer('bandeau', 'webp', fs.readFileSync(chemin('src/assets/bandeau.webp')));
 
-/* ---------- QR code vers le site (sinon : le QR d'exemple) ---------- */
-let qr = fs.readFileSync(chemin('src/assets/qr-comite.svg'), 'utf8');
-if (siteUrl) qr = await QRCode.toString(siteUrl, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#1D1D1F', light: '#00000000' } });
-qr = qr.replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
-
 /* ---------- Style et script ---------- */
 const feuille = deposer('site', 'css', css(polices, { minifier: true }));
-const cfg = { mode: 'production', urls: 'chemin', api: true, siteUrl, logo, village, bandeau, qr };
+const cfg = { mode: 'production', urls: 'chemin', api: true, siteUrl, logo, village, bandeau };
 const script = deposer('app', 'js', js(assembler(cfg), { minifier: true }));
 
 /* ---------- Pré-rendu : les mêmes fonctions que dans le navigateur, exécutées à la construction ---------- */

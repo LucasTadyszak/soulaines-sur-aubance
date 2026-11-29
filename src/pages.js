@@ -238,9 +238,9 @@ function pageAccueil() {
   const suite = prochains.slice(1, 6);
   return `
   <section class="bandeau">
-    ${BANDEAU ? `<img class="bandeau__photo" src="${BANDEAU}" alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="1474" height="1067" fetchpriority="high">` : ''}
+    ${BANDEAU ? `<img class="bandeau__photo" src="${BANDEAU}" alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="1632" height="1240" fetchpriority="high">` : ''}
     <div class="wrap bandeau__contenu"><div class="bandeau__bulle">
-      <h1 class="bandeau__titre" id="titre-page" tabindex="-1"><span class="sr-only">Comité des Fêtes de Soulaines-sur-Aubance : </span>Ensemble,<br> animons notre commune !</h1>
+      <h1 class="bandeau__titre" id="titre-page" tabindex="-1"><span class="sr-only">Comité des Fêtes de Soulaines-sur-Aubance : </span>Des moments de partage,<br> des souvenirs à créer !</h1>
     </div></div>
   </section>
 
@@ -258,7 +258,6 @@ function pageAccueil() {
       <p class="chapo">Même deux heures, ça compte.</p>
       <div class="boutons">
         <a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je deviens bénévole</a>
-        <a class="btn btn--contour" href="#/reserver/adhesion">J’adhère au comité</a>
       </div>
     </div>
     <div class="coupdemain__illu">${illu('foule', 'illu--vivant')}</div>
@@ -298,7 +297,7 @@ function pageAgenda() {
     titre: `Agenda ${annee}`,
     actions: prochains.length ? `<button class="btn btn--contour btn--petit" type="button" data-action="imprimer-agenda">${ICO.imprimer} Imprimer</button>
       <button class="btn btn--contour btn--petit" type="button" data-action="agenda-tout">${ICO.agenda} Tout ajouter à mon agenda</button>` : '',
-    extra: `<p class="impression-seule">Comité des Fêtes de Soulaines-sur-Aubance. Réservations : ${CONTACT.email}</p>`,
+    extra: `<p class="impression-seule">Comité des Fêtes de Soulaines-sur-Aubance. Réservations en ligne sur HelloAsso.</p>`,
   })}
   <section class="bloc bloc--serre"><div class="wrap">
     ${saisons.length ? saisons.map((s, k) => `<section class="saison" aria-labelledby="saison-${k}">
@@ -440,10 +439,10 @@ function pageReservations() {
     <h2 class="sr-only" id="t-billets">Les événements à réserver</h2>
     ${prochains.length ? `<ul class="tickets">${prochains.map((e, k) => ticket(e, k)).join('')}</ul>` : aucuneDate()}
   </div></section>
-  <section class="bloc sans-haut" id="soutenir" aria-labelledby="t-soutenir"><div class="wrap">
+  ${MODE !== 'production' || SOUTIENS.don.helloasso ? `<section class="bloc sans-haut" id="soutenir" aria-labelledby="t-soutenir"><div class="wrap">
     <h2 class="titre-bloc espace-bas" id="t-soutenir">Soutenir le comité</h2>
-    <ul class="tickets tickets--duo">${ticketSoutien(SOUTIENS.adhesion, 4)}${ticketSoutien(SOUTIENS.don, 2)}</ul>
-  </div></section>`;
+    <ul class="tickets tickets--solo">${ticketSoutien(SOUTIENS.don, 2)}</ul>
+  </div></section>` : ''}`;
 }
 
 // Récapitulatif (Réserver, Merci) : image colorée à drapeau, titre, infos pratiques, prix
@@ -504,10 +503,9 @@ function pageReserver(id) {
     </div>`;
   } else {
     cadre = `<div class="cadre-helloasso carte-blanche" role="region" aria-labelledby="t-ha">
-      <h2 id="t-ha">${s ? (id === 'don' ? 'Faire un don' : 'Adhérer') : 'Réserver par e-mail'}</h2>
-      <p>${s ? 'Le paiement en ligne n’est pas encore ouvert. Écrivez-nous : nous vous répondons rapidement.' : 'La réservation en ligne n’est pas encore ouverte. Écrivez-nous : nous notons votre place.'}</p>
-      <a class="btn btn--large" href="mailto:${CONTACT.email}">${ICO.email} ${CONTACT.email}</a>
-      <a class="lien-ico" href="#/contact?sujet=info&ancre=t-form">${ICO.lettre} Ou par le formulaire de contact</a>
+      <h2 id="t-ha">Réservations bientôt ouvertes</h2>
+      <p>${s ? 'Le paiement en ligne n’est pas encore ouvert.' : 'La réservation en ligne n’est pas encore ouverte.'} Laissez-nous votre e-mail : nous vous prévenons dès l’ouverture.</p>
+      <a class="btn btn--large" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu</a>
     </div>`;
   }
   return `
@@ -654,7 +652,7 @@ function pageComite() {
       <div>
         <h1 class="titre-page" id="titre-page" tabindex="-1">Le comité</h1>
         <h2 class="intro-comite__titre">Une association engagée pour son village</h2>
-        <p class="intro-comite__texte">Porté par l’énergie de bénévoles passionnés, le Comité des fêtes de Soulaines-sur-Aubance a pour vocation première de resserrer les liens entre toutes les générations. À travers l’organisation d’événements culturels, sportifs et festifs, nous mettons à l’honneur notre patrimoine historique et nos magnifiques espaces naturels. Chaque rencontre est une invitation au partage, au rire et à la convivialité.</p>
+        <p class="intro-comite__texte">Porté par l’énergie de bénévoles passionnés, le Comité des fêtes de Soulaines-sur-Aubance a à cœur de créer du lien entre toutes les générations. Chaque événement est l’occasion de partager des moments de joie, de rire et de convivialité, tout en faisant vivre l’esprit chaleureux qui anime notre village.</p>
       </div>
       ${VILLAGE ? `<div class="intro-comite__photo"><img src="${VILLAGE}" alt="Le bourg de Soulaines-sur-Aubance et ses vignes" width="972" height="667" loading="lazy" decoding="async"></div>` : ''}
     </div>
@@ -671,8 +669,8 @@ function pageComite() {
   ${BUREAU.length ? `<section class="bloc bloc--creme" aria-labelledby="t-bureau"><div class="wrap">
     <h2 class="titre-bloc espace-bas" id="t-bureau">Le bureau</h2>
     <ul class="bureau">${BUREAU.map(m => `<li class="portrait">
-      <span class="portrait__visage" aria-hidden="true"><b>${m.prenom[0]}</b></span>
-      <span class="portrait__nom">${m.prenom}</span><span class="portrait__role">${m.fonction}</span></li>`).join('')}</ul>
+      <span class="portrait__visage" aria-hidden="true">${m.photo ? `<img src="${m.photo}" alt="" loading="lazy" decoding="async">` : `<b>${m.nom[0]}</b>`}</span>
+      <span class="portrait__nom">${m.nom}</span><span class="portrait__role">${m.fonction}</span></li>`).join('')}</ul>
   </div></section>` : ''}
   <section class="bloc" aria-labelledby="t-benevoles"><div class="wrap deux-col">
     <div class="flux">
@@ -701,8 +699,9 @@ function pageContact(params) {
     <h2 class="sr-only" id="t-joindre">Nous joindre directement</h2>
     <ul class="joindre">
       <li><a class="carte-blanche" href="mailto:${CONTACT.email}">${ICO.email}<b>E-mail</b><span>${CONTACT.email}</span></a></li>
-      <li><div class="carte-blanche">${ICO.courrier}<b>Courrier</b><span>${CONTACT.adresse}</span></div></li>
+      <li><div class="carte-blanche">${ICO.courrier}<b>Courrier</b><span>${CONTACT.adresse}<br>${CONTACT.ville}</span></div></li>
       <li><a class="carte-blanche" href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook}<b>Facebook</b><span>Les nouvelles du comité</span></a></li>
+      <li><a class="carte-blanche" href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram}<b>Instagram</b><span>Les coulisses en images</span></a></li>
     </ul>
   </div></section>
   <section class="bloc bloc--creme" aria-labelledby="t-form"><div class="wrap--etroit">
@@ -739,8 +738,8 @@ function pageContact(params) {
     <div class="deux-voies">
       <div class="voie carte-blanche"><h3>Participer</h3><p class="meta">Installer, servir, accueillir, ranger.</p>
         <a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je propose mon aide</a></div>
-      <div class="voie carte-blanche"><h3>Soutenir</h3><p class="meta">Adhérer, donner, prêter du matériel.</p>
-        <div class="boutons"><a class="btn" href="#/reserver/adhesion">J’adhère</a><a class="btn btn--contour" href="#/reserver/don">${ICO.coeur} Je fais un don</a></div></div>
+      <div class="voie carte-blanche"><h3>Soutenir</h3><p class="meta">Donner, prêter du matériel.</p>
+        <div class="boutons"><a class="btn" href="#/reserver/don">${ICO.coeur} Je fais un don</a></div></div>
     </div>
   </div></section>
   <section class="bloc sans-haut" aria-labelledby="t-partenaires"><div class="wrap">
@@ -748,7 +747,6 @@ function pageContact(params) {
     <ul class="partenaires">${PARTENAIRES.map(p => `<li class="partenaire">${p}</li>`).join('')}</ul>
   </div></section>
   <section class="bloc bloc--creme" aria-labelledby="t-suivre"><div class="wrap suivre">
-    <div class="qr" role="img" aria-label="QR code vers la page du comité">${QR_SVG}</div>
     <div class="flux">
       <h2 class="titre-bloc" id="t-suivre">Suivez-nous</h2>
       <div class="reseaux">
@@ -1837,7 +1835,7 @@ function pageAccessibilite() {
       <li>Une structure claire (titres, listes, libellés) pour les lecteurs d’écran.</li>
     </ul>
     <h2>Une difficulté ?</h2>
-    <p>Si vous n’arrivez pas à lire une page ou à utiliser une fonction, dites-le-nous à <a href="mailto:${CONTACT.email}">${CONTACT.email}</a> : nous cherchons une solution et nous corrigeons le site. Vous pouvez aussi réserver une place par téléphone.</p>
+    <p>Si vous n’arrivez pas à lire une page ou à utiliser une fonction, dites-le-nous à <a href="mailto:${CONTACT.email}">${CONTACT.email}</a> : nous cherchons une solution et nous corrigeons le site.</p>
     <p>Si notre réponse ne vous convient pas, vous pouvez écrire au Défenseur des droits (defenseurdesdroits.fr).</p>
   </div></section>`;
 }

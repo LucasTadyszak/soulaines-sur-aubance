@@ -42,8 +42,9 @@ se met à jour tout seul à la prochaine publication.
 
 - **Contact** : `contact` dans `site.json` (téléphone, e-mail, adresse, Facebook, Instagram).
 - **Réservation en ligne** : pour chaque fête, adhésion et don, renseigner `helloasso` avec l'adresse
-  de la page HelloAsso. Tant qu'elle est vide, la page « Réserver » propose de réserver par
-  téléphone ; dès qu'elle est remplie, un bouton mène à HelloAsso.
+  de la page HelloAsso. Tant qu'elle est vide, la page « Réserver » affiche « Réservations bientôt
+  ouvertes » avec un bouton « Être prévenu » (lettre du comité) ; dès qu'elle est remplie, un bouton
+  mène à HelloAsso. La carte « Soutenir le comité » reste masquée tant que le lien du don est vide.
 - **Ouverture des réservations** : une fête « bientôt » (`"statut": "bientot"`) s'ouvre toute seule à
   sa date `ouverture`.
 - **Documents** : `documents` dans `site.json`, ajouter l'adresse du fichier dans `url`
@@ -182,8 +183,7 @@ vercel.json  réglages de publication : adresses, en-têtes de sécurité
 ```
 
 `npm run build` écrit le site dans `dist/` : chaque page en HTML complet (lisible sans JavaScript),
-un script et une feuille de style minifiés, le plan du site (`sitemap.xml`), `robots.txt`, le manifeste
-et le QR code du pied de page, généré à partir de l'adresse du site.
+un script et une feuille de style minifiés, le plan du site (`sitemap.xml`), `robots.txt`, le manifeste.
 
 ## Sécurité et vie privée
 

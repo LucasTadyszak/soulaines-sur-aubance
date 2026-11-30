@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { NOM_COOKIE, signer, verifier, empreinteCode, codesEgaux, normaliserCode, lireCookie, ecrireCookie, effacerCookie } from './session.js';
 import { Conflit, NonConfigure } from './stockage.js';
 import {
-  OPERATIONS, OPERATIONS_BUREAU, OPERATIONS_PRESIDENT, etatInitial, etatPour, boiteVide, LIMITES, SUJETS, ALBUMS, texte,
+  OPERATIONS, OPERATIONS_BUREAU, OPERATIONS_PRESIDENT, etatInitial, etatPour, boiteVide, LIMITES, SUJETS, ALBUMS, texte, coordonnee,
   normaliserBoite, normaliserLot, deciderPhoto, vueBoite, photoPubliee, DECISIONS_PHOTO,
   demanderBureau, secoursBureau, modifierProfil,
 } from './regles.js';
@@ -197,7 +197,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (!b) return erreur('invalide');
     if (b.site) return reponse(200, { ok: true });
     const nom = texte(b.nom, 1, 80);
-    const joindre = texte(b.joindre, 6, 120);
+    const joindre = coordonnee(b.joindre);
     const sujet = SUJETS.includes(b.sujet) ? b.sujet : 'autre';
     const message = typeof b.message === 'string' ? b.message.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').replace(/\r\n?/g, '\n').trim() : '';
     if (!nom || !joindre || !message || message.length > 3000) return erreur('invalide');

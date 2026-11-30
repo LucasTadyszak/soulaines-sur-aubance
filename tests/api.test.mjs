@@ -68,12 +68,23 @@ test('lettre : adresse valide, doublon, invalide, champ piège', async () => {
   assert.deepEqual(boite.abonnes.map(a => a.email), ['ana@exemple.fr'], 'un seul abonné : le doublon et le robot sont écartés');
 });
 
+test('contact : e-mail ou téléphone valides acceptés', async () => {
+  const api = nouveau();
+  const bon = { nom: 'Léa Martin', sujet: 'info', message: 'Bonjour' };
+  for (const joindre of ['06 12 34 56 78', '+33 6 12 34 56 78', '02.41.57.00.00', 'lea@exemple.fr']) {
+    assert.equal((await api.appel('POST', 'contact', { corps: { ...bon, joindre } })).statut, 200, joindre);
+  }
+});
+
 test('contact : enregistré, validé, piège, lisible par le bureau seulement', async () => {
   const api = nouveau();
   const bon = { nom: 'Léa Martin', joindre: 'lea@exemple.fr', sujet: 'benevole', message: 'Je peux aider\npour la buvette <b>gras</b>' };
   assert.equal((await api.appel('POST', 'contact', { corps: bon })).statut, 200);
   assert.equal((await api.appel('POST', 'contact', { corps: { ...bon, message: '' } })).statut, 400);
   assert.equal((await api.appel('POST', 'contact', { corps: { ...bon, joindre: '123' } })).statut, 400);
+  for (const mauvais of ['abcdef', 'pas un mail', 'a@b', '123456', '12 34 56 78']) {
+    assert.equal((await api.appel('POST', 'contact', { corps: { ...bon, joindre: mauvais } })).statut, 400, mauvais);
+  }
   assert.equal((await api.appel('POST', 'contact', { corps: { ...bon, message: 'x'.repeat(3001) } })).statut, 400);
   assert.equal((await api.appel('POST', 'contact', { corps: { ...bon, site: 'x' } })).statut, 200);
   const benevole = await entrer(api, 'ABCD-2345', 'nadia');

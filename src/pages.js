@@ -794,8 +794,8 @@ function pageContact(params) {
       </div>
       <div class="champ">
         <label for="ct-joindre">E-mail ou téléphone</label>
-        <input id="ct-joindre" name="joindre" type="text" autocomplete="email" required aria-describedby="ct-joindre-err">
-        <p class="erreur" id="ct-joindre-err" hidden>Laissez un e-mail ou un numéro pour que l’on puisse vous répondre.</p>
+        <input id="ct-joindre" name="joindre" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="ct-joindre-err">
+        <p class="erreur" id="ct-joindre-err" hidden>Indiquez un e-mail valide (nom@exemple.fr) ou un numéro de téléphone (10 chiffres) pour que l’on puisse vous répondre.</p>
       </div>
       <fieldset class="groupe">
         <legend class="legende">C’est pour…</legend>

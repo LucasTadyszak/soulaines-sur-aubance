@@ -26,6 +26,17 @@ export function texte(v, min, max) {
   const t = v.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim();
   return t.length >= min && t.length <= max ? t : null;
 }
+// Coordonnée de contact : une adresse e-mail ou un numéro de téléphone (9 à 15 chiffres, « + » et séparateurs admis)
+export function coordonnee(v) {
+  const t = texte(v, 6, 120);
+  if (t === null) return null;
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(t)) return t;
+  if (/^\+?[\d\s.()-]+$/.test(t)) {
+    const chiffres = t.replace(/\D/g, '').length;
+    if (chiffres >= 9 && chiffres <= 15) return t;
+  }
+  return null;
+}
 // Lien HelloAsso : une page https du site helloasso.com, rien d'autre (jamais un lien vers un autre site)
 export function lienHelloAsso(v) {
   if (v === null || v === undefined || v === '') return { valeur: null };
@@ -131,7 +142,10 @@ function activer(etat, compte, fonction, par, maintenant) {
 }
 const synchroniserMembre = (etat, compte) => {
   const m = etat.membres.find(x => x.id === compte.id);
-  if (m) { m.role = 'bureau'; m.fonction = compte.fonction; }
+  if (m) {
+    m.role = 'bureau'; m.fonction = compte.fonction; m.prenom = compte.prenom;
+    if (compte.avatar) m.avatar = compte.avatar; else delete m.avatar;
+  }
 };
 // Quitter le bureau : devenir bénévole (garde l'historique) ou disparaître de l'espace
 function quitterBureau(etat, compte, devient, aujourdhui) {
@@ -430,6 +444,24 @@ export function demanderBureau(etat, { prenom, email, mdp }, maintenant) {
   return { donnees: { id: compte.id, statut: 'attente', president: false }, journal: { action: 'bureau.demande', cible: { type: 'compte', id: compte.id, nom: p }, detail: f } };
 }
 
+/* ----- Profil personnel : prénom, nom, e-mail (le mot de passe et la photo ont leurs propres routes) ----- */
+export function modifierProfil(etat, id, { prenom, nom, email }) {
+  const c = compteParId(etat, id);
+  if (!c || c.statut !== 'actif') return { erreur: 'interdit' };
+  const p = typeof prenom === 'string' ? prenom.trim().replace(/\s+/g, ' ') : '';
+  const n = typeof nom === 'string' ? nom.trim().replace(/\s+/g, ' ') : '';
+  const mail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (!NOM.test(p) || (n && !NOM.test(n)) || !EMAIL.test(mail) || mail.length > 254) return { erreur: 'invalide' };
+  const autre = compteParEmail(etat, mail);
+  if (autre && autre.id !== c.id) return { erreur: 'doublon', champ: 'email' };
+  if (!prenomLibre(etat, p, c.id)) return { erreur: 'doublon', champ: 'prenom' };
+  const changes = [p !== c.prenom && 'prénom', n !== (c.nom || '') && 'nom', mail !== c.email && 'e-mail'].filter(Boolean);
+  c.prenom = p; c.email = mail;
+  if (n) c.nom = n; else delete c.nom;
+  synchroniserMembre(etat, c);
+  return { donnees: { id: c.id }, changes, journal: { action: 'bureau.profil', cible: { type: 'compte', id: c.id, nom: p }, detail: changes.join(', ') } };
+}
+
 /* ----- Accès de secours (code détenu par la personne qui gère l'hébergement) : mot de passe perdu, présidence vacante ou introuvable ----- */
 export function secoursBureau(etat, { email, mdp, president }, maintenant) {
   const mail = typeof email === 'string' ? email.trim().toLowerCase() : '';
@@ -457,7 +489,7 @@ export const SUJETS = ['info', 'benevole', 'partenaire', 'idee', 'photo', 'autre
    Chaque photo d'un envoi : { id, approuvee: [membres du bureau], refusee: membre | null }.
    Publiée sur le site quand deux membres différents du bureau l'ont approuvée ; un refus la retire. */
 export const APPROBATIONS_REQUISES = 2;
-export const DECISIONS_PHOTO = ['approuver', 'annuler', 'refuser', 'attente'];
+export const DECISIONS_PHOTO = ['approuver', 'annuler', 'refuser', 'attente', 'supprimer'];   // « supprimer » : réservé aux photos refusées
 // Anciens envois : la liste ne contenait que les identifiants (et un « traité » pour tout l'envoi) ; ils repassent en attente
 export const photoNormale = p => (typeof p === 'string'
   ? { id: p, approuvee: [], refusee: null }
@@ -473,6 +505,17 @@ export function normaliserBoite(b) {
   b.photos = (b.photos || []).map(normaliserLot);
   return b;
 }
+/* ---------- Plafonds : le bureau est prévenu avant que la boîte soit pleine ---------- */
+export const SEUIL_ALERTE = 0.8;
+export const LIBELLES_BOITE = { messages: 'messages', abonnes: 'abonnés à la lettre', photos: 'envois de photos' };
+// Les compartiments de la boîte qui approchent de leur plafond : [{ type, n, max, plein }]
+export function alertesBoite(b) {
+  return Object.keys(LIBELLES_BOITE)
+    .map(type => ({ type, n: (b[type] || []).length, max: LIMITES[type] }))
+    .filter(x => x.n >= Math.ceil(x.max * SEUIL_ALERTE))
+    .map(x => ({ ...x, plein: x.n >= x.max }));
+}
+export const vueBoite = b => ({ ...normaliserBoite(b), alertes: alertesBoite(b) });
 // Applique une décision d'un membre du bureau à une photo ; renvoie true si elle a changé
 export function deciderPhoto(p, decision, membre) {
   const avant = JSON.stringify(p);

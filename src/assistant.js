@@ -21,6 +21,7 @@ const ETAPES_EVT = [
 // Qui voit l'événement : [valeur, titre, explication]
 const VISIBILITES_EVT = [
   ['public', 'Pour le village', 'Visible sur le site, avec tarif et réservation.'],
+  ['association', 'Association', 'Affiché sur le site, dans la rubrique « L’association » de la page Le comité (assemblée générale…).'],
   ['benevoles', 'Privé : bureau et bénévoles', 'Visible dans l’espace bénévoles, jamais sur le site.'],
   ['bureau', 'Privé : bureau seulement', 'Visible des membres du bureau, de personne d’autre.'],
 ];
@@ -37,9 +38,11 @@ const visibiliteDe = f => { const r = $('input[name=ev-visibilite]:checked', f);
 // Montre ou cache ce qui ne concerne que le village (data-public) ou que le privé (data-prive)
 function appliquerVisibilite(f) {
   const v = visibiliteDe(f);
-  const prive = v === 'benevoles' || v === 'bureau';
+  const prive = v === 'benevoles' || v === 'bureau' || v === 'association';
   $$('[data-public]', f).forEach(x => { x.hidden = prive; });
   $$('[data-prive]', f).forEach(x => { x.hidden = !prive; });
+  // Le lien (visio, compte rendu) n'a pas sa place sur une page publique
+  if (v === 'association') $$('[data-sans-asso]', f).forEach(x => { x.hidden = true; });
   const l = $('#ev-benevoles-lbl', f);
   if (l) l.textContent = prive ? 'Personnes attendues' : 'Appel aux bénévoles';
   const b = $('#ev-benevoles', f);
@@ -48,7 +51,7 @@ function appliquerVisibilite(f) {
   const al = $('#ev-publier-alerte', f);
   if (al) al.hidden = !(f.dataset.visibilite && f.dataset.visibilite !== 'public' && v === 'public');
   const c = $('#ev-resume-aide', f);
-  if (c) c.textContent = prive ? 'Pourquoi on se réunit, en deux phrases.' : 'Affichée sur l’affiche, sur le site.';
+  if (c) c.textContent = prive ? 'Pourquoi on se réunit, de quoi on parle : mettez en forme comme vous voulez.' : 'Affichée sur l’affiche, sur le site. Pas de limite de longueur.';
 }
 
 /* ---------- Étapes ---------- */
@@ -56,11 +59,11 @@ const etapesActives = f => ETAPES_EVT.filter(e => !e.public || visibiliteDe(f) =
 const assistantDerniere = f => Number(f.dataset.etape) === ETAPES_EVT[ETAPES_EVT.length - 1].n;
 
 function pageAssistantFete() {
-  const cartes = VISIBILITES_EVT.map(([k, titre, texte]) => `<label class="as-genre"><input type="radio" name="ev-visibilite" value="${k}"><span class="icone-tuile as-genre__illu" aria-hidden="true">${illu(k === 'public' ? 'village' : k === 'bureau' ? 'cartes' : 'livre')}</span><span class="as-genre__txt"><b>${titre}</b><span>${texte}</span></span></label>`).join('');
+  const cartes = VISIBILITES_EVT.map(([k, titre, texte]) => `<label class="as-genre"><input type="radio" name="ev-visibilite" value="${k}"><span class="icone-tuile as-genre__illu" aria-hidden="true">${illu(k === 'public' ? 'village' : k === 'association' ? 'lampions' : k === 'bureau' ? 'cartes' : 'livre')}</span><span class="as-genre__txt"><b>${titre}</b><span>${texte}</span></span></label>`).join('');
   const champ = (cle, libelle, valeur, opts = {}) => champTexte(`ev-${cle}`, libelle, valeur, { erreur: 'À remplir.', ...opts });
   const categories = [...new Set([...EVENEMENTS, ...PRIVES].map(x => x.categorie).filter(Boolean))];
   return `${bandeCoulisses('evenements')}
-  ${entete({ titre: 'Nouvel événement', chapo: 'En quelques étapes, pour le village ou en privé : les questions sont les mêmes.', retour: ['#/benevoles/evenements', 'Événements'] })}
+  ${entete({ titre: 'Nouvel événement', chapo: 'En quelques étapes, pour le village, pour l’association ou en privé : les questions sont les mêmes.', retour: ['#/benevoles/evenements', 'Événements'] })}
   <section class="bloc bloc--serre"><div class="wrap--etroit">
     <form class="formulaire assistant" data-form="evenement" data-id="" data-etape="1" novalidate>
       <div class="assistant__tete">
@@ -85,14 +88,14 @@ function pageAssistantFete() {
         </div>
         <fieldset class="groupe groupe--quand"><legend class="legende">Début</legend>
           <div class="grille-champs">
-            <div class="champ"><label for="ev-date">Jour</label><input id="ev-date" type="date" value="${dateParDefaut()}" required aria-describedby="as-date-alerte ev-date-err"><p class="erreur" id="ev-date-err" hidden>Choisissez une date à venir.</p></div>
+            <div class="champ"><label for="ev-date">Jour</label><input id="ev-date" type="date" value="${dateParDefaut()}" min="${isoJour(jourZero())}" required aria-describedby="as-date-alerte ev-date-err"><p class="erreur" id="ev-date-err" hidden>Choisissez une date à venir.</p></div>
             ${champ('debut', 'Heure', '14:00', { type: 'time', erreur: 'Indiquez l’heure de début.' })}
           </div>
           <p class="aide as-alerte" id="as-date-alerte" hidden></p>
         </fieldset>
         <fieldset class="groupe groupe--quand"><legend class="legende">Fin</legend>
           <div class="grille-champs">
-            <div class="champ"><label for="ev-dateFin">Jour</label><input id="ev-dateFin" type="date" value="${dateParDefaut()}" required aria-describedby="ev-dateFin-err"><p class="erreur" id="ev-dateFin-err" hidden>La fin ne peut pas précéder le début.</p></div>
+            <div class="champ"><label for="ev-dateFin">Jour</label><input id="ev-dateFin" type="date" value="${dateParDefaut()}" min="${dateParDefaut()}" required aria-describedby="ev-dateFin-err"><p class="erreur" id="ev-dateFin-err" hidden>La fin ne peut pas précéder le début.</p></div>
             ${champ('fin', 'Heure', '18:00', { type: 'time', erreur: 'Indiquez l’heure de fin, après le début.' })}
           </div>
           <p class="aide" id="as-duree" aria-live="polite"></p>
@@ -102,10 +105,10 @@ function pageAssistantFete() {
 
       <section class="assistant__etape" data-etape="3" aria-labelledby="as-t3" hidden>
         <h2 class="h-moyen" id="as-t3" tabindex="-1">${ETAPES_EVT[2].nom}</h2>
-        <div class="champ"><label for="ev-resume">Description</label><textarea id="ev-resume" rows="3" maxlength="300" required aria-describedby="ev-resume-aide ev-resume-err"></textarea><p class="aide" id="ev-resume-aide"></p><p class="erreur" id="ev-resume-err" hidden>Écrivez une courte description.</p></div>
+        ${champDescription('')}
         ${champDeroule([], 'Programme ou ordre du jour')}
         ${champTexte('ev-benevoles', '<span id="ev-benevoles-lbl">Appel aux bénévoles</span>', '', { max: 160, facultatif: true })}
-        <div data-prive hidden>${champTexte('ev-lien', 'Lien : visioconférence, document, compte rendu', '', { type: 'url', max: 300, facultatif: true, erreur: 'Ce lien doit commencer par https://' })}</div>
+        <div data-prive data-sans-asso hidden>${champTexte('ev-lien', 'Lien : visioconférence, document, compte rendu', '', { type: 'url', max: 300, facultatif: true, erreur: 'Ce lien doit commencer par https://' })}</div>
         <div class="grille-champs" data-public>
           ${champ('pourQui', 'Pour qui', 'Tout public', { max: 100 })}
           ${champ('acces', 'Accès', 'Plain-pied, parking à proximité', { max: 120 })}
@@ -172,7 +175,7 @@ function assistantRecap(f) {
   const bientot = $('input[name=ev-statut]:checked', f).value === 'bientot';
   const programme = lireDeroule(f).length;
   const lignes = [
-    ['Visible par', libelleVisibilite(visibiliteDe(f)).replace('Pour le village', 'Tout le monde, sur le site')],
+    ['Visible par', libelleVisibilite(visibiliteDe(f)).replace('Pour le village', 'Tout le monde, sur le site').replace(/^Association$/, 'Tout le monde, rubrique « L’association » du site')],
     ['Nom', v('titre')],
     v('categorie') ? ['Catégorie', v('categorie')] : null,
     ['Quand', v('dateFin') > v('date')
@@ -225,6 +228,7 @@ document.addEventListener('change', ev => {
   if (t.name === 'ev-visibilite') { $('#as-genre-err', f).hidden = true; appliquerVisibilite(f); return; }
   if (t.id === 'ev-date') { assistantAlerteDate(f); assistantSuivreFin(f); }
   if (t.id === 'ev-dateFin') t.dataset.perso = '1';
+  if (t.id === 'ev-date' || t.id === 'ev-dateFin' || t.id === 'ev-debut' || t.id === 'ev-fin') assistantCoherence(f, t.id);
   if (t.id === 'ev-date' || t.id === 'ev-dateFin') majJoursDeroule(f);
   assistantDuree(f);
 });
@@ -232,6 +236,32 @@ document.addEventListener('input', ev => {
   const f = dansAssistant(ev);
   if (f) assistantDuree(f);
 });
+
+const isoJour = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// Rien avant aujourd'hui ; la fin n'est jamais avant le début (jour, puis heure si c'est le même jour)
+function assistantCoherence(f, source) {
+  const date = $('#ev-date', f), dateFin = $('#ev-dateFin', f);
+  const debut = $('#ev-debut', f), fin = $('#ev-fin', f);
+  const aujourdhui = isoJour(jourZero());
+  if (date.value && date.value < aujourdhui) date.value = aujourdhui;
+  dateFin.min = date.value || aujourdhui;
+  if (date.value && dateFin.value < date.value) dateFin.value = date.value;
+  if (date.value && dateFin.value === date.value && debut.value && fin.value && fin.value <= debut.value) {
+    if (source === 'ev-fin') return; // l'utilisateur corrigera ; la validation signalera l'erreur
+    const [h, m] = debut.value.split(':').map(Number);
+    const total = h * 60 + m + 60;
+    if (total >= 24 * 60) {
+      const d = new Date(`${date.value}T00:00`);
+      d.setDate(d.getDate() + 1);
+      dateFin.value = isoJour(d);
+      fin.value = `${String(Math.floor((total - 1440) / 60)).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    } else {
+      fin.value = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+  }
+  assistantDuree(f);
+}
 
 // La date de fin suit la date de début tant qu'on n'y a pas touché (ou si elle passerait avant)
 function assistantSuivreFin(f) {

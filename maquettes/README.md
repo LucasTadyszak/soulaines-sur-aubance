@@ -46,6 +46,6 @@ Les maquettes et le site en ligne partagent le même code, à la racine du dép�
 
 ```bash
 npm run maquettes               # assemble prototype.html et prototype-benevoles.html
-node maquettes/captures.js      # captures des planches (Playwright + Chromium)
-node maquettes/pdf.js           # planches.pdf
+node maquettes/captures.cjs     # captures des planches (Playwright + Chromium)
+node maquettes/pdf.cjs          # planches.pdf
 ```

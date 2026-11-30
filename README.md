@@ -205,11 +205,12 @@ bord Vercel (*Storage*).
 npm install
 npm run dev        # construit le site puis l'ouvre sur http://localhost:3000
 npm test           # tests du back-end
-npm run maquettes  # régénère les maquettes (maquettes/prototype*.html)
+npm run maquettes  # génère les maquettes dans maquettes/ (dossier non versionné)
 ```
 
-En local, les données sont gardées dans `.local-data/` et les codes sont `FETE-2027` (bénévoles),
-`BUREAU-2027` (inscription au bureau) et `SECOURS-2027` (secours).
+En local, les données sont gardées dans `.local-data/`. Les codes d'accès se définissent par les variables
+d'environnement `CODE_BENEVOLE`, `CODE_BUREAU` et `CODE_SECOURS` (voir `scripts/serve.mjs` pour les valeurs
+par défaut du serveur local, à ne jamais réutiliser en production).
 
 ## Organisation du dépôt
 
@@ -221,7 +222,6 @@ serveur/     le back-end : sessions, règles du planning, formulaires, stockage
 api/app.js   point d'entrée du back-end sur Vercel
 public/      icônes, image de partage
 tests/       tests du back-end
-maquettes/   maquettes de présentation (planches PDF, prototypes à ouvrir dans un navigateur)
 vercel.json  réglages de publication : adresses, en-têtes de sécurité
 ```
 

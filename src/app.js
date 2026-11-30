@@ -49,7 +49,7 @@ function aller(h, forcer = false) {
 }
 
 /* ---------- Apparition en douceur au défilement ---------- */
-const APPARITIONS = '.vedette, .une, .evts > li, .coupdemain, .albums > li, .lettre, .saison, .ticket-cont, .affiche, .infos > div, .deroule, .cote, .valeur, .portrait, .deux-col > *, .joindre > li, .voie, .partenaire, .suivre, .prochaine, .cartes-tdb > section, .manifs--grille > li, .missions, .faites, .orga__panneau, .entree, .noms > li, .modeles, .editeur';
+const APPARITIONS = '.vedette, .une, .evts > li, .coupdemain, .albums > li, .lettre, .saison, .ticket-cont, .affiche, .infos > div, .deroule, .cote, .valeur, .portrait, .deux-col > *, .joindre > li, .voie, .partenaire, .prochaine, .cartes-tdb > section, .manifs--grille > li, .missions, .faites, .orga__panneau, .entree, .noms > li, .modeles, .editeur';
 const PRERENDU = document.documentElement.dataset.pre === '1';
 let obsApparitions = null;
 function animerApparitions(racine) {
@@ -117,7 +117,7 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
     remplacerAdresse('#/benevoles');
     r = trouverRoute(chemin);
   }
-  if (API_ACTIVE && chemin !== 'benevoles/gestion') BOITE = null;
+  if (API_ACTIVE && chemin !== 'benevoles/gestion') BOITE = null;   // l'alerte de plafond (ALERTES_BOITE) se garde pour le tableau de bord
   const mien = ++COMPTEUR_RENDU;
   if (besoinEvenements(chemin)) {
     $('#contenu').innerHTML = finaliser(pageChargement());
@@ -151,6 +151,8 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
   }
   if (obsOnglets) { obsOnglets.disconnect(); const og = $('.onglets-espace', main); if (og) obsOnglets.observe(og); }
   if (!garderScroll && !(premier && PRERENDU)) animerApparitions(main);
+  // Planning : les cases d'avancement se remplissent à l'arrivée sur la page (pas à chaque mise à jour)
+  if (!garderScroll && animationsPermises()) { const av = $('.avance', main); if (av) av.classList.add('avance--intro'); }
   const active = $('.orga__liste [aria-current="page"]');
   if (active) { const l = active.closest('ul'); l.scrollLeft = active.parentElement.offsetLeft - l.offsetLeft - 4; }
 
@@ -180,7 +182,7 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
     const h1 = $('h1', main);
     if (h1) h1.focus({ preventScroll: true });
   }
-  if (r && r[1] === 'benevoles') rafraichirEspace();
+  if (r && r[1] === 'benevoles') { rafraichirEspace(); if (chemin === 'benevoles') verifierBoite(); }
 }
 
 /* ---------- Barre « Je réserve » : visible quand le bouton de l'affiche sort de l'écran ---------- */
@@ -266,7 +268,7 @@ function fichierIcs(evts, nom) {
     l.push('BEGIN:VEVENT', `UID:${e.id}-${e.date}@${domaine}`, `DTSTAMP:${maintenant}`,
       `DTSTART:${compact(e.date, e.debut)}`, `DTEND:${compact(e.dateFin || e.date, e.fin)}`,
       `SUMMARY:${echap(e.titre)}`, `LOCATION:${echap(`${e.lieu}, Soulaines-sur-Aubance`)}`,
-      `DESCRIPTION:${echap(e.resume || '')}`, 'END:VEVENT');
+      `DESCRIPTION:${echap(resumeTexte(e.resume, true))}`, 'END:VEVENT');
   });
   l.push('END:VCALENDAR');
   const a = document.createElement('a');
@@ -275,7 +277,7 @@ function fichierIcs(evts, nom) {
   document.body.appendChild(a); a.click(); a.remove();
 }
 function lienGoogle(e) {
-  const p = new URLSearchParams({ action: 'TEMPLATE', text: e.titre, dates: `${compact(e.date, e.debut)}/${compact(e.dateFin || e.date, e.fin)}`, details: e.resume || '', location: `${e.lieu}, Soulaines-sur-Aubance`, ctz: 'Europe/Paris' });
+  const p = new URLSearchParams({ action: 'TEMPLATE', text: e.titre, dates: `${compact(e.date, e.debut)}/${compact(e.dateFin || e.date, e.fin)}`, details: resumeTexte(e.resume, true), location: `${e.lieu}, Soulaines-sur-Aubance`, ctz: 'Europe/Paris' });
   return `https://calendar.google.com/calendar/render?${p}`;
 }
 function etapeEnEvt(s) {
@@ -343,6 +345,13 @@ function ouvrirVue(album, index) {
 
 /* ---------- Formulaires ---------- */
 const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+// E-mail ou téléphone (9 à 15 chiffres, « + » et séparateurs admis)
+const joindreOk = v => {
+  const t = v.trim();
+  if (emailOk(t)) return true;
+  const n = t.replace(/\D/g, '').length;
+  return /^\+?[\d\s.()-]+$/.test(t) && n >= 9 && n <= 15;
+};
 function marquer(champ, erreur, ko) {
   if (champ) champ.setAttribute('aria-invalid', ko ? 'true' : 'false');
   if (erreur) erreur.hidden = !ko;
@@ -373,6 +382,7 @@ function messageEnvoi(r) {
   if (r.statut === 0) return 'Pas de connexion : vérifiez votre réseau et réessayez.';
   if (r.erreur === 'configuration') return `Ce formulaire n’est pas encore ouvert. Écrivez à ${CONTACT.email}.`;
   if (r.statut === 429) return 'Trop d’envois d’un coup : patientez quelques minutes, puis réessayez.';
+  if (r.erreur === 'plein') return `Le site ne peut plus recevoir de nouveaux envois pour le moment. Écrivez-nous à ${CONTACT.email}.`;
   return `L’envoi n’a pas abouti. Réessayez dans un instant ou écrivez à ${CONTACT.email}.`;
 }
 const piege = f => ($('input[name=site]', f) || { value: '' }).value;
@@ -391,7 +401,7 @@ async function soumettre(f) {
   if (type === 'contact') {
     const kos = [
       marquer($('#ct-nom'), $('#ct-nom-err'), !$('#ct-nom').value.trim()),
-      marquer($('#ct-joindre'), $('#ct-joindre-err'), $('#ct-joindre').value.trim().length < 6),
+      marquer($('#ct-joindre'), $('#ct-joindre-err'), !joindreOk($('#ct-joindre').value)),
       marquer($('#ct-message'), $('#ct-message-err'), !$('#ct-message').value.trim()),
       marquer($('input[name=rgpd]', f), $('#ct-rgpd-err'), !$('input[name=rgpd]', f).checked),
     ];
@@ -408,10 +418,15 @@ async function soumettre(f) {
   if (type === 'photos') {
     const fichiers = $('input[type=file]', f);
     const cases = $$('input[type=checkbox]', f);
+    const errFichiers = $('#ph-fichiers-err');
+    const trop = API_ACTIVE && fichiers.files.length > MAX_PHOTOS;
+    errFichiers.textContent = trop
+      ? `Vous avez choisi ${fichiers.files.length} photos : le maximum est de ${MAX_PHOTOS}. Retirez-en ${fichiers.files.length - MAX_PHOTOS} pour continuer.`
+      : 'Ajoutez au moins une photo.';
     const kos = [
       marquer($('#ph-nom'), $('#ph-nom-err'), !$('#ph-nom').value.trim()),
       marquer($('#ph-email'), $('#ph-email-err'), !emailOk($('#ph-email').value)),
-      marquer(fichiers, $('#ph-fichiers-err'), !fichiers.files.length),
+      marquer(fichiers, errFichiers, !fichiers.files.length || trop),
       marquer(null, $('#ph-cases-err'), !cases.every(c => c.checked)),
     ];
     if (kos.includes(true)) { const k = $$('[aria-invalid="true"]', f)[0] || cases[0]; k.focus(); return; }
@@ -425,19 +440,34 @@ async function soumettre(f) {
   if (type === 'bureau-inscription') { inscrireBureauForm(f); return; }
   if (type === 'bureau-secours') { secoursForm(f); return; }
   if (type === 'mdp') { changerMdpForm(f); return; }
+  if (type === 'profil') { enregistrerProfil(f); return; }
   if (type === 'passation') { passerPresidence(f); return; }
+  if (type === 'code-acces') { enregistrerCode(f); return; }
   if (type === 'fonction') { enregistrerFonction(f); return; }
   if (type === 'mdp-membre') { enregistrerMdpMembre(f); return; }
   if (type === 'retrait') { enregistrerRetrait(f); return; }
   if (type === 'evenement') { enregistrerEvenement(f); return; }
   if (type === 'evenement-sup') { supprimerEvenement(f); return; }
+  if (type === 'message-sup') { supprimerMessage(f); return; }
+  if (type === 'album') { enregistrerAlbum(f); return; }
+  if (type === 'album-retrait') { retirerAlbum(f); return; }
+  if (type === 'partenaire') { enregistrerPartenaire(f); return; }
+  if (type === 'partenaire-sup') { supprimerPartenaire(f); return; }
   if (type === 'nouvelle') creerManifestation(f, false);
   if (type === 'suivi') envoyerSuivi(f);
   if (type === 'etape') enregistrerEtape(f);
   if (type === 'benevole') ajouterBenevole(f);
 }
 
+// Envoi de photos en cours : tant qu'il n'est pas allé au bout, un nouvel essai avec les mêmes fichiers
+// reprend le même lot et ne renvoie que les photos manquantes (sinon le bureau verrait des doublons).
+let ENVOI_PHOTOS = null;   // { signature, lot, faites: Set<numéro> }
+
+const signatureFichiers = fichiers => fichiers.map(x => `${x.name}|${x.size}|${x.lastModified}`).join('\n');
+const nouveauLot = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^\w-]/g, '');
+
 // Photos : une requête par photo, réduite sur l'appareil, rattachées au même envoi
+const MAX_PHOTOS = 12;
 async function envoyerPhotos(f, fichiers) {
   const bouton = $('button[type=submit]', f);
   let etat = $('.progression', f);
@@ -448,12 +478,17 @@ async function envoyerPhotos(f, fichiers) {
     bouton.insertAdjacentElement('beforebegin', etat);
   }
   etat.hidden = false;
-  const lot = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^\w-]/g, '');
-  const envoyees = fichiers.slice(0, 12);
+
+  const envoyees = fichiers;   // le plafond de MAX_PHOTOS est vérifié avant l'envoi
+  const signature = signatureFichiers(envoyees);
+  if (!ENVOI_PHOTOS || ENVOI_PHOTOS.signature !== signature) ENVOI_PHOTOS = { signature, lot: nouveauLot(), faites: new Set() };
+  const { lot, faites } = ENVOI_PHOTOS;
+
   bouton.disabled = true;
   bouton.setAttribute('aria-busy', 'true');
   let ok = true;
   for (let n = 0; n < envoyees.length; n++) {
+    if (faites.has(n + 1)) continue;   // déjà reçue lors d'un essai précédent
     etat.textContent = `Envoi de la photo ${n + 1} sur ${envoyees.length}…`;
     let image;
     try { image = await reduirePhoto(envoyees[n]); } catch (e) { ok = false; etat.textContent = `« ${envoyees[n].name} » n’est pas une photo que nous pouvons lire.`; break; }
@@ -468,9 +503,11 @@ async function envoyerPhotos(f, fichiers) {
     fd.append('fichier', image, `photo-${n + 1}.jpg`);
     const r = await appelApi('POST', '/api/photos', fd);
     if (!r.ok) { ok = false; etat.textContent = messageEnvoi(r); break; }
+    faites.add(n + 1);
   }
   bouton.disabled = false;
   bouton.removeAttribute('aria-busy');
+  if (ok) ENVOI_PHOTOS = null;
   return ok;
 }
 
@@ -549,6 +586,17 @@ document.addEventListener('click', ev => {
     case 'vis-fermer': $('#visionneuse').close(); break;
     case 'choisir': choisirMembre(id); break;
     case 'deconnexion': deconnecter(); break;
+    case 'code-voir': {
+      const cible = document.getElementById(`cd-${el.dataset.type}-actuel`);
+      const code = CODES && CODES[el.dataset.type];
+      if (!cible || !code) break;
+      const masque = cible.dataset.masque === '1';
+      cible.textContent = masque ? code.code : '••••••••';
+      cible.dataset.masque = masque ? '' : '1';
+      el.textContent = masque ? 'Masquer' : 'Afficher';
+      el.setAttribute('aria-pressed', String(masque));
+      break;
+    }
     case 'plus-onglets': {
       const nav = el.closest('.onglets-espace');
       const ouvert = nav.dataset.ouvert !== '1';
@@ -558,6 +606,8 @@ document.addEventListener('click', ev => {
     }
     case 'inscrire': inscrire(id, true); break;
     case 'desinscrire': inscrire(id, false); break;
+    case 'tiroir': basculerTiroir(el, id); break;
+    case 'aller-etape': allerEtape(id); break;
     case 'filtre': {
       FILTRE_ORGA = el.dataset.filtre;
       $$('.filtre').forEach(b => b.setAttribute('aria-pressed', String(b === el)));
@@ -612,12 +662,21 @@ document.addEventListener('click', ev => {
     case 'compte-fonction': ouvrirFonction(id, el.dataset.fonction); break;
     case 'fonction-edit': case 'fonction-edit-ok': case 'fonction-edit-annuler': case 'fonction-suppr': case 'fonction-suppr-ok': case 'fonction-suppr-annuler': case 'fonction-ajouter-ok': actionFonction(act, el.dataset.nom); break;
     case 'compte-mdp': ouvrirMdpMembre(id); break;
+    case 'profil-photo-retirer': retirerPhotoProfil(); break;
     case 'compte-retirer': ouvrirRetrait(id); break;
     case 'deroule-ajouter': ajouterLigneDeroule(el.closest('form')); break;
     case 'deroule-retirer': retirerLigneDeroule(el); break;
     case 'image-retirer': retirerImage(el.closest('form')); break;
     case 'as-retour': assistantPrecedent(el.closest('form')); break;
+    case 'album-creer': ouvrirAlbum(); break;
+    case 'album-retirer': confirmerRetraitAlbum(id); break;
+    case 'partenaire-ajouter': ouvrirPartenaire(null); break;
+    case 'partenaire-modifier': ouvrirPartenaire(id); break;
+    case 'partenaire-supprimer': confirmerSuppressionPartenaire(id); break;
+    case 'partenaire-logo-chercher': chercherLogoSite(el.closest('form'), true); break;
+    case 'partenaire-logo-retirer': retirerLogo(el.closest('form')); break;
     case 'evenement-supprimer': confirmerSuppressionEvenement(id); break;
+    case 'message-supprimer': confirmerSuppressionMessage(id); break;
     case 'traiter': traiterBoite(el.dataset.type, id, el.dataset.traite === 'oui'); break;
     case 'suivi-supprimer': supprimerSuivi(el.dataset.etape, id); break;
     case 'photo-decision': deciderPhotos(el.dataset.lot, el.dataset.photos.split(','), el.dataset.decision); break;
@@ -662,9 +721,13 @@ document.addEventListener('submit', ev => {
 
 document.addEventListener('change', ev => {
   const t = ev.target;
+  if (t.id === 'profil-fichier') { const fichier = t.files[0]; t.value = ''; deposerPhotoProfil(fichier); return; }
   if (t.type === 'file' && t.id !== 'ev-image-fichier' && t.name !== 'piece') {
     const ul = t.closest('.champ').querySelector('.fichiers');
     ul.innerHTML = Array.from(t.files).map(f => `<li>${ICO.photo.replace('class="ico"', 'class="ico" style="width:18px;height:18px;display:inline-block;vertical-align:-3px"')} ${f.name.replace(/[<>&"]/g, '')}</li>`).join('');
+    if (t.name === 'fichiers' && API_ACTIVE && t.files.length > MAX_PHOTOS) {
+      ul.insertAdjacentHTML('afterbegin', `<li role="alert"><strong>Maximum ${MAX_PHOTOS} photos : vous en avez choisi ${t.files.length}. Choisissez-en ${MAX_PHOTOS} au plus.</strong></li>`);
+    }
   }
   if (t.name === 'modele' || t.id === 'nm-date') {
     const modele = $('input[name=modele]:checked').value;

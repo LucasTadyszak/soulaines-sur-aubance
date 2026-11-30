@@ -1,0 +1,300 @@
+[
+  {
+    "id": "belote",
+    "categorie": "Concours de cartes",
+    "titre": "Concours de belote",
+    "affiche": [
+      "Concours",
+      "de belote"
+    ],
+    "type": "Concours de cartes en équipes de deux",
+    "date": "2027-01-23",
+    "debut": "14:00",
+    "fin": "19:00",
+    "heure": "14 h",
+    "lieu": "Salle des fêtes",
+    "gratuit": false,
+    "prix": "10 €",
+    "prixDetail": "par équipe",
+    "tarifs": [
+      "10€ par équipe de deux joueurs ;",
+      "Des lots pour toutes les équipes"
+    ],
+    "cta": "Je réserve ma place",
+    "statut": "ouvert",
+    "couleur": "terre",
+    "illu": "cartes",
+    "resume": "Quatre parties, des lots pour toutes les équipes et la buvette des bénévoles.",
+    "pourQui": "Tout public, débutants bienvenus",
+    "acces": "Plain-pied, parking à 50 m",
+    "deroule": [
+      [
+        "13 h 30",
+        "Accueil et inscription des équipes"
+      ],
+      [
+        "14 h",
+        "Début des parties"
+      ],
+      [
+        "16 h 30",
+        "Pause goûter à la buvette"
+      ],
+      [
+        "18 h 30",
+        "Remise des lots"
+      ]
+    ],
+    "benevoles": "Il manque des bras à la buvette.",
+    "helloasso": null
+  },
+  {
+    "id": "rando",
+    "categorie": "Randonnée",
+    "titre": "La Petite Vadrouille",
+    "affiche": [
+      "La Petite",
+      "Vadrouille"
+    ],
+    "type": "Randonnée, deux parcours de 5 ou 12 km",
+    "date": "2027-04-10",
+    "debut": "09:00",
+    "fin": "13:00",
+    "heure": "9 h",
+    "lieu": "Départ de la salle des fêtes",
+    "gratuit": true,
+    "prix": "Gratuit",
+    "prixDetail": "ravitaillement offert",
+    "tarifs": [
+      "Gratuit",
+      "Ravitaillement de produits locaux à mi-parcours"
+    ],
+    "cta": "Je participe",
+    "statut": "ouvert",
+    "couleur": "vert",
+    "illu": "rando",
+    "resume": "Deux boucles balisées le long de l’Aubance, ravitaillement local à mi-chemin.",
+    "pourQui": "Tous niveaux, poussettes sur le 5 km",
+    "acces": "Bonnes chaussures pour le 12 km",
+    "deroule": [
+      [
+        "8 h 30",
+        "Accueil, café et remise des plans"
+      ],
+      [
+        "9 h",
+        "Départ du 12 km"
+      ],
+      [
+        "10 h",
+        "Départ du 5 km"
+      ],
+      [
+        "12 h 30",
+        "Verre de l’amitié à l’arrivée"
+      ]
+    ],
+    "benevoles": "Il manque deux personnes au ravitaillement.",
+    "helloasso": null
+  },
+  {
+    "id": "petanque",
+    "categorie": "Concours de pétanque",
+    "titre": "Pointer, tirer et partager !",
+    "affiche": [
+      "Pointer,",
+      "tirer et",
+      "partager !"
+    ],
+    "type": "Concours de pétanque en doublettes",
+    "date": "2027-05-01",
+    "debut": "14:00",
+    "fin": "19:00",
+    "heure": "14 h",
+    "lieu": "Terrain de boules du bourg",
+    "gratuit": true,
+    "prix": "Gratuit",
+    "prixDetail": "inscription conseillée",
+    "tarifs": [
+      "Gratuit",
+      "Doublettes formées entre amis ou tirées au sort"
+    ],
+    "cta": "Je participe",
+    "statut": "ouvert",
+    "couleur": "creme",
+    "illu": "boules",
+    "resume": "Un après-midi de boules pour tous les âges, avec crêpes et buvette.",
+    "pourQui": "Dès 8 ans",
+    "acces": "Bancs à l’ombre, toilettes proches",
+    "deroule": [
+      [
+        "13 h 30",
+        "Inscription des doublettes"
+      ],
+      [
+        "14 h",
+        "Premières parties"
+      ],
+      [
+        "17 h",
+        "Demi-finales et crêpes"
+      ],
+      [
+        "18 h 30",
+        "Finale et remise des prix"
+      ]
+    ],
+    "benevoles": "On cherche quelqu’un pour la table de marque.",
+    "helloasso": null
+  },
+  {
+    "id": "vagabond",
+    "categorie": "Concerts et animations",
+    "titre": "Vagabond’arts",
+    "affiche": [
+      "Vagabond’",
+      "arts"
+    ],
+    "type": "Concerts et animations",
+    "date": "2027-06-27",
+    "debut": "15:00",
+    "fin": "23:00",
+    "heure": "15 h",
+    "lieu": "Dans les rues du bourg",
+    "gratuit": false,
+    "prix": "8 €",
+    "prixDetail": "par adulte",
+    "tarifs": [
+      "8€ par adulte ;",
+      "Gratuit pour les moins de 12 ans"
+    ],
+    "cta": "Je réserve ma place",
+    "statut": "bientot",
+    "ouverture": "2027-03-01",
+    "couleur": "terre",
+    "illu": "guitare",
+    "resume": "Musiciens, artistes de rue et ateliers pour les enfants, jusqu’à la nuit.",
+    "pourQui": "Tous les âges",
+    "acces": "Sans marches, espace calme",
+    "deroule": [
+      [
+        "15 h",
+        "Ateliers pour les enfants"
+      ],
+      [
+        "17 h",
+        "Spectacles de rue"
+      ],
+      [
+        "19 h",
+        "Restauration sur place"
+      ],
+      [
+        "20 h 30",
+        "Concert du soir"
+      ]
+    ],
+    "benevoles": "Inscriptions des bénévoles en mars.",
+    "helloasso": null
+  },
+  {
+    "id": "guinguette",
+    "categorie": "Repas et bal populaire",
+    "titre": "Guinguette de la Pièce de Colombe",
+    "affiche": [
+      "Guinguette",
+      "de la Pièce",
+      "de Colombe"
+    ],
+    "type": "Repas, bal et lampions",
+    "date": "2027-07-14",
+    "debut": "19:00",
+    "fin": "23:59",
+    "heure": "19 h",
+    "lieu": "Pièce de Colombe",
+    "gratuit": false,
+    "prix": "15 €",
+    "prixDetail": "le repas adulte",
+    "tarifs": [
+      "Repas adulte : 15€ ;",
+      "Repas enfant : 7€ ;",
+      "Bal gratuit, ouvert à tous"
+    ],
+    "cta": "Je réserve ma place",
+    "statut": "bientot",
+    "ouverture": "2027-05-01",
+    "couleur": "vert",
+    "illu": "lampions",
+    "resume": "Repas champêtre, bal jusqu’à minuit et défilé de lampions.",
+    "pourQui": "Tout le village",
+    "acces": "Tables accessibles, parking fléché",
+    "deroule": [
+      [
+        "19 h",
+        "Apéritif en musique"
+      ],
+      [
+        "20 h",
+        "Repas champêtre"
+      ],
+      [
+        "22 h",
+        "Défilé des lampions"
+      ],
+      [
+        "22 h 30",
+        "Bal populaire"
+      ]
+    ],
+    "benevoles": "Inscriptions des bénévoles en mai.",
+    "helloasso": null
+  },
+  {
+    "id": "ranconte",
+    "categorie": "Balade contée",
+    "titre": "Soulaines Ran’conte",
+    "affiche": [
+      "Soulaines",
+      "Ran’conte"
+    ],
+    "type": "Balade contée",
+    "date": "2027-10-16",
+    "debut": "15:00",
+    "fin": "17:30",
+    "heure": "15 h",
+    "lieu": "Départ devant l’église",
+    "gratuit": true,
+    "prix": "Gratuit",
+    "prixDetail": "sur inscription",
+    "tarifs": [
+      "Gratuit, sur inscription (60 places)"
+    ],
+    "cta": "Je participe",
+    "statut": "ouvert",
+    "couleur": "creme",
+    "illu": "livre",
+    "resume": "Quatre kilomètres de chemins, une histoire à chaque halte.",
+    "pourQui": "Familles, dès 5 ans",
+    "acces": "Chemins plats, pauses assises",
+    "deroule": [
+      [
+        "15 h",
+        "Départ devant l’église"
+      ],
+      [
+        "15 h 30",
+        "Premier conte au lavoir"
+      ],
+      [
+        "16 h 30",
+        "Goûter au bord de l’Aubance"
+      ],
+      [
+        "17 h 30",
+        "Retour au bourg"
+      ]
+    ],
+    "benevoles": "Inscriptions des bénévoles en septembre.",
+    "helloasso": null
+  }
+]

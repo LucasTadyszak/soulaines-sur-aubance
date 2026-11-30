@@ -9,7 +9,9 @@ let SESSION = API_ACTIVE ? null : lire('cdf-session');
 let SESSION_LUE = !API_ACTIVE;     // site : la session est lue une fois auprès du back-end
 let ETAT_LE = 0;                   // site : moment du dernier chargement des données
 let BOITE = null;                  // site : messages, abonnés et photos reçus (bureau)
+let ALERTES_BOITE = null;          // site : compartiments de la boîte proches du plafond ({ type, n, max, plein }), lus une fois pour le tableau de bord du bureau
 let EQUIPE = null;                 // site : équipe du bureau (comptes, demandes, présidence)
+let CODES = null;                  // site : codes d'accès actuels { benevole, bureau } (présidence seulement)
 let EVENEMENTS_LUS = !API_ACTIVE;  // site : les fêtes en vigueur ont été relues auprès du back-end
 let CHARGEMENT_EVENEMENTS = null;
 let PHOTOS_LUES = !API_ACTIVE;     // site : les photos publiées (deux approbations du bureau) ont été lues
@@ -76,18 +78,37 @@ async function chargerEtat() {
   if (r.statut === 401) sessionExpiree(false);
   return false;
 }
+function appliquerBoite(donnees) { BOITE = donnees; ALERTES_BOITE = donnees.alertes || []; }
+async function chargerCodes() {
+  const [b, u] = await Promise.all([appelApi('GET', '/api/espace/code-benevole'), appelApi('GET', '/api/espace/code-bureau')]);
+  CODES = b.ok && u.ok ? { benevole: b.donnees, bureau: u.donnees } : null;
+  return !!CODES;
+}
 async function chargerBoite() {
   const r = await appelApi('GET', '/api/espace/boite');
-  if (r.ok) BOITE = r.donnees;
+  if (r.ok) appliquerBoite(r.donnees);
   return r.ok;
+}
+// Tableau de bord du bureau : prévenir si la boîte approche de son plafond (lecture en arrière-plan, une fois par session)
+async function verifierBoite() {
+  if (!API_ACTIVE || !SESSION || SESSION.role !== 'bureau' || ALERTES_BOITE) return;
+  ALERTES_BOITE = [];
+  if (await chargerBoite() && ALERTES_BOITE.length && ROUTE === '#/benevoles') rendre({ garderScroll: true });
 }
 /* ---------- Site : les fêtes en vigueur et le bureau viennent du back-end (le bureau peut les modifier) ----------
    Les pages construites à la publication servent de point de départ ; si le back-end répond autre chose, on met à jour sur place. */
-function appliquerEvenements(liste, bureau, prives) {
+function appliquerEvenements(liste, bureau, prives, albums, association, partenaires) {
   let change = false;
+  if (Array.isArray(partenaires) && JSON.stringify(partenaires) !== JSON.stringify(PARTENAIRES)) { PARTENAIRES.splice(0, PARTENAIRES.length, ...partenaires); change = true; }
+  if (Array.isArray(association) && JSON.stringify(association) !== JSON.stringify(ASSOCIATION)) { ASSOCIATION.splice(0, ASSOCIATION.length, ...association); change = true; }
+  if (Array.isArray(albums) && JSON.stringify(albums) !== JSON.stringify(ALBUMS)) { ALBUMS.splice(0, ALBUMS.length, ...albums); change = true; }
   if (Array.isArray(prives) && JSON.stringify(prives) !== JSON.stringify(PRIVES)) { PRIVES.splice(0, PRIVES.length, ...prives); change = true; }
   if (Array.isArray(liste) && JSON.stringify(liste) !== JSON.stringify(EVENEMENTS)) { EVENEMENTS.splice(0, EVENEMENTS.length, ...liste); change = true; }
-  // Le bureau affiché sur le site est une liste publique (content/site.json), indépendante des comptes.
+  // Le bureau affiché sur le site : les comptes validés (prénom + fonction). Sans compte validé, on garde la liste de content/site.json.
+  if (Array.isArray(bureau) && bureau.length) {
+    const comptes = bureau.filter(m => m && m.prenom).map(m => ({ nom: proteger(String(m.prenom)), fonction: proteger(String(m.fonction || 'Membre du bureau')), photo: /^av-[\w-]+$/.test(m.avatar || '') ? `/api/bureau-photo/${m.avatar}` : null }));
+    if (comptes.length && JSON.stringify(comptes) !== JSON.stringify(BUREAU)) { BUREAU.splice(0, BUREAU.length, ...comptes); change = true; }
+  }
   return change;
 }
 function chargerEvenements() {
@@ -95,7 +116,7 @@ function chargerEvenements() {
   if (!CHARGEMENT_EVENEMENTS) {
     CHARGEMENT_EVENEMENTS = appelApi('GET', '/api/evenements').then(r => {
       EVENEMENTS_LUS = true;
-      return r.ok && r.donnees ? appliquerEvenements(r.donnees.evenements, r.donnees.bureau) : false;
+      return r.ok && r.donnees ? appliquerEvenements(r.donnees.evenements, r.donnees.bureau, undefined, r.donnees.albums, r.donnees.association, r.donnees.partenaires) : false;
     });
   }
   return CHARGEMENT_EVENEMENTS;
@@ -129,6 +150,7 @@ async function preparerEspace(chemin) {
   if (SESSION && SESSION.membre) {
     if (!ETAT_LE) await chargerEtat();
     if (chemin === 'benevoles/gestion' && SESSION && SESSION.role === 'bureau') await chargerBoite();
+    if (chemin === 'benevoles/equipe' && SESSION && SESSION.president) await chargerCodes();
   }
 }
 // Les données ont pu changer chez les autres : on les relit en arrière-plan quand elles sont un peu anciennes
@@ -139,7 +161,7 @@ async function rafraichirEspace() {
   if (await chargerEtat() && JSON.stringify([ORGA, PERSO, BROUILLONS, PRIVES]) !== avant) rendre({ garderScroll: true });
 }
 function sessionExpiree(avecMessage = true) {
-  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null;
+  SESSION = null; ETAT_LE = 0; BOITE = null; ALERTES_BOITE = null; EQUIPE = null; CODES = null;
   if (avecMessage) toast('Votre session a expiré : connectez-vous de nouveau.');
   aller('#/benevoles', true);
 }
@@ -165,7 +187,7 @@ async function connecter(f) {
     role = r.donnees.role;
     MEMBRES.splice(0, MEMBRES.length, ...proteger(r.donnees.membres));
   } else {
-    role = CODES[code.toUpperCase()];
+    role = CODES_ESSAI[code.toUpperCase()];
     if (marquer(i, $('#code-err'), !role)) { i.focus(); return; }
   }
   SESSION = { role };
@@ -191,7 +213,7 @@ async function choisirMembre(id) {
 
 async function deconnecter() {
   if (API_ACTIVE) await appelApi('POST', '/api/espace/deconnexion');
-  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null; RETOUR_CONNEXION = null;
+  SESSION = null; ETAT_LE = 0; BOITE = null; ALERTES_BOITE = null; EQUIPE = null; RETOUR_CONNEXION = null;
   if (!API_ACTIVE) ecrire('cdf-session', null);
   aller('#/benevoles', true);
 }
@@ -303,10 +325,147 @@ async function operer(nom, args) {
 }
 
 /* ---------- Suivi des tâches : avancement, commentaires, pièces jointes ---------- */
-async function changerAvancement(id, statut) {
+
+/* Planning : le tiroir des étapes terminées (ouvert ou fermé, il le reste d'un affichage à l'autre) */
+function basculerTiroir(bouton, eid) {
+  const t = bouton.closest('.termines');
+  const ouvert = t.dataset.ouvert !== 'true';
+  t.dataset.ouvert = String(ouvert);
+  bouton.setAttribute('aria-expanded', String(ouvert));
+  if (ouvert) TERMINEES_OUVERTES.add(eid || bouton.dataset.id); else TERMINEES_OUVERTES.delete(eid || bouton.dataset.id);
+}
+function clignoter(li) {
+  li.classList.remove('etape--flash'); void li.offsetWidth; li.classList.add('etape--flash');
+  setTimeout(() => li.classList.remove('etape--flash'), 1400);
+}
+// Saut vers une étape (case d'avancement, « Prochaine étape ») ; une étape rangée dans le tiroir : on l'ouvre d'abord
+async function allerEtape(id) {
+  const li = $(`.etape[data-etape="${id}"]`);
+  if (!li) return;
+  const t = li.closest('.termines');
+  if (t && t.dataset.ouvert !== 'true') { basculerTiroir($('.termines__bascule', t)); await attendre(animationsPermises() ? 520 : 0); }
+  li.scrollIntoView({ block: 'center', behavior: animationsPermises() ? 'smooth' : 'auto' });
+  clignoter(li);
+}
+
+/* Planning : mouvements d'une étape qui passe à « Terminé » (ou qui en sort). Ils jouent sur la page
+   affichée ; la page est ensuite redessinée avec les nouvelles données (sans animation si l'appareil la refuse). */
+const COURBE_ETAPE = 'cubic-bezier(.28, .11, .32, 1)';
+function replierLigne(el) {
+  if (!el.animate) return Promise.resolve();
+  const cs = getComputedStyle(el), h = el.getBoundingClientRect().height;
+  el.style.overflow = 'hidden';
+  return el.animate([
+    { height: `${h}px`, opacity: 1, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, borderTopWidth: cs.borderTopWidth },
+    { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px' },
+  ], { duration: 460, easing: COURBE_ETAPE, fill: 'forwards' }).finished.catch(() => {});
+}
+function deplierLigne(el) {
+  if (!el.animate || !animationsPermises()) return;
+  const cs = getComputedStyle(el), h = el.getBoundingClientRect().height;
+  el.style.overflow = 'hidden';
+  el.animate([
+    { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px' },
+    { height: `${h}px`, opacity: 1, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom },
+  ], { duration: 460, easing: COURBE_ETAPE }).finished.then(() => { el.style.overflow = ''; }).catch(() => {});
+}
+// La pastille de l'étape s'envole vers le tiroir et atterrit à la place de la prochaine pastille (ou en haut de la liste s'il n'existe pas encore)
+function cibleVol() {
+  const pu = $('.termines__puces');
+  if (!pu || !pu.offsetParent) { const z = $('.liste-etapes').getBoundingClientRect(); return { left: z.left + 44, top: z.top + 8, width: 30, height: 30 }; }
+  const r = pu.getBoundingClientRect(), complet = $$('.puce', pu).length >= 4;
+  return { left: complet ? r.right - 30 : r.right - 4, top: r.top + (r.height - 30) / 2, width: 30, height: 30 };
+}
+function volerVers(depuis, b) {
+  if (!depuis || !document.body.animate) return;
+  const a = depuis.getBoundingClientRect();
+  const rond = document.createElement('span');
+  rond.className = 'vol'; rond.setAttribute('aria-hidden', 'true'); rond.innerHTML = ICO.ok;
+  Object.assign(rond.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` });
+  document.body.append(rond);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+  const dy = Math.min(Math.max(b.top + b.height / 2, 24), innerHeight - 40) - (a.top + a.height / 2);
+  rond.animate([
+    { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+    { transform: `translate(${dx * 0.3}px, ${dy * 0.3 - 60}px) scale(1.3)`, opacity: 1, offset: 0.35 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.55)`, opacity: 0.95 },
+  ], { duration: 900, easing: 'cubic-bezier(.45, .05, .3, 1)' }).finished.then(() => rond.remove(), () => rond.remove());
+}
+// Cases, anneau de la prochaine étape et chiffres, mis à jour sur la page affichée
+function majAvance() {
+  const segs = $$('.seg'), faites = segs.filter(x => x.classList.contains('seg--fait')).length;
+  const prochaine = segs.find(x => !x.classList.contains('seg--fait'));
+  segs.forEach(x => x.classList.toggle('seg--suite', x === prochaine));
+  const ch = $('.avance__chiffres');
+  if (!ch || !segs.length) return;
+  $('b', ch).textContent = `${faites} sur ${segs.length}`;
+  const pct = $('span', ch); if (pct) pct.textContent = ` · ${Math.round(100 * faites / segs.length)} %`;
+}
+async function animerAvancement(id, avant, apres) {
+  const li = $(`.etape[data-etape="${id}"]`), seg = $(`.seg[data-id="${id}"]`);
+  if (!li || !seg) return;
+  const etiquette = $('.avancement', li);
+  if (etiquette) etiquette.className = `avancement avancement--${apres}`;
+  seg.classList.toggle('seg--fait', apres === 'termine');
+  seg.classList.toggle('seg--cours', apres === 'en-cours');
+  majAvance();
+  if (avant !== 'termine' && apres === 'termine') {
+    // la ligne se coche et se barre, la case se remplit, la pastille s'envole vers le tiroir, la ligne se replie
+    const rond = $('.etape__num', li);
+    li.classList.add('etape--fait-anim');
+    rond.innerHTML = ICO.ok.replace('class="ico"', 'class="ico coche"');
+    const suite = $('.avance__suite'); if (suite) suite.classList.add('suite--sort');
+    await attendre(300);
+    volerVers(rond, cibleVol());
+    await attendre(350);
+    const phase = li.closest('.phase');
+    await replierLigne(phase && $$('.etape', phase).length === 1 ? phase : li);
+  } else if (avant === 'termine' && apres !== 'termine') {
+    // l'étape est rouverte : elle quitte le tiroir
+    const t = li.closest('.termines');
+    await replierLigne(t && $$('.etape', t).length === 1 ? t : li);
+  }
+}
+// Après le redessin de la page : le tiroir et son compteur réagissent, l'étape rouverte reprend sa place
+function apresAvancement(id, avant, apres, { avaitFocus, avaitTiroir }) {
+  const anime = animationsPermises();
+  const suite = $('.avance__suite');
+  if (anime && suite && (avant === 'termine') !== (apres === 'termine')) suite.classList.add('suite--entre');
+  if (avant !== 'termine' && apres === 'termine') {
+    const t = $('.termines');
+    if (t && anime) {
+      if (!avaitTiroir) t.classList.add('termines--arrive');
+      $('.termines__n', t).classList.add('termines__n--rebond');
+      const puce = $(`.puce[data-s="${id}"]`, t) || $('.puce--plus', t);
+      if (puce) puce.classList.add('puce--nouvelle');
+      const li = $(`.etape[data-etape="${id}"]`, t);
+      if (li && t.dataset.ouvert === 'true') { deplierLigne(li); clignoter(li); }
+    }
+    // la ligne a disparu avec le menu qui avait le focus : il passe au tiroir
+    if (avaitFocus) { const b = $('.termines__bascule'); if (b) b.focus({ preventScroll: true }); }
+  } else if (avant === 'termine' && apres !== 'termine') {
+    const li = $(`.etape[data-etape="${id}"]`);
+    if (!li) return;
+    if (anime) { deplierLigne(li); clignoter(li); }
+    if (avaitFocus) { const sel = $('select', li); if (sel) sel.focus({ preventScroll: true }); }
+  }
+}
+let FILE_AVANCEMENT = Promise.resolve();   // les changements s'enchaînent : une animation à la fois
+function changerAvancement(id, statut) {
+  FILE_AVANCEMENT = FILE_AVANCEMENT.then(() => appliquerAvancement(id, statut)).catch(() => {});
+  return FILE_AVANCEMENT;
+}
+async function appliquerAvancement(id, statut) {
+  const { s } = trouverEtape(id);
+  const avant = (s && s.statut) || 'a-faire';
   const r = await operer('etape-avancement', { id, statut });
+  if (!r.ok) { rendre({ garderScroll: true }); return; }
+  const li = $(`.etape[data-etape="${id}"]`);
+  const contexte = { avaitFocus: !!li && li.contains(document.activeElement), avaitTiroir: !!$('.termines') };
+  if (animationsPermises()) await animerAvancement(id, avant, statut);
   rendre({ garderScroll: true });
-  if (r.ok) toast({ 'a-faire': 'Tâche remise à faire.', 'en-cours': 'Tâche en cours.', termine: 'Tâche terminée. Merci !' }[statut]);
+  apresAvancement(id, avant, statut, contexte);
+  toast({ 'a-faire': 'Tâche remise à faire.', 'en-cours': 'Tâche en cours.', termine: 'Tâche terminée. Merci !' }[statut]);
 }
 async function envoyerSuivi(f) {
   const id = f.dataset.etape;
@@ -449,7 +608,7 @@ async function creerManifestation(f, brouillon) {
     nom = $('#nm-nom').value.trim();
     date = $('#nm-date').value;
     lieu = $('#nm-lieu').value.trim() || 'Salle des fêtes';
-    helloasso = $('#nm-helloasso').value.trim();
+    helloasso = nettoyerLienHelloAsso($('#nm-helloasso').value.trim());
     const kos = [marquer($('#nm-nom'), $('#nm-nom-err'), !nom), marquer($('#nm-date'), $('#nm-date-err'), !date),
       marquer($('#nm-helloasso'), $('#nm-helloasso-err'), !!helloasso && !/^https:\/\/(www\.)?helloasso\.com\//.test(helloasso))];
     if (kos.includes(true)) {
@@ -517,18 +676,18 @@ async function deciderPhotos(lot, photos, decision) {
   const r = await appelApi('POST', '/api/espace/photos', { lot, photos, decision });
   if (r.statut === 401) { sessionExpiree(); return; }
   if (!r.ok) { toast(MESSAGES_ERREUR.reseau); return; }
-  BOITE = r.donnees;
+  appliquerBoite(r.donnees);
   CHARGEMENT_PHOTOS = null; PHOTOS_LUES = false;   // le site public relira les photos publiées
   rendre({ garderScroll: true });
   const n = photos.length;
-  const txt = { approuver: n > 1 ? `${n} photos approuvées.` : 'Photo approuvée.', annuler: 'Approbation retirée.', refuser: n > 1 ? `${n} photos refusées.` : 'Photo refusée : elle ne sera pas publiée.', attente: 'Photo remise en attente.' }[decision];
+  const txt = { supprimer: n > 1 ? `${n} photos supprimées.` : 'Photo supprimée.', approuver: n > 1 ? `${n} photos approuvées.` : 'Photo approuvée.', annuler: 'Approbation retirée.', refuser: n > 1 ? `${n} photos refusées.` : 'Photo refusée : elle ne sera pas publiée.', attente: 'Photo remise en attente.' }[decision];
   if (txt) toast(txt);
 }
 async function rangerPhotos(lot, fete) {
   const r = await appelApi('POST', '/api/espace/photos-album', { lot, fete });
   if (r.statut === 401) { sessionExpiree(); return; }
   if (!r.ok) { toast(MESSAGES_ERREUR.reseau); return; }
-  BOITE = r.donnees;
+  appliquerBoite(r.donnees);
   CHARGEMENT_PHOTOS = null; PHOTOS_LUES = false;
   rendre({ garderScroll: true });
   toast('Album modifié : les photos publiées suivent.');
@@ -537,8 +696,25 @@ async function traiterBoite(type, id, traite) {
   const r = await appelApi('POST', '/api/espace/boite', { type, id, traite });
   if (r.statut === 401) { sessionExpiree(); return; }
   if (!r.ok) { toast(MESSAGES_ERREUR.reseau); return; }
-  BOITE = r.donnees;
+  appliquerBoite(r.donnees);
   rendre({ garderScroll: true });
+}
+// Un message supprimé ne revient pas : on demande confirmation
+function confirmerSuppressionMessage(id) {
+  const m = BOITE && BOITE.messages.find(x => x.id === id);
+  if (!m) return;
+  feuille('Supprimer ce message ?', `<form class="formulaire" id="form-sup-msg" data-form="message-sup" data-id="${id}" novalidate>
+    <p><b>${echapper(m.nom)}</b>, ${quand(m.date)}</p>
+    <p class="meta">Il est effacé définitivement${m.traite ? '' : ' sans avoir été marqué comme traité'}. Pensez à répondre avant si besoin.</p></form>`, { valider: 'Supprimer', formulaire: 'form-sup-msg', danger: true });
+}
+async function supprimerMessage(f) {
+  const r = await appelApi('POST', '/api/espace/boite', { type: 'messages', id: f.dataset.id, supprimer: true });
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) { toast(r.erreur === 'introuvable' ? 'Ce message n’existe plus.' : MESSAGES_ERREUR.reseau); if (r.erreur === 'introuvable') { fermerFeuille(); await chargerBoite(); rendre({ garderScroll: true }); } return; }
+  fermerFeuille();
+  appliquerBoite(r.donnees);
+  rendre({ garderScroll: true });
+  toast('Message supprimé.');
 }
 
 /* ---------- Bureau : compte personnel (e-mail + mot de passe) ---------- */
@@ -636,6 +812,89 @@ async function changerMdpForm(f) {
   toast('Mot de passe changé. Vos autres appareils devront se reconnecter.');
 }
 
+/* ----- Codes d'accès (présidence) : code des bénévoles, code d'inscription au bureau ----- */
+async function enregistrerCode(f) {
+  const type = f.dataset.type;
+  const code = $(`#cd-${type}-nouveau`); const mdp = $(`#cd-${type}-mdp`);
+  const kos = [
+    erreurChamp(code, `#cd-${type}-nouveau-err`, code.value.trim().length >= 6 ? '' : 'Au moins 6 caractères.'),
+    erreurChamp(mdp, `#cd-${type}-mdp-err`, mdp.value ? '' : 'Indiquez votre mot de passe pour confirmer.'),
+  ];
+  if (kos.includes(true)) { $$('[aria-invalid="true"]', f)[0].focus(); return; }
+  const bouton = $('button[type=submit]', f);
+  bouton.disabled = true;
+  const r = await appelApi('POST', `/api/espace/code-${type}`, { code: code.value.trim(), motDePasse: mdp.value });
+  bouton.disabled = false;
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) {
+    if (r.erreur === 'mdp') { erreurChamp(mdp, `#cd-${type}-mdp-err`, 'Ce n’est pas votre mot de passe.'); mdp.value = ''; mdp.focus(); }
+    else if (r.erreur === 'code-court') { erreurChamp(code, `#cd-${type}-nouveau-err`, 'Au moins 6 caractères.'); code.focus(); }
+    else if (r.erreur === 'code-pris') { erreurChamp(code, `#cd-${type}-nouveau-err`, 'Ce code est déjà utilisé pour un autre accès : choisissez-en un différent.'); code.focus(); }
+    else messageForm(f, `#cd-${type}-err`, r.statut === 429 ? 'Trop d’essais : patientez quelques minutes.' : MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'Le changement n’a pas abouti.');
+    return;
+  }
+  CODES = { ...(CODES || {}), [type]: { code: r.donnees.code, personnalise: true } };
+  rendre({ garderScroll: true });
+  toast(type === 'benevole' ? 'Code des bénévoles changé. Les bénévoles connectés devront saisir le nouveau code : pensez à le leur donner.' : 'Code d’inscription au bureau changé.');
+}
+
+/* ----- Mon profil : informations, photo ----- */
+async function enregistrerProfil(f) {
+  const prenom = $('#pf-prenom'); const nom = $('#pf-nom'); const email = $('#pf-email'); const actuel = $('#pf-actuel');
+  const moi = EQUIPE && EQUIPE.moi;
+  const mailChange = !!moi && !!moi.email && email.value.trim().toLowerCase() !== String(moi.email).toLowerCase();
+  $('#pf-actuel-champ').hidden = !mailChange;
+  const kos = [
+    erreurChamp(prenom, '#pf-prenom-err', prenom.value.trim() ? '' : 'Indiquez votre prénom.'),
+    erreurChamp(email, '#pf-email-err', emailOk(email.value) ? '' : 'Indiquez une adresse e-mail valide.'),
+    erreurChamp(actuel, '#pf-actuel-err', mailChange && !actuel.value ? 'Indiquez votre mot de passe pour changer d’adresse.' : ''),
+  ];
+  if (kos.includes(true)) { $$('[aria-invalid="true"]', f)[0].focus(); return; }
+  const bouton = $('button[type=submit]', f);
+  bouton.disabled = true;
+  const r = await appelApi('POST', '/api/bureau/profil', { prenom: prenom.value, nom: nom.value, email: email.value, actuel: actuel.value });
+  bouton.disabled = false;
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) {
+    if (r.erreur === 'mdp') { $('#pf-actuel-champ').hidden = false; erreurChamp(actuel, '#pf-actuel-err', 'Ce n’est pas votre mot de passe actuel.'); actuel.focus(); return; }
+    if (r.erreur === 'doublon') {
+      if (r.donnees && r.donnees.champ === 'email') erreurChamp(email, '#pf-email-err', 'Cette adresse est déjà utilisée par un autre compte.');
+      else erreurChamp(prenom, '#pf-prenom-err', 'Ce prénom existe déjà : ajoutez l’initiale du nom (par exemple Michel B.).');
+      $$('[aria-invalid="true"]', f)[0].focus(); return;
+    }
+    messageForm(f, '#pf-err', MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'L’enregistrement n’a pas abouti : vérifiez les champs.');
+    return;
+  }
+  actuel.value = '';
+  await actualiserProfil('Profil enregistré.');
+}
+
+async function deposerPhotoProfil(fichier) {
+  const err = $('#profil-photo-err');
+  if (err) err.hidden = true;
+  if (!fichier || !/^image\//.test(fichier.type)) { if (err) err.hidden = false; return; }
+  try {
+    const blob = await reduirePhoto(fichier, 400, 0.85, true);
+    const fd = new FormData();
+    fd.append('fichier', blob, 'profil.jpg');
+    const r = await appelApi('POST', '/api/bureau/avatar', fd);
+    if (r.statut === 401) { sessionExpiree(); return; }
+    if (!r.ok) { if (err) err.hidden = false; return; }
+  } catch (e) { if (err) err.hidden = false; return; }
+  await actualiserProfil('Photo mise à jour.');
+}
+async function retirerPhotoProfil() {
+  const r = await appelApi('POST', '/api/bureau/avatar', {});
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (r.ok) await actualiserProfil('Photo retirée.');
+}
+async function actualiserProfil(message) {
+  ETAT_LE = 0; EQUIPE = null;
+  await chargerEtat();
+  rendre({ garderScroll: true });
+  toast(message);
+}
+
 /* ----- Équipe (présidence) ----- */
 const comptePar = id => (EQUIPE ? [...EQUIPE.actifs, ...EQUIPE.demandes].find(c => c.id === id) : null);
 
@@ -727,7 +986,7 @@ async function actionFonction(act, nom) {
 function ouvrirMdpMembre(id) {
   const c = comptePar(id);
   feuille(`Nouveau mot de passe pour ${c ? c.prenom : ''}`, `<form class="formulaire" id="form-mdp-membre" data-form="mdp-membre" data-id="${id}" novalidate>
-    <p class="meta">Choisissez un mot de passe provisoire et communiquez-le à la personne, qui pourra le changer depuis « Équipe → Mon compte ». Ses appareils actuels seront déconnectés.</p>
+    <p class="meta">Choisissez un mot de passe provisoire et communiquez-le à la personne, qui pourra le changer depuis son profil (en cliquant sur son nom, en haut de l’espace). Ses appareils actuels seront déconnectés.</p>
     ${champMdp('mm-mdp', 'Mot de passe provisoire', 'Au moins 10 caractères.', 'new-password')}</form>`, { valider: 'Enregistrer', formulaire: 'form-mdp-membre' });
 }
 async function enregistrerMdpMembre(f) {
@@ -812,7 +1071,7 @@ function lireDeroule(f) {
   });
 }
 function remplirDeroule(f, lignes) {
-  $('#ev-deroule .deroule-editeur', f).innerHTML = (lignes.length ? lignes : [{}]).map(ligneDeroule).join('');
+  $('#ev-deroule .deroule-editeur', f).innerHTML = lignes.map(ligneDeroule).join('');
   majJoursDeroule(f);
   majAjoutDeroule(f);
 }
@@ -832,15 +1091,24 @@ function retirerLigneDeroule(bouton) {
   const f = bouton.closest('form');
   const liste = bouton.closest('.deroule-editeur');
   bouton.closest('.ligne-deroule').remove();
-  if (!liste.children.length) liste.innerHTML = ligneDeroule();   // il reste toujours une ligne à remplir
   majJoursDeroule(f);
   majAjoutDeroule(f);
   $('#ev-deroule', f).dataset.touche = '1';
   const ligne = $('.ld-heure-champ', liste);
-  if (ligne) ligne.focus();
+  if (ligne) ligne.focus(); else $('[data-action="deroule-ajouter"]', f).focus();   // programme facultatif : on peut tout retirer
 }
 
 /* ----- Fêtes du site (bureau) ----- */
+// Lien HelloAsso à enregistrer : sans /widget, sans paramètres ni ancre. Une adresse invalide est rendue telle quelle (la validation la refuse).
+function nettoyerLienHelloAsso(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' || !/^(www\.)?helloasso\.com$/.test(u.hostname)) return url;
+    u.search = ''; u.hash = '';
+    u.pathname = u.pathname.replace(/\/+$/, '').replace(/\/widget(-bouton)?$/, '');
+    return u.href.replace(/\/$/, '') + (u.pathname === '/' || u.pathname === '' ? '/' : '');
+  } catch { return url; }
+}
 function lireFormEvenement(f) {
   const v = id => { const el = $(`#ev-${id}`, f); return el ? el.value.trim() : ''; };
   const gratuit = !!$('#ev-gratuit', f) && $('#ev-gratuit', f).checked;
@@ -849,7 +1117,7 @@ function lireFormEvenement(f) {
   return {
     visibilite: visibiliteDe(f) || undefined,
     titre: v('titre'), categorie: v('categorie'), type: v('type'), lieu: v('lieu'), date: v('date'), dateFin: v('dateFin') || null, debut: v('debut'), fin: v('fin'), resume: v('resume'), illu: v('illu'), image: v('image') || null,
-    gratuit, prix: gratuit ? undefined : prixEuros(v('prix')), tarifs: lignes('tarifs'), helloasso: v('helloasso') || null,
+    gratuit, prix: gratuit ? undefined : prixEuros(v('prix')), tarifs: lignes('tarifs'), helloasso: nettoyerLienHelloAsso(v('helloasso')) || null,
     statut: statut ? statut.value : 'ouvert', ouverture: v('ouverture') || null, ouvertureHeure: v('ouvertureHeure') || null,
     pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'), lien: v('lien') || null, ...(f.dataset.couleur ? { couleur: f.dataset.couleur } : {}),
     deroule: lireDeroule(f),
@@ -859,7 +1127,7 @@ function lireFormEvenement(f) {
 // Un événement privé n'a ni tarif, ni réservation, ni « pour qui / accès » : ces champs ne sont pas contrôlés.
 function verifierEvenement(f, donnees, ids = null) {
   const creation = !f.dataset.id;
-  const prive = donnees.visibilite === 'benevoles' || donnees.visibilite === 'bureau';
+  const prive = donnees.visibilite === 'benevoles' || donnees.visibilite === 'bureau' || donnees.visibilite === 'association';
   const public_ = k => !prive || !['pourQui', 'acces', 'prix', 'tarifs', 'helloasso', 'ouverture', 'ouvertureHeure'].includes(k);
   const regles = [
     ...['titre', 'lieu', 'resume', 'debut'].map(k => [k, !donnees[k]]),
@@ -900,8 +1168,8 @@ async function enregistrerEvenement(f) {
     messageForm(f, '#ev-err', r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === 'plein' ? 'Il y a déjà trop d’événements : supprimez les plus anciennes.' : 'L’enregistrement n’a pas abouti : vérifiez les champs.');
     return;
   }
-  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives);
-  const ou = donnees.visibilite === 'bureau' ? 'visible du bureau seulement' : donnees.visibilite === 'benevoles' ? 'visible du bureau et des bénévoles' : 'sur le site';
+  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives, r.donnees.albums, r.donnees.association);
+  const ou = donnees.visibilite === 'association' ? 'affiché sur le site, rubrique « L’association »' : donnees.visibilite === 'bureau' ? 'visible du bureau seulement' : donnees.visibilite === 'benevoles' ? 'visible du bureau et des bénévoles' : 'sur le site';
   // Nouvel événement : on enchaîne sur la préparation de son planning (la page propose aussi « plus tard »)
   if (!id && r.donnees.id && !ORGA[r.donnees.id]) {
     aller(`#/benevoles/nouvelle?fete=${r.donnees.id}`);
@@ -918,7 +1186,7 @@ function confirmerSuppressionEvenement(id) {
   const prive = !!e.visibilite && e.visibilite !== 'public';
   feuille('Supprimer ?', `<form class="formulaire" id="form-sup-evt" data-form="evenement-sup" data-id="${id}" novalidate>
     <p><b>${e.titre}</b>, ${dateLongue(e.date)}</p>
-    <p class="meta">${prive ? 'Il disparaît de l’espace bénévoles.' : 'Il disparaît du site (agenda, réservations). Le lien HelloAsso, lui, n’est pas touché : pensez à fermer la billetterie si besoin.'}</p>
+    <p class="meta">${e.visibilite === 'association' ? 'Il disparaît de la page « Le comité » et de l’espace bénévoles.' : prive ? 'Il disparaît de l’espace bénévoles.' : 'Il disparaît du site (agenda, réservations). Le lien HelloAsso, lui, n’est pas touché : pensez à fermer la billetterie si besoin.'}</p>
     ${planning ? `<label class="case"><input type="checkbox" id="se-planning"> <span>Supprimer aussi son planning de bénévoles (étapes et inscriptions)</span></label><p class="erreur" id="se-planning-err" hidden>Cochez la case pour confirmer, ou gardez l’événement.</p>` : ''}</form>`, { valider: 'Supprimer', formulaire: 'form-sup-evt', danger: true });
 }
 async function supprimerEvenement(f) {
@@ -930,8 +1198,224 @@ async function supprimerEvenement(f) {
   if (r.statut === 401) { sessionExpiree(); return; }
   if (!r.ok) { toast(MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'La suppression n’a pas abouti.'); return; }
   fermerFeuille();
-  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives);
+  appliquerEvenements(r.donnees.evenements, undefined, r.donnees.prives, r.donnees.albums, r.donnees.association);
   await chargerEtat();
   aller('#/benevoles/evenements');
   toast(`« ${e ? e.titre : 'L’événement'} » est supprimé.`);
 }
+
+
+/* ----- Albums créés à la main (bureau) : pour un événement ancien ou sans fiche sur le site ----- */
+const albumManuel = id => ALBUMS.find(a => a.id === id && a.manuel);
+const aujourdhuiIso = () => `${AUJOURDHUI.getFullYear()}-${String(AUJOURDHUI.getMonth() + 1).padStart(2, '0')}-${String(AUJOURDHUI.getDate()).padStart(2, '0')}`;
+function ouvrirAlbum() {
+  feuille('Nouvel album', `<form class="formulaire" id="form-album" data-form="album" novalidate>
+    <p class="meta">Les albums des fêtes du site se créent tout seuls le jour de la fête. Celui-ci sert pour un événement ancien ou qui n’a pas de fiche sur le site.</p>
+    <div class="champ"><label for="al-titre">Titre de l’album</label>
+      <input id="al-titre" type="text" maxlength="80" required aria-describedby="al-titre-err" autocomplete="off">
+      <p class="erreur" id="al-titre-err" hidden>Indiquez un titre (2 caractères au moins).</p></div>
+    <div class="champ"><label for="al-date">Date de l’événement</label>
+      <input id="al-date" type="date" max="${aujourdhuiIso()}" required aria-describedby="al-date-err">
+      <p class="erreur" id="al-date-err" hidden>Indiquez une date, aujourd’hui ou passée.</p></div>
+    <div class="champ"><label for="al-recit">Une phrase pour le présenter <span class="facultatif">(facultatif)</span></label>
+      <input id="al-recit" type="text" maxlength="200" autocomplete="off">
+      <p class="aide">Elle apparaît en tête de l’album.</p></div>
+    <p class="erreur erreur-envoi" id="al-err" role="alert" hidden></p></form>`, { valider: 'Créer l’album', formulaire: 'form-album' });
+}
+async function enregistrerAlbum(f) {
+  const titre = $('#al-titre', f).value.trim();
+  const date = $('#al-date', f).value;
+  const kos = [marquer($('#al-titre', f), $('#al-titre-err', f), titre.length < 2), marquer($('#al-date', f), $('#al-date-err', f), !/^\d{4}-\d{2}-\d{2}$/.test(date) || date > aujourdhuiIso())];
+  if (kos.includes(true)) { $$('[aria-invalid="true"]', f)[0].focus(); return; }
+  const bouton = $('button[type=submit]', f) || $('button[type=submit][form="form-album"]');
+  if (bouton) bouton.disabled = true;
+  const r = await appelApi('POST', '/api/espace/album/creer', { donnees: { titre, date, recit: $('#al-recit', f).value.trim() } });
+  if (bouton) bouton.disabled = false;
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) {
+    const champ = r.erreur === 'invalide' && r.donnees && r.donnees.champ;
+    if (champ && $(`#al-${champ}`, f)) { marquer($(`#al-${champ}`, f), $(`#al-${champ}-err`, f), true); $(`#al-${champ}`, f).focus(); return; }
+    messageForm(f, '#al-err', r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === 'plein' ? 'Il y a déjà trop d’albums créés à la main : retirez-en.' : 'L’enregistrement n’a pas abouti : vérifiez les champs.');
+    return;
+  }
+  fermerFeuille();
+  appliquerEvenements(undefined, undefined, undefined, r.donnees.albums);
+  rendre({ garderScroll: true });
+  toast(`L’album « ${titre} » est créé : on peut y envoyer des photos.`);
+}
+function confirmerRetraitAlbum(id) {
+  const a = albumManuel(id);
+  if (!a) return;
+  feuille('Retirer cet album ?', `<form class="formulaire" id="form-retrait-album" data-form="album-retrait" data-id="${echapper(id)}" novalidate>
+    <p><b>${echapper(a.titre)}</b>, ${dateLongue(a.date)}</p><p class="meta">L’album disparaît. Impossible tant que des photos y sont rangées : changez-les d’album avant.</p></form>`, { valider: 'Retirer', formulaire: 'form-retrait-album', danger: true });
+}
+async function retirerAlbum(f) {
+  const id = f.dataset.id;
+  const a = albumManuel(id);
+  const r = await appelApi('POST', '/api/espace/album/supprimer', { id });
+  if (r.statut === 401) { sessionExpiree(); return; }
+  fermerFeuille();
+  if (!r.ok) { toast(r.erreur === 'utilise' ? 'Des photos sont rangées dans cet album : changez-les d’album avant de le retirer.' : MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'Le retrait n’a pas abouti.'); return; }
+  appliquerEvenements(undefined, undefined, undefined, r.donnees.albums);
+  rendre({ garderScroll: true });
+  toast(`L’album « ${a ? a.titre : ''} » est retiré.`);
+}
+
+/* ----- Partenaires du site (présidence) : ajout, modification, suppression, logo déposé en glissant ----- */
+const partenaireDe = id => PARTENAIRES.find(p => p.id === id);
+const logoPartenaire = id => `<img class="illu-perso illu-perso--logo" src="/api/partenaire-image/${echapper(id)}" alt="">`;
+
+function formulairePartenaire(p) {
+  const image = p ? p.image : '';
+  return `<form class="formulaire" id="form-partenaire" data-form="partenaire" data-id="${p ? echapper(p.id) : ''}" novalidate>
+    <div class="champ"><label for="pt-nom">Nom du partenaire</label>
+      <input id="pt-nom" type="text" maxlength="60" value="${val(p ? p.nom : '')}" required aria-describedby="pt-nom-err" autocomplete="off">
+      <p class="erreur" id="pt-nom-err" hidden>Indiquez le nom du partenaire (2 caractères au moins).</p></div>
+    <div class="champ"><label for="pt-site">Adresse de son site <span class="facultatif">(facultatif)</span></label>
+      <input id="pt-site" type="url" inputmode="url" maxlength="300" placeholder="https://www.exemple.fr" value="${val(p ? p.site : '')}" aria-describedby="pt-site-aide pt-site-err" autocomplete="off">
+      <p class="aide" id="pt-site-aide">Le logo (ou le nom) mènera à cette page, dans un nouvel onglet. Le logo du site est cherché tout seul ; vous pouvez ensuite le remplacer.</p>
+      <button class="lien-ico" type="button" id="pt-chercher" data-action="partenaire-logo-chercher">${ICO.photo} Chercher le logo sur ce site</button>
+      <p class="aide" id="pt-chercher-etat" role="status" hidden></p>
+      <p class="erreur" id="pt-site-err" hidden>Cette adresse n’est pas valide. Exemple : https://www.exemple.fr</p></div>
+    <div class="champ champ--image">
+      <span class="etiquette" id="pt-image-titre">Logo <span class="facultatif">(facultatif)</span></span>
+      <div class="depot" id="pt-depot" role="group" aria-labelledby="pt-image-titre" aria-describedby="pt-image-err">
+        <div class="depot__apercu" id="pt-apercu">${image ? logoPartenaire(image) : ICO.photo}</div>
+        <div class="depot__texte">
+          <p class="depot__titre">Glissez le logo ici</p>
+          <p class="meta">ou</p>
+          <label class="btn btn--contour btn--petit depot__choix"><input type="file" id="pt-fichier" accept="image/*" class="sr-only"> ${ICO.photo} Choisir une image</label>
+          <button class="lien-ico" type="button" id="pt-retirer" data-action="partenaire-logo-retirer"${image ? '' : ' hidden'}>${ICO.corbeille} Retirer le logo</button>
+        </div>
+      </div>
+      <input type="hidden" id="pt-image" value="${val(image)}">
+      <p class="aide">Sans logo, le nom du partenaire est affiché.</p>
+      <p class="erreur" id="pt-image-err" hidden>Cette image n’a pas pu être lue ou envoyée : essayez-en une autre.</p></div>
+    <p class="erreur erreur-envoi" id="pt-err" role="alert" hidden></p></form>`;
+}
+function ouvrirPartenaire(id) {
+  const p = id ? partenaireDe(id) : null;
+  if (id && !p) return;
+  feuille(p ? 'Modifier le partenaire' : 'Nouveau partenaire', formulairePartenaire(p), { valider: 'Enregistrer', formulaire: 'form-partenaire' });
+}
+function apercuLogo(f, locale) {
+  const id = $('#pt-image', f).value;
+  $('#pt-apercu', f).innerHTML = locale ? `<img class="illu-perso illu-perso--logo" src="${locale}" alt="">` : id ? logoPartenaire(id) : ICO.photo;
+  $('#pt-retirer', f).hidden = !id;
+}
+async function deposerLogo(f, fichier) {
+  const depot = $('#pt-depot', f);
+  const echec = () => { marquer(null, $('#pt-image-err', f), true); apercuLogo(f); };
+  marquer(null, $('#pt-image-err', f), false);
+  if (!fichier || !/^image\//.test(fichier.type)) { echec(); return; }
+  depot.setAttribute('aria-busy', 'true');
+  try {
+    const blob = await reduirePhoto(fichier, 600, 0.9, false, '#ffffff');   // fond blanc : un logo transparent ne devient pas noir
+    const apercu = await blobEnDonnees(blob);
+    apercuLogo(f, apercu);
+    const fd = new FormData();
+    fd.append('fichier', blob, 'logo.jpg');
+    const r = await appelApi('POST', '/api/espace/partenaire-image', fd);
+    if (r.statut === 401) { sessionExpiree(); return; }
+    if (!r.ok) { echec(); return; }
+    $('#pt-image', f).value = r.donnees.image;
+    apercuLogo(f, apercu);
+  } catch (e) { echec(); } finally { depot.removeAttribute('aria-busy'); }
+}
+function retirerLogo(f) {
+  $('#pt-image', f).value = '';
+  marquer(null, $('#pt-image-err', f), false);
+  apercuLogo(f);
+}
+// Cherche le logo du site saisi (côté serveur) ; sans `forcer`, on ne remplace pas un logo déjà choisi
+async function chercherLogoSite(f, forcer) {
+  const etat = $('#pt-chercher-etat', f);
+  const site = adresseSaisie($('#pt-site', f).value);
+  const dit = t => { etat.textContent = t; etat.hidden = !t; };
+  if (!site || !siteValide(site)) { if (forcer) { marquer($('#pt-site', f), $('#pt-site-err', f), true); $('#pt-site', f).focus(); } return; }
+  if (!forcer && $('#pt-image', f).value) return;
+  if (f.dataset.cherche === site && !forcer) return;
+  f.dataset.cherche = site;
+  const depot = $('#pt-depot', f);
+  dit('Recherche du logo…');
+  depot.setAttribute('aria-busy', 'true');
+  const r = await appelApi('GET', `/api/espace/partenaire-logo?site=${encodeURIComponent(site)}`);
+  depot.removeAttribute('aria-busy');
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) { dit(r.statut === 0 ? MESSAGES_ERREUR.reseau : 'Aucun logo trouvé sur ce site : déposez-en un vous-même.'); return; }
+  try {
+    const octets = Uint8Array.from(atob(r.donnees.donnees), c => c.charCodeAt(0));
+    dit('Logo trouvé sur le site. Vous pouvez le remplacer ou le retirer.');
+    await deposerLogo(f, new File([octets], 'logo', { type: r.donnees.type }));
+  } catch (e) { dit('Le logo trouvé n’a pas pu être lu : déposez-en un vous-même.'); }
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'pt-site') return;
+  const f = ev.target.closest('form');
+  if (f) chercherLogoSite(f, false);
+});
+
+// « exemple.fr » est accepté : on complète en https
+const adresseSaisie = v => { const t = v.trim(); return !t ? '' : /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`; };
+const siteValide = v => { if (!v) return true; try { const u = new URL(v); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && !u.username && !u.password; } catch (e) { return false; } };
+async function enregistrerPartenaire(f) {
+  const nom = $('#pt-nom', f).value.trim();
+  const site = adresseSaisie($('#pt-site', f).value);
+  const kos = [marquer($('#pt-nom', f), $('#pt-nom-err', f), nom.length < 2), marquer($('#pt-site', f), $('#pt-site-err', f), !siteValide(site))];
+  if (kos.includes(true)) { $$('[aria-invalid="true"]', f)[0].focus(); return; }
+  const id = f.dataset.id;
+  const bouton = $('button[type=submit]', f) || $('button[type=submit][form="form-partenaire"]');
+  if (bouton) bouton.disabled = true;
+  const r = await appelApi('POST', `/api/espace/partenaire/${id ? 'modifier' : 'creer'}`, { id: id || undefined, donnees: { nom, site, image: $('#pt-image', f).value } });
+  if (bouton) bouton.disabled = false;
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) {
+    if (r.erreur === 'invalide' && r.donnees && r.donnees.champ === 'site') { marquer($('#pt-site', f), $('#pt-site-err', f), true); $('#pt-site', f).focus(); return; }
+    messageForm(f, '#pt-err', r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === 'plein' ? 'Il y a déjà trop de partenaires : supprimez-en.' : r.erreur === 'interdit' ? 'Seule la présidence gère les partenaires.' : 'L’enregistrement n’a pas abouti : vérifiez les champs.');
+    return;
+  }
+  fermerFeuille();
+  appliquerEvenements(undefined, undefined, undefined, undefined, undefined, r.donnees.partenaires);
+  rendre({ garderScroll: true });
+  toast(`« ${nom} » est ${id ? 'enregistré' : 'ajouté au site'}.`);
+}
+function confirmerSuppressionPartenaire(id) {
+  const p = partenaireDe(id);
+  if (!p) return;
+  feuille('Supprimer ?', `<form class="formulaire" id="form-sup-part" data-form="partenaire-sup" data-id="${echapper(id)}" novalidate>
+    <p><b>${echapper(p.nom)}</b></p><p class="meta">Il disparaît du site${PARTENAIRES.length === 1 ? ' (la rubrique « Nos partenaires » sera masquée)' : ''}.</p></form>`, { valider: 'Supprimer', formulaire: 'form-sup-part', danger: true });
+}
+async function supprimerPartenaire(f) {
+  const id = f.dataset.id;
+  const p = partenaireDe(id);
+  const r = await appelApi('POST', '/api/espace/partenaire/supprimer', { id });
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) { toast(MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'La suppression n’a pas abouti.'); return; }
+  fermerFeuille();
+  appliquerEvenements(undefined, undefined, undefined, undefined, undefined, r.donnees.partenaires);
+  rendre({ garderScroll: true });
+  toast(`« ${p ? p.nom : 'Le partenaire'} » est supprimé.`);
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'pt-fichier') return;
+  const f = ev.target.closest('form');
+  if (f) deposerLogo(f, ev.target.files[0]).then(() => { ev.target.value = ''; });
+});
+['dragenter', 'dragover'].forEach(nom => document.addEventListener(nom, ev => {
+  const d = ev.target.closest && ev.target.closest('#pt-depot');
+  if (!d) return;
+  ev.preventDefault();
+  d.classList.add('depot--survol');
+}));
+document.addEventListener('dragleave', ev => {
+  const d = ev.target.closest && ev.target.closest('#pt-depot');
+  if (d && !d.contains(ev.relatedTarget)) d.classList.remove('depot--survol');
+});
+document.addEventListener('drop', ev => {
+  const d = ev.target.closest && ev.target.closest('#pt-depot');
+  if (!d) return;
+  ev.preventDefault();
+  d.classList.remove('depot--survol');
+  const f = d.closest('form');
+  if (f && ev.dataTransfer.files[0]) deposerLogo(f, ev.dataTransfer.files[0]);
+});

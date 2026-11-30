@@ -17,7 +17,7 @@
     "prix": "10 €",
     "prixDetail": "par équipe",
     "tarifs": [
-      "10 € par équipe de deux joueurs",
+      "10€ par équipe de deux joueurs ;",
       "Des lots pour toutes les équipes"
     ],
     "cta": "Je réserve ma place",
@@ -165,7 +165,7 @@
     "prix": "8 €",
     "prixDetail": "par adulte",
     "tarifs": [
-      "8 € par adulte",
+      "8€ par adulte ;",
       "Gratuit pour les moins de 12 ans"
     ],
     "cta": "Je réserve ma place",
@@ -216,8 +216,8 @@
     "prix": "15 €",
     "prixDetail": "le repas adulte",
     "tarifs": [
-      "Repas adulte : 15 €",
-      "Repas enfant : 7 €",
+      "Repas adulte : 15€ ;",
+      "Repas enfant : 7€ ;",
       "Bal gratuit, ouvert à tous"
     ],
     "cta": "Je réserve ma place",

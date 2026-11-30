@@ -27,7 +27,7 @@ const NAV = ['Accueil', 'Réservations', 'Retour en images', 'Le comité', 'Nous
 const entete = (actif) => `<header class="entete"><div class="wrap entete__in">
   <a class="marque" href="#"><img src="logo.webp" alt=""><span><b>Comité des Fêtes</b><small>Soulaines-sur-Aubance</small></span></a>
   <nav class="nav">${NAV.map(n => `<a${n === actif ? ' class="actif"' : ''} href="#">${n}</a>`).join('')}
-  <a class="nav__espace" href="#">${ICO.cadenas || ''} Espace collaboratif</a></nav>
+  <a class="nav__espace" href="#">${ICO.cadenas || ''} Espace bénévoles</a></nav>
 </div></header>`;
 
 const bandeau = (titre, sous) => `<section class="bandeau"><img src="village.jpg" alt="Soulaines-sur-Aubance, son église et ses vignes">
@@ -297,7 +297,7 @@ function accueil(v) {
     return `<header class="entete"><div class="wrap entete__in">
       <a class="marque" href="#"><img src="logo.webp" alt=""><span><b>Comité des Fêtes</b><small>de Soulaines-sur-Aubance</small></span></a>
       <p class="slogan">Faisons vivre notre village !</p></div></header>
-    <div class="nav-ligne"><nav class="nav wrap">${NAV.map(n => `<a${n === 'Accueil' ? ' class="actif"' : ''} href="#">${n}</a>`).join('')}<a class="nav__espace" href="#">Espace collaboratif</a></nav></div>
+    <div class="nav-ligne"><nav class="nav wrap">${NAV.map(n => `<a${n === 'Accueil' ? ' class="actif"' : ''} href="#">${n}</a>`).join('')}<a class="nav__espace" href="#">Espace bénévoles</a></nav></div>
     <section class="bandeau"><img src="village.jpg" alt="Soulaines-sur-Aubance, son église et ses vignes"><div class="bandeau__voile"></div>
       <div class="wrap bandeau__txt"><div class="bulle"><h1>Ensemble,<br>animons notre commune !</h1><i></i></div></div></section>
     <section class="bloc"><div class="wrap">${vedette(EVTS[0])}</div></section>
@@ -320,7 +320,7 @@ function accueil(v) {
 function comite(v) {
   const head = v.id === 'c'
     ? `<header class="entete"><div class="wrap entete__in"><a class="marque" href="#"><img src="logo.webp" alt=""><span><b>Comité des Fêtes</b><small>de Soulaines-sur-Aubance</small></span></a><p class="slogan">Faisons vivre notre village !</p></div></header>
-       <div class="nav-ligne"><nav class="nav wrap">${NAV.map(n => `<a${n === 'Le comité' ? ' class="actif"' : ''} href="#">${n}</a>`).join('')}<a class="nav__espace" href="#">Espace collaboratif</a></nav></div>`
+       <div class="nav-ligne"><nav class="nav wrap">${NAV.map(n => `<a${n === 'Le comité' ? ' class="actif"' : ''} href="#">${n}</a>`).join('')}<a class="nav__espace" href="#">Espace bénévoles</a></nav></div>`
     : entete('Le comité');
   return `${head}
   <section class="intro"><div class="wrap intro__grille">

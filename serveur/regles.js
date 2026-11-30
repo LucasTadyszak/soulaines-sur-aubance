@@ -142,7 +142,10 @@ function activer(etat, compte, fonction, par, maintenant) {
 }
 const synchroniserMembre = (etat, compte) => {
   const m = etat.membres.find(x => x.id === compte.id);
-  if (m) { m.role = 'bureau'; m.fonction = compte.fonction; }
+  if (m) {
+    m.role = 'bureau'; m.fonction = compte.fonction; m.prenom = compte.prenom;
+    if (compte.avatar) m.avatar = compte.avatar; else delete m.avatar;
+  }
 };
 // Quitter le bureau : devenir bénévole (garde l'historique) ou disparaître de l'espace
 function quitterBureau(etat, compte, devient, aujourdhui) {
@@ -439,6 +442,24 @@ export function demanderBureau(etat, { prenom, email, mdp }, maintenant) {
     return { donnees: { id: compte.id, statut: 'actif', president: true }, journal: { action: 'bureau.premiere-presidence', cible: { type: 'compte', id: compte.id, nom: p } } };
   }
   return { donnees: { id: compte.id, statut: 'attente', president: false }, journal: { action: 'bureau.demande', cible: { type: 'compte', id: compte.id, nom: p }, detail: f } };
+}
+
+/* ----- Profil personnel : prénom, nom, e-mail (le mot de passe et la photo ont leurs propres routes) ----- */
+export function modifierProfil(etat, id, { prenom, nom, email }) {
+  const c = compteParId(etat, id);
+  if (!c || c.statut !== 'actif') return { erreur: 'interdit' };
+  const p = typeof prenom === 'string' ? prenom.trim().replace(/\s+/g, ' ') : '';
+  const n = typeof nom === 'string' ? nom.trim().replace(/\s+/g, ' ') : '';
+  const mail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (!NOM.test(p) || (n && !NOM.test(n)) || !EMAIL.test(mail) || mail.length > 254) return { erreur: 'invalide' };
+  const autre = compteParEmail(etat, mail);
+  if (autre && autre.id !== c.id) return { erreur: 'doublon', champ: 'email' };
+  if (!prenomLibre(etat, p, c.id)) return { erreur: 'doublon', champ: 'prenom' };
+  const changes = [p !== c.prenom && 'prénom', n !== (c.nom || '') && 'nom', mail !== c.email && 'e-mail'].filter(Boolean);
+  c.prenom = p; c.email = mail;
+  if (n) c.nom = n; else delete c.nom;
+  synchroniserMembre(etat, c);
+  return { donnees: { id: c.id }, changes, journal: { action: 'bureau.profil', cible: { type: 'compte', id: c.id, nom: p }, detail: changes.join(', ') } };
 }
 
 /* ----- Accès de secours (code détenu par la personne qui gère l'hébergement) : mot de passe perdu, présidence vacante ou introuvable ----- */

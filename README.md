@@ -117,6 +117,12 @@ personnels** (e-mail + mot de passe d'au moins 10 caractères, jamais conservé 
 de savoir qui fait quoi. Seul le bureau crée, modifie et supprime les fêtes, les plannings, et voit la boîte
 de réception et le journal.
 
+**La boîte de réception a des plafonds** (500 messages, 300 envois de photos, 3 000 abonnés) : une fois atteints,
+le formulaire concerné refuse les nouveaux envois. Rien ne s'efface tout seul : « Marquer comme traité » ne supprime
+pas. Le bureau supprime à la main (*Gestion* : **Supprimer** sur un message, sur une photo refusée ou sur toutes les
+refusées d'un envoi ; retirer un abonné). Dès 80 % d'un plafond, un bandeau prévient le bureau sur son tableau de bord
+et dans *Gestion*.
+
 **Événement et planning.** Un événement (onglet *Événements*) est sa fiche : public sur le site, ou privé pour
 l'équipe. Son **planning de bénévoles** se prépare à part, juste après la création (le site y mène directement), ou
 plus tard depuis la liste des événements, la page *Planning* (rubrique « Sans planning ») ou le bouton *Nouveau

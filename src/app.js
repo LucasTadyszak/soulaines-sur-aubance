@@ -117,7 +117,7 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
     remplacerAdresse('#/benevoles');
     r = trouverRoute(chemin);
   }
-  if (API_ACTIVE && chemin !== 'benevoles/gestion') BOITE = null;
+  if (API_ACTIVE && chemin !== 'benevoles/gestion') BOITE = null;   // l'alerte de plafond (ALERTES_BOITE) se garde pour le tableau de bord
   const mien = ++COMPTEUR_RENDU;
   if (besoinEvenements(chemin)) {
     $('#contenu').innerHTML = finaliser(pageChargement());
@@ -182,7 +182,7 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
     const h1 = $('h1', main);
     if (h1) h1.focus({ preventScroll: true });
   }
-  if (r && r[1] === 'benevoles') rafraichirEspace();
+  if (r && r[1] === 'benevoles') { rafraichirEspace(); if (chemin === 'benevoles') verifierBoite(); }
 }
 
 /* ---------- Barre « Je réserve » : visible quand le bouton de l'affiche sort de l'écran ---------- */
@@ -375,6 +375,7 @@ function messageEnvoi(r) {
   if (r.statut === 0) return 'Pas de connexion : vérifiez votre réseau et réessayez.';
   if (r.erreur === 'configuration') return `Ce formulaire n’est pas encore ouvert. Écrivez à ${CONTACT.email}.`;
   if (r.statut === 429) return 'Trop d’envois d’un coup : patientez quelques minutes, puis réessayez.';
+  if (r.erreur === 'plein') return `Le site ne peut plus recevoir de nouveaux envois pour le moment. Écrivez-nous à ${CONTACT.email}.`;
   return `L’envoi n’a pas abouti. Réessayez dans un instant ou écrivez à ${CONTACT.email}.`;
 }
 const piege = f => ($('input[name=site]', f) || { value: '' }).value;
@@ -435,6 +436,7 @@ async function soumettre(f) {
   if (type === 'retrait') { enregistrerRetrait(f); return; }
   if (type === 'evenement') { enregistrerEvenement(f); return; }
   if (type === 'evenement-sup') { supprimerEvenement(f); return; }
+  if (type === 'message-sup') { supprimerMessage(f); return; }
   if (type === 'album') { enregistrerAlbum(f); return; }
   if (type === 'album-retrait') { retirerAlbum(f); return; }
   if (type === 'partenaire') { enregistrerPartenaire(f); return; }
@@ -659,6 +661,7 @@ document.addEventListener('click', ev => {
     case 'partenaire-logo-chercher': chercherLogoSite(el.closest('form'), true); break;
     case 'partenaire-logo-retirer': retirerLogo(el.closest('form')); break;
     case 'evenement-supprimer': confirmerSuppressionEvenement(id); break;
+    case 'message-supprimer': confirmerSuppressionMessage(id); break;
     case 'traiter': traiterBoite(el.dataset.type, id, el.dataset.traite === 'oui'); break;
     case 'suivi-supprimer': supprimerSuivi(el.dataset.etape, id); break;
     case 'photo-decision': deciderPhotos(el.dataset.lot, el.dataset.photos.split(','), el.dataset.decision); break;

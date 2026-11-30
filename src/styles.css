@@ -479,6 +479,7 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 .agenda-ligne__titre a { display: inline-block; padding-block: 10px; margin-block: -10px; color: var(--nuit); text-decoration: none; }
 .agenda-ligne__titre a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
 .agenda-ligne__titre + .meta { margin-top: 2px; }
+.agenda-ligne--mission { background: var(--creme, transparent); }
 .agenda-ligne__action { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 16px; }
 .agenda-ligne__action .resa-ligne { flex: 1 1 100%; }
 @media (min-width: 720px) {

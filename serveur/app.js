@@ -8,7 +8,7 @@ import { NOM_COOKIE, signer, verifier, empreinteCode, codesEgaux, lireCookie, ec
 import { Conflit, NonConfigure } from './stockage.js';
 import {
   OPERATIONS, OPERATIONS_BUREAU, OPERATIONS_PRESIDENT, etatInitial, etatPour, boiteVide, LIMITES, SUJETS, ALBUMS, texte,
-  normaliserBoite, normaliserLot, deciderPhoto, photoPubliee, DECISIONS_PHOTO,
+  normaliserBoite, normaliserLot, deciderPhoto, vueBoite, photoPubliee, DECISIONS_PHOTO,
   demanderBureau, secoursBureau,
 } from './regles.js';
 import {
@@ -84,6 +84,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   }
   const lireEtat = async () => ((await stockage.lire(FICHIER_ETAT)) || { valeur: etatInitial() }).valeur;
   const lireBoite = async () => normaliserBoite(((await stockage.lire(FICHIER_BOITE)) || { valeur: boiteVide() }).valeur);
+  const lireVueBoite = async () => vueBoite(((await stockage.lire(FICHIER_BOITE)) || { valeur: boiteVide() }).valeur);
   const lireEvenements = async () => ((await stockage.lire(FICHIER_EVENEMENTS)) || { valeur: documentInitial() }).valeur;
   // Ce que voit une personne de l'espace ; pour les bénévoles, sans les plannings des événements réservés au bureau
   async function vueEtat(e, s, doc = null) {
@@ -388,19 +389,21 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     const s = await session(request);
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
     if (s.role !== 'bureau') return erreur('interdit');
-    if (request.method === 'GET') return reponse(200, await lireBoite());
+    if (request.method === 'GET') return reponse(200, await lireVueBoite());
     const b = await corps(request);
     if (!b || !['messages', 'abonnes'].includes(b.type) || typeof b.id !== 'string') return erreur('invalide');   // photos : décision photo par photo (espace/photos)
+    const supprime = b.type === 'messages' && b.supprimer === true;   // un message n'est jamais effacé par « traité » : seulement ici
     const r = await modifier(FICHIER_BOITE, boiteVide, bo => {
       const liste = bo[b.type];
       const k = liste.findIndex(x => x.id === b.id);
       if (k < 0) return { erreur: 'introuvable' };
-      if (b.type === 'abonnes') { if (b.traite) liste.splice(k, 1); } else liste[k].traite = !!b.traite;
+      if (b.type === 'abonnes') { if (b.traite) liste.splice(k, 1); } else if (supprime) liste.splice(k, 1); else liste[k].traite = !!b.traite;
       return {};
     });
     if (r.erreur) return erreur(r.erreur);
-    await journal.noter({ qui: acteurDe(await lireEtat(), s), action: b.type === 'abonnes' ? 'lettre.retirer-abonne' : 'boite.traiter', cible: { type: b.type, id: b.id }, detail: b.type === 'abonnes' ? undefined : (b.traite ? 'traité' : 'remis à traiter') });
-    return reponse(200, normaliserBoite(r.valeur));
+    const action = b.type === 'abonnes' ? 'lettre.retirer-abonne' : supprime ? 'boite.supprimer' : 'boite.traiter';
+    await journal.noter({ qui: acteurDe(await lireEtat(), s), action, cible: { type: b.type, id: b.id }, detail: b.type === 'abonnes' ? undefined : supprime ? 'message supprimé' : (b.traite ? 'traité' : 'remis à traiter') });
+    return reponse(200, vueBoite(r.valeur));
   }
 
   // Bureau : approuver, annuler son approbation, refuser ou remettre en attente une ou plusieurs photos d'un envoi
@@ -412,19 +415,34 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (!b || typeof b.lot !== 'string' || !DECISIONS_PHOTO.includes(b.decision) || !Array.isArray(b.photos) || !b.photos.length
       || b.photos.length > LIMITES.photosParLot || !b.photos.every(x => typeof x === 'string')) return erreur('invalide');
     let changees = 0;
+    const effacees = [];
     const r = await modifier(FICHIER_BOITE, boiteVide, bo => {
+      changees = 0; effacees.length = 0;   // la fonction est rejouée en cas de conflit d'écriture
       normaliserBoite(bo);
       const l = bo.photos.find(x => x.id === b.lot);
       if (!l) return { erreur: 'introuvable' };
       const cibles = l.photos.filter(p => b.photos.includes(p.id));
       if (!cibles.length) return { erreur: 'introuvable' };
+      if (b.decision === 'supprimer') {
+        // Seules les photos refusées s'effacent : une photo en attente ou publiée doit d'abord être refusée
+        const aEffacer = cibles.filter(p => p.refusee);
+        if (!aEffacer.length) return { erreur: 'invalide' };
+        l.photos = l.photos.filter(p => !aEffacer.includes(p));
+        aEffacer.forEach(p => effacees.push(p.id));
+        changees = aEffacer.length;
+        if (!l.photos.length) bo.photos.splice(bo.photos.indexOf(l), 1);   // plus rien dans l'envoi : il disparaît aussi
+        else normaliserLot(l);
+        return {};
+      }
       cibles.forEach(p => { if (deciderPhoto(p, b.decision, s.membre)) changees++; });
       normaliserLot(l);
       return {};
     });
     if (r.erreur) return erreur(r.erreur);
+    // Le fichier est effacé après l'enregistrement : au pire il reste un fichier orphelin, jamais une fiche sans image
+    if (effacees.length) await stockage.supprimer(effacees.map(id => `photos/${id}.jpg`)).catch(e => console.error('Photos : fichier non effacé :', e && e.message ? e.message : e));
     if (changees) await journal.noter({ qui: acteurDe(await lireEtat(), s), action: `photos.${b.decision}`, cible: { type: 'photos', id: b.lot }, detail: `${changees} photo${changees > 1 ? 's' : ''}` });
-    return reponse(200, normaliserBoite(r.valeur));
+    return reponse(200, vueBoite(r.valeur));
   }
 
   // Bureau : ranger un envoi dans un autre album (la personne s'est trompée de fête)
@@ -442,7 +460,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     });
     if (r.erreur) return erreur(r.erreur);
     await journal.noter({ qui: acteurDe(await lireEtat(), s), action: 'photos.album', cible: { type: 'album', id: b.fete } });
-    return reponse(200, normaliserBoite(r.valeur));
+    return reponse(200, vueBoite(r.valeur));
   }
 
   // Public : les photos publiées (deux approbations), rangées par album, avec le nom de la personne qui les a prises

@@ -1667,3 +1667,10 @@ body > .entete-site, body > .pied { flex-shrink: 0; }
 
 /* Bandeau d'accueil (desktop) : le texte, sans cadre, se pose dans le ciel */
 @media (min-width: 1024px) { .bandeau__contenu { align-items: flex-start; padding-top: calc(var(--entete-total) + 24px); } }
+
+/* Boîte du site proche de son plafond (gestion et tableau de bord du bureau) */
+.alerte-boite { margin-top: 14px; padding: 14px 18px; border-radius: var(--r); background: var(--soleil-pale); color: #5E3A00; display: grid; gap: 6px; font-size: .9375rem; }
+.alerte-boite--pleine { background: var(--rouge-pale); color: var(--rouge); }
+.alerte-boite p, .alerte-boite ul { margin: 0; }
+.alerte-boite ul { padding-left: 1.1em; }
+.alerte-boite a { color: inherit; font-weight: 700; text-decoration: underline; }

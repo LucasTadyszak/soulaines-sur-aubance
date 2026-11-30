@@ -944,6 +944,7 @@ function pageTableau() {
   return `${bandeCoulisses('accueil')}
   <section class="bloc bloc--serre"><div class="wrap">
     <div class="salut"><h1 class="titre-page" id="titre-page" tabindex="-1">Bonjour ${moi.prenom}</h1><span class="statut">${bureau ? moi.fonction : 'Bénévole'}</span></div>
+    ${bureau ? bandeauBoite(ALERTES_BOITE) : ''}
   </div></section>
   <section class="bloc bloc--serre sans-haut"><div class="wrap cartes-tdb">
     <section aria-labelledby="t-prochaine">
@@ -1308,6 +1309,23 @@ function quand(iso) {
 const libelleSujet = v => (SUJETS.find(x => x[0] === v) || [0, 'Autre chose'])[1];
 const lienReponse = j => (/^[^\s@]+@[^\s@]+$/.test(j) ? `mailto:${j}` : `tel:${String(j).replace(/[^\d+]/g, '')}`);
 
+// Prévient le bureau quand un compartiment de la boîte approche de son plafond (ou l'a atteint : le formulaire concerné refuse alors les envois)
+const CONSEIL_BOITE = {
+  messages: ['messages reçus', 'le formulaire de contact', 'Supprimez les messages auxquels vous avez répondu.'],
+  abonnes: ['abonnés à la lettre', 'l’inscription à la lettre', 'Retirez les adresses qui ne sont plus utiles.'],
+  photos: ['envois de photos', 'l’envoi de photos', 'Supprimez les photos refusées.'],
+};
+function bandeauBoite(alertes) {
+  const l = (alertes || []).filter(a => CONSEIL_BOITE[a.type]);
+  if (!l.length) return '';
+  const plein = l.some(a => a.plein);
+  return `<div class="alerte-boite${plein ? ' alerte-boite--pleine' : ''}" role="${plein ? 'alert' : 'status'}">
+    <p><b>${plein ? 'La boîte du site est pleine.' : 'La boîte du site se remplit.'}</b> ${plein ? 'Les visiteurs ne peuvent plus envoyer ce qui est plein.' : 'Quand elle est pleine, les visiteurs ne peuvent plus envoyer.'}</p>
+    <ul>${l.map(a => { const [nom, quoi, conseil] = CONSEIL_BOITE[a.type]; return `<li>${a.n} ${nom} sur ${a.max}${a.plein ? ` : ${quoi} est fermé` : ''}. ${conseil}</li>`; }).join('')}</ul>
+    ${estBureau(moiConnecte()) && ROUTE !== '#/benevoles/gestion' ? `<p><a href="#/benevoles/gestion">Ouvrir la gestion</a></p>` : ''}
+  </div>`;
+}
+
 function boiteBoutonTraiter(type, x, libelle = ['Marquer comme traité', 'Remettre à traiter']) {
   return `<button class="btn btn--contour btn--petit" type="button" data-action="traiter" data-type="${type}" data-id="${x.id}" data-traite="${x.traite ? 'non' : 'oui'}">${x.traite ? libelle[1] : libelle[0]}</button>`;
 }
@@ -1323,6 +1341,7 @@ function boiteMessage(x) {
     <div class="boite__actions">
       <a class="lien-ico" href="${echapper(lienReponse(x.joindre))}">${mail ? ICO.email : ICO.tel} Répondre<span class="sr-only"> à ${echapper(x.nom)}</span></a>
       ${boiteBoutonTraiter('messages', x)}
+      <button class="lien-ico lien-ico--danger" type="button" data-action="message-supprimer" data-id="${x.id}">${ICO.corbeille} Supprimer<span class="sr-only"> le message de ${echapper(x.nom)}</span></button>
     </div>
   </li>`;
 }
@@ -1341,7 +1360,7 @@ function tuilePhoto(x, p, k, moi) {
   let etat; let actions;
   if (p.refusee) {
     etat = `<span class="etat-photo etat-photo--refusee">${ICO.fermer} Refusée par ${nomMembre(p.refusee)}</span>`;
-    actions = boutonPhoto(x, [p.id], 'attente', 'Remettre en attente', 'lien-ico');
+    actions = `${boutonPhoto(x, [p.id], 'attente', 'Remettre en attente', 'lien-ico')}${boutonPhoto(x, [p.id], 'supprimer', `${ICO.corbeille} Supprimer`, 'lien-ico lien-ico--danger')}`;
   } else if (photoPubliee(p)) {
     etat = `<span class="etat-photo etat-photo--publiee">${ICO.ok} Publiée sur le site</span>`;
     actions = boutonPhoto(x, [p.id], 'refuser', 'Retirer du site', 'lien-ico lien-ico--danger');
@@ -1363,6 +1382,7 @@ function boitePhotos(x) {
   const aApprouver = attente.filter(p => !p.approuvee.includes(moi)).map(p => p.id);
   const publiees = x.photos.filter(photoPubliee).length;
   const refusees = x.photos.filter(p => p.refusee).length;
+  const idsRefusees = x.photos.filter(p => p.refusee).map(p => p.id);
   const albums = ALBUMS.slice().sort((a, b) => b.date.localeCompare(a.date));
   const resume = [`${pluriel(x.photos.length, 'photo')}`, publiees ? `${publiees} publiée${publiees > 1 ? 's' : ''}` : '', refusees ? `${refusees} refusée${refusees > 1 ? 's' : ''}` : '', attente.length ? `${attente.length} en attente` : ''].filter(Boolean).join(' · ');
   return `<li class="boite__entree lot-photos${x.traite ? ' boite__entree--traitee' : ''}">
@@ -1376,6 +1396,7 @@ function boitePhotos(x) {
         <select id="album-${x.id}" data-action="photos-album" data-lot="${x.id}">${albums.map(a => `<option value="${a.id}"${a.id === x.fete ? ' selected' : ''}>${a.titre} (${d(a.date).getFullYear()})</option>`).join('')}</select></div>
     </div>
     <ul class="tuiles-photos">${x.photos.map((p, k) => tuilePhoto(x, p, k, moi)).join('')}</ul>
+    ${refusees > 1 ? `<div class="boite__actions">${boutonPhoto(x, idsRefusees, 'supprimer', `${ICO.corbeille} Supprimer les photos refusées (${refusees})`, 'btn btn--petit btn--contour btn--refus')}</div>` : ''}
     ${attente.length > 1 ? `<div class="boite__actions">
       ${aApprouver.length ? boutonPhoto(x, aApprouver, 'approuver', `Tout approuver (${aApprouver.length})`, 'btn btn--petit', ICO.ok) : ''}
       ${boutonPhoto(x, attente.map(p => p.id), 'refuser', `Tout refuser (${attente.length})`, 'btn btn--petit btn--contour btn--refus')}
@@ -1388,13 +1409,14 @@ function pageGestion() {
   const moi = moiConnecte();
   if (!moi) return pageCode();
   if (!estBureau(moi)) return pageReserveBureau();
-  const b = BOITE || { messages: [], abonnes: [], photos: [] };
+  const b = BOITE || { messages: [], abonnes: [], photos: [], alertes: [] };
   const aTraiter = b.messages.filter(x => !x.traite).length + photosAdecider(b);
   const adresses = b.abonnes.map(x => x.email).join(', ');
   const vide = t => `<p class="panneau-doux panneau-doux--petit">${t}</p>`;
   return `${bandeCoulisses('gestion')}
   <section class="bloc bloc--serre"><div class="wrap colonne">
     <div class="salut"><h1 class="titre-page" id="titre-page" tabindex="-1">Gestion</h1>${aTraiter ? `<span class="statut">${aTraiter} à traiter</span>` : ''}</div>
+    ${bandeauBoite(b.alertes)}
   </div></section>
   <section class="bloc bloc--serre sans-haut" aria-labelledby="t-messages"><div class="wrap colonne">
     <h2 class="titre-bloc espace-bas-s" id="t-messages">Messages reçus</h2>
@@ -1812,7 +1834,7 @@ function pageMentions() {
     <ul>
       <li><b>Formulaire de contact</b> : votre nom, votre e-mail ou téléphone et votre message, pour vous répondre. Le bureau les supprime une fois la réponse donnée.</li>
       <li><b>La lettre du comité</b> : votre adresse e-mail, pour vous envoyer les nouvelles des événements. Gardée jusqu’à votre demande de retrait.</li>
-      <li><b>Vos photos</b> : vos photos, votre nom et votre e-mail, pour que le bureau les regarde et les publie. Gardés jusqu’à la publication ou à votre demande de retrait.</li>
+      <li><b>Vos photos</b> : vos photos, votre nom et votre e-mail, pour que le bureau les regarde et les publie. Les photos refusées sont supprimées par le bureau ; les autres restent jusqu’à votre demande de retrait.</li>
     </ul>
     <p>Ces informations ne sont ni vendues ni transmises. Seul le bureau y a accès. Pour les consulter, les corriger ou les faire effacer, écrivez à <a href="mailto:${CONTACT.email}">${CONTACT.email}</a>.</p>
     <h2>Cookies et mesure d’audience</h2>

@@ -449,7 +449,7 @@ async function creerManifestation(f, brouillon) {
     nom = $('#nm-nom').value.trim();
     date = $('#nm-date').value;
     lieu = $('#nm-lieu').value.trim() || 'Salle des fêtes';
-    helloasso = $('#nm-helloasso').value.trim();
+    helloasso = nettoyerLienHelloAsso($('#nm-helloasso').value.trim());
     const kos = [marquer($('#nm-nom'), $('#nm-nom-err'), !nom), marquer($('#nm-date'), $('#nm-date-err'), !date),
       marquer($('#nm-helloasso'), $('#nm-helloasso-err'), !!helloasso && !/^https:\/\/(www\.)?helloasso\.com\//.test(helloasso))];
     if (kos.includes(true)) {
@@ -841,6 +841,16 @@ function retirerLigneDeroule(bouton) {
 }
 
 /* ----- Fêtes du site (bureau) ----- */
+// Lien HelloAsso à enregistrer : sans /widget, sans paramètres ni ancre. Une adresse invalide est rendue telle quelle (la validation la refuse).
+function nettoyerLienHelloAsso(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' || !/^(www\.)?helloasso\.com$/.test(u.hostname)) return url;
+    u.search = ''; u.hash = '';
+    u.pathname = u.pathname.replace(/\/+$/, '').replace(/\/widget(-bouton)?$/, '');
+    return u.href.replace(/\/$/, '') + (u.pathname === '/' || u.pathname === '' ? '/' : '');
+  } catch { return url; }
+}
 function lireFormEvenement(f) {
   const v = id => { const el = $(`#ev-${id}`, f); return el ? el.value.trim() : ''; };
   const gratuit = !!$('#ev-gratuit', f) && $('#ev-gratuit', f).checked;
@@ -849,7 +859,7 @@ function lireFormEvenement(f) {
   return {
     visibilite: visibiliteDe(f) || undefined,
     titre: v('titre'), categorie: v('categorie'), type: v('type'), lieu: v('lieu'), date: v('date'), dateFin: v('dateFin') || null, debut: v('debut'), fin: v('fin'), resume: v('resume'), illu: v('illu'), image: v('image') || null,
-    gratuit, prix: gratuit ? undefined : prixEuros(v('prix')), tarifs: lignes('tarifs'), helloasso: v('helloasso') || null,
+    gratuit, prix: gratuit ? undefined : prixEuros(v('prix')), tarifs: lignes('tarifs'), helloasso: nettoyerLienHelloAsso(v('helloasso')) || null,
     statut: statut ? statut.value : 'ouvert', ouverture: v('ouverture') || null, ouvertureHeure: v('ouvertureHeure') || null,
     pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'), lien: v('lien') || null, ...(f.dataset.couleur ? { couleur: f.dataset.couleur } : {}),
     deroule: lireDeroule(f),

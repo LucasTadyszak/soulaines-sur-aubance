@@ -630,6 +630,27 @@ test('formulaires : trop d’envois depuis la même adresse', async () => {
   assert.equal((await api.appel('POST', 'lettre', { corps: { email: 'autre@exemple.fr' }, ip: '6.6.6.6' })).statut, 200);
 });
 
+test('photos : la limite compte les envois complets, pas chaque photo', async () => {
+  const api = nouveau();
+  const envoi = (lot, n, ip) => {
+    const f = new FormData();
+    Object.entries({ lot, n: String(n), nom: 'Paul', email: 'paul@exemple.fr', fete: 'ranconte-2026', site: '' }).forEach(([k, v]) => f.append(k, v));
+    f.append('fichier', new Blob([JPEG], { type: 'image/jpeg' }), 'p.jpg');
+    return api.appel('POST', 'photos', { formData: f, ip });
+  };
+  // Deux personnes, même Wi-Fi, 12 photos chacune : 24 requêtes, 2 envois
+  for (let n = 1; n <= 12; n++) {
+    assert.equal((await envoi('lot-premier-01', n, '7.7.7.7')).statut, 200);
+    assert.equal((await envoi('lot-second-002', n, '7.7.7.7')).statut, 200);
+  }
+  // Le message de contact passe encore (2 envois sur 25)
+  assert.equal((await api.appel('POST', 'contact', { corps: { nom: 'Paul', joindre: 'paul@exemple.fr', message: 'Bonjour' }, ip: '7.7.7.7' })).statut, 200);
+  // Les envois complets restent bornés
+  let dernier;
+  for (let i = 0; i < 30; i++) dernier = await envoi(`lot-boucle-${String(i).padStart(3, '0')}`, 1, '8.8.8.8');
+  assert.equal(dernier.statut, 429);
+});
+
 test('sans secret de session : l’espace est fermé (503), les formulaires restent ouverts', async () => {
   const api = nouveau({ SESSION_SECRET: '' });
   assert.equal((await api.appel('POST', 'espace/connexion', { corps: { code: 'ABCD-2345' } })).statut, 503);

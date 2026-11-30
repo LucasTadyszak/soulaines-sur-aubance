@@ -85,6 +85,9 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   const echecsCode = limiteur(8, 10 * 60 * 1000);
   const echecsEmail = limiteur(10, 60 * 60 * 1000);
   const envois = limiteur(25, 10 * 60 * 1000);
+  // Photos : une requête par photo, mais la limite compte les envois complets (lots) ; un garde-fou plus large borne les requêtes brutes
+  const photosRequetes = limiteur(300, 10 * 60 * 1000);
+  const lotsVus = new Map();   // « adresse|lot » → début : un lot déjà compté ne l'est plus
   const pauseEchec = env.PAUSE_ECHEC_MS !== undefined ? Number(env.PAUSE_ECHEC_MS) : 500;
 
   /* ----- Lecture / modification d'un document avec reprises en cas de conflit ----- */
@@ -225,6 +228,21 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       || !(await albumsActuels()).some(a => a.id === fete) || !fichier || typeof fichier === 'string') return erreur('invalide');
     const octets = Buffer.from(await fichier.arrayBuffer());
     if (octets.length < 100 || octets.length > 4 * 1024 * 1024 || octets[0] !== 0xff || octets[1] !== 0xd8 || octets[2] !== 0xff) return erreur('invalide');
+    // Limite de débit : un envoi complet (lot) compte pour un seul, quel que soit son nombre de photos
+    const adresse = ip(request);
+    const t = maintenant();
+    const cleLot = `${adresse}|${lot}`;
+    const fenetre = 10 * 60 * 1000;
+    const vu = lotsVus.get(cleLot);
+    const retard = { entetes: { 'Retry-After': '600' } };
+    if (photosRequetes.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-envois' }, retard);
+    if (vu === undefined || t - vu >= fenetre) {
+      if (envois.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-envois' }, retard);
+      envois.noter(adresse, t);
+      lotsVus.set(cleLot, t);
+      if (lotsVus.size > 5000) for (const [k, d] of lotsVus) if (t - d >= fenetre) lotsVus.delete(k);
+    }
+    photosRequetes.noter(adresse, t);
     const id = `${lot}-${n}`;
     await stockage.ecrireOctets(`photos/${id}.jpg`, octets, 'image/jpeg');
     const r = await modifier(FICHIER_BOITE, boiteVide, boite => {
@@ -913,7 +931,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
         }
       }
 
-      const publics = { lettre, contact, photos };
+      if (methode === 'POST' && chemin === 'photos') return await photos(request);   // limite propre : par envoi complet
+      const publics = { lettre, contact };
       if (methode === 'POST' && publics[chemin]) {
         const adresse = ip(request);
         const t = maintenant();

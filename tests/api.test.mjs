@@ -1313,3 +1313,19 @@ test('albums : le bureau crée un album à la main, les photos y sont acceptées
   assert.equal((await retrait('ranconte-2026')).statut, 404);
   assert.equal((await api.appel('POST', 'espace/album/supprimer', { corps: { id: c.donnees.id }, cookie: benevole })).statut, 403);
 });
+
+test('alerte push : envoyée au bureau, sans donnée personnelle, et sans bloquer le visiteur', async () => {
+  const envoyes = [];
+  const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'cdf-'));
+  const creer = http => creerApp({ stockage: stockageFichiers(dossier), env: { ...ENV, NTFY_URL: 'https://ntfy.example/sujet' }, http });
+  const post = (app, chemin, corps, ip) => app(new Request(`http://localhost/api/${chemin}`, { method: 'POST', headers: { host: 'localhost', 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify(corps) }));
+  const app = creer(async (url, o) => { envoyes.push({ url, ...o }); return { ok: true, status: 200 }; });
+  const msg = { nom: 'Léa Secrète', joindre: 'lea@exemple.fr', sujet: 'info', message: 'Bonjour confidentiel' };
+  assert.equal((await post(app, 'contact', msg, '10.1.1.1')).status, 200);
+  assert.equal((await post(app, 'contact', { ...msg, sujet: 'photo' }, '10.1.1.2')).status, 200);
+  assert.equal(envoyes.length, 2);
+  assert.equal(envoyes[1].headers.Priority, '4', 'retrait de photo : alerte urgente');
+  assert.ok(!JSON.stringify(envoyes).match(/Léa|lea@|confidentiel/), 'aucune donnée personnelle dans l\'alerte');
+  const enPanne = creer(async () => { throw new Error('réseau'); });
+  assert.equal((await post(enPanne, 'contact', msg, '10.1.1.3')).status, 200, 'une panne du service n\'empêche pas l\'envoi');
+});

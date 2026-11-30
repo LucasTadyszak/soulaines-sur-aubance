@@ -281,8 +281,24 @@ function ligneAgenda(e) {
   </li>`;
 }
 
+// Mission du bénévole connecté, affichée dans l'agenda parmi les événements
+function ligneAgendaMission(s) {
+  return `<li class="agenda-ligne agenda-ligne--mission">
+    ${tuile(s.date)}
+    <div class="agenda-ligne__texte">
+      <h3 class="agenda-ligne__titre"><a href="#/benevoles/manifestation/${s.evt.id}">${s.titre}<span class="sr-only">, ${s.evt.titre}, ${dateLongue(s.date)}</span></a></h3>
+      <p class="meta"><span class="badge">Ma mission</span> ${s.evt.titre}${s.heure ? ` / ${s.heure}` : ''}</p>
+    </div>
+    <div class="agenda-ligne__action"><button class="lien-ico" type="button" data-action="agenda-etape" data-id="${s.id}">${ICO.agenda} Agenda<span class="sr-only"> : ${s.titre}</span></button></div>
+  </li>`;
+}
+
 function pageAgenda() {
-  const prochains = prochainsEvenements();
+  const moi = typeof moiConnecte === 'function' ? moiConnecte() : null;
+  const missions = moi ? toutesEtapes(moi).filter(s => s.date && !passee(s) && s.inscrits && s.inscrits.includes(moi.id)) : [];
+  const prochains = prochainsEvenements().map(e => ({ ...e, ligne: ligneAgenda }))
+    .concat(missions.map(s => ({ ...s, ligne: ligneAgendaMission })))
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.ligne === ligneAgenda ? -1 : 1));
   const annee = anneeDe(prochains);
   const saisons = [];
   prochains.forEach(e => {
@@ -302,7 +318,7 @@ function pageAgenda() {
   <section class="bloc bloc--serre"><div class="wrap">
     ${saisons.length ? saisons.map((s, k) => `<section class="saison" aria-labelledby="saison-${k}">
       <h2 class="saison__titre" id="saison-${k}">${s.nom}${s.annee !== annee ? ` ${s.annee}` : ''}<span class="sr-only">, ${s.plage}</span></h2>
-      <ul class="agenda-liste carte-blanche">${s.liste.map(ligneAgenda).join('')}</ul>
+      <ul class="agenda-liste carte-blanche">${s.liste.map(e => e.ligne(e)).join('')}</ul>
     </section>`).join('') : aucuneDate()}
   </div></section>`;
 }

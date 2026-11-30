@@ -184,7 +184,7 @@ function champDescription(valeur, aide = '') {
   return `<div class="champ champ--riche"><label id="ev-resume-lbl" for="ev-resume-editeur">Description</label>
     <div class="editeur" data-editeur>
       <div class="editeur__barre" role="toolbar" aria-label="Mise en forme de la description" aria-controls="ev-resume-editeur">${barre}</div>
-      <form class="editeur__lien" data-lien-form hidden onsubmit="return false"><label for="ev-resume-lien">Adresse du lien</label><input id="ev-resume-lien" type="url" inputmode="url" placeholder="https://…" autocomplete="off"><button type="button" class="btn btn--petit" data-lien-ok>Ajouter</button><button type="button" class="btn btn--contour btn--petit" data-lien-annuler>Annuler</button></form>
+      <div class="editeur__lien" data-lien-form hidden><label for="ev-resume-lien">Adresse du lien</label><input id="ev-resume-lien" type="url" inputmode="url" placeholder="https://…" autocomplete="off"><button type="button" class="btn btn--petit" data-lien-ok>Ajouter</button><button type="button" class="btn btn--contour btn--petit" data-lien-annuler>Annuler</button></div>
       <div class="editeur__zone riche" id="ev-resume-editeur" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="ev-resume-lbl" aria-describedby="ev-resume-aide ev-resume-err" data-vide="Écrivez ici, sans limite de longueur : titres, listes, liens…" spellcheck="true" lang="fr">${html}</div>
       <textarea id="ev-resume" class="editeur__source" tabindex="-1" aria-hidden="true">${val(html)}</textarea>
     </div>

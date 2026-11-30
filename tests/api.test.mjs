@@ -68,12 +68,23 @@ test('lettre : adresse valide, doublon, invalide, champ piège', async () => {
   assert.deepEqual(boite.abonnes.map(a => a.email), ['ana@exemple.fr'], 'un seul abonné : le doublon et le robot sont écartés');
 });
 
+test('contact : e-mail ou téléphone valides acceptés', async () => {
+  const api = nouveau();
+  const bon = { nom: 'Léa Martin', sujet: 'info', message: 'Bonjour' };
+  for (const joindre of ['06 12 34 56 78', '+33 6 12 34 56 78', '02.41.57.00.00', 'lea@exemple.fr']) {
+    assert.equal((await api.appel('POST', 'contact', { corps: { ...bon, joindre } })).statut, 200, joindre);
+  }
+});
+
 test('contact : enregistré, validé, piège, lisible par le bureau seulement', async () => {
   const api = nouveau();
   const bon = { nom: 'Léa Martin', joindre: 'lea@exemple.fr', sujet: 'benevole', message: 'Je peux aider\npour la buvette <b>gras</b>' };
   assert.equal((await api.appel('POST', 'contact', { corps: bon })).statut, 200);
   assert.equal((await api.appel('POST', 'contact', { corps: { ...bon, message: '' } })).statut, 400);
   assert.equal((await api.appel('POST', 'contact', { corps: { ...bon, joindre: '123' } })).statut, 400);
+  for (const mauvais of ['abcdef', 'pas un mail', 'a@b', '123456', '12 34 56 78']) {
+    assert.equal((await api.appel('POST', 'contact', { corps: { ...bon, joindre: mauvais } })).statut, 400, mauvais);
+  }
   assert.equal((await api.appel('POST', 'contact', { corps: { ...bon, message: 'x'.repeat(3001) } })).statut, 400);
   assert.equal((await api.appel('POST', 'contact', { corps: { ...bon, site: 'x' } })).statut, 200);
   const benevole = await entrer(api, 'ABCD-2345', 'nadia');
@@ -195,6 +206,55 @@ test('photos : un ancien envoi « vu » repasse en attente de décision', async 
   const lot = (await api.appel('GET', 'espace/boite', { cookie: pres })).donnees.photos[0];
   assert.deepEqual(lot.photos, [{ id: 'lot-ancien-1-1', approuvee: [], refusee: null }]);
   assert.equal(lot.traite, false);
+});
+
+test('boîte : suppression des messages et des photos refusées, alerte avant le plafond', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  const benevole = await entrer(api, 'ABCD-2345', 'nadia');
+  const post = (corps, cookie = pres) => api.appel('POST', 'espace/boite', { corps, cookie });
+  const bon = { nom: 'Léa', joindre: 'lea@exemple.fr', sujet: 'info', message: 'Bonjour' };
+  await api.appel('POST', 'contact', { corps: bon });
+  await api.appel('POST', 'contact', { corps: { ...bon, nom: 'Max' } });
+  let { messages, alertes } = (await api.appel('GET', 'espace/boite', { cookie: pres })).donnees;
+  assert.deepEqual(alertes, [], 'rien à signaler loin du plafond');
+  // « traité » ne supprime rien ; « supprimer » efface, réservé au bureau
+  assert.equal((await post({ type: 'messages', id: messages[0].id, traite: true })).donnees.messages.length, 2);
+  assert.equal((await post({ type: 'messages', id: messages[0].id, supprimer: true }, benevole)).statut, 403);
+  const sup = await post({ type: 'messages', id: messages[0].id, supprimer: true });
+  assert.equal(sup.statut, 200);
+  assert.deepEqual(sup.donnees.messages.map(m => m.nom), ['Léa']);
+  assert.equal((await post({ type: 'messages', id: messages[0].id, supprimer: true })).statut, 404, 'déjà supprimé');
+
+  // Photos : seule une photo refusée peut être supprimée ; fichier effacé, envoi vide retiré
+  const envoi = n => { const f = new FormData(); Object.entries({ lot: 'lot-supp-1234', n: String(n), sur: '2', nom: 'Paul', email: 'paul@exemple.fr', fete: 'ranconte-2026', site: '' }).forEach(([k, v]) => f.append(k, v)); f.append('fichier', new Blob([JPEG], { type: 'image/jpeg' }), 'p.jpg'); return api.appel('POST', 'photos', { formData: f }); };
+  await envoi(1); await envoi(2);
+  const decider = (decision, photos, cookie = pres) => api.appel('POST', 'espace/photos', { corps: { lot: 'lot-supp-1234', photos, decision }, cookie });
+  assert.equal((await decider('supprimer', ['lot-supp-1234-1'])).statut, 400, 'une photo en attente ne se supprime pas');
+  await decider('refuser', ['lot-supp-1234-1']);
+  assert.equal((await decider('supprimer', ['lot-supp-1234-1'], benevole)).statut, 403);
+  let r = await decider('supprimer', ['lot-supp-1234-1']);
+  assert.equal(r.statut, 200);
+  assert.deepEqual(r.donnees.photos[0].photos.map(p => p.id), ['lot-supp-1234-2']);
+  assert.equal((await api.appel('GET', 'espace/photo/lot-supp-1234-1', { cookie: pres })).statut, 404, 'le fichier est effacé');
+  assert.equal((await api.appel('GET', 'espace/photo/lot-supp-1234-2', { cookie: pres })).statut, 200);
+  await decider('refuser', ['lot-supp-1234-2']);
+  r = await decider('supprimer', ['lot-supp-1234-2']);
+  assert.deepEqual(r.donnees.photos, [], 'l’envoi vide disparaît');
+  const mois = (await api.appel('GET', 'espace/journal', { cookie: pres })).donnees.entrees.map(x => x.action);
+  assert.ok(mois.includes('boite.supprimer') && mois.includes('photos.supprimer'), 'les suppressions sont au journal');
+
+  // Alerte : à 80 % du plafond, puis « plein » ; le visiteur reçoit un refus et le bureau voit l'alerte
+  const faux = n => Array.from({ length: n }, (_, i) => ({ id: `m-${i}`, date: '2026-11-01T10:00:00Z', nom: 'X', joindre: 'x@exemple.fr', sujet: 'info', message: 'x', traite: true }));
+  const brut = stockageFichiers(api.dossier);
+  await brut.ecrire('espace/boite.json', { v: 1, messages: faux(400), abonnes: [], photos: [] });
+  assert.deepEqual((await api.appel('GET', 'espace/boite', { cookie: pres })).donnees.alertes, [{ type: 'messages', n: 400, max: 500, plein: false }]);
+  await brut.ecrire('espace/boite.json', { v: 1, messages: faux(500), abonnes: [], photos: [] });
+  assert.equal((await api.appel('POST', 'contact', { corps: bon })).statut, 503, 'boîte pleine : refus');
+  assert.equal((await api.appel('GET', 'espace/boite', { cookie: pres })).donnees.alertes[0].plein, true);
+  const apres = await post({ type: 'messages', id: 'm-0', supprimer: true });
+  assert.equal(apres.donnees.messages.length, 499);
+  assert.equal((await api.appel('POST', 'contact', { corps: bon })).statut, 200, 'après suppression, le formulaire refonctionne');
 });
 
 test('planning : tâche avec participants, horaires, date limite, responsable et consignes', async () => {
@@ -579,6 +639,27 @@ test('formulaires : trop d’envois depuis la même adresse', async () => {
   for (let i = 0; i < 26; i++) dernier = await api.appel('POST', 'lettre', { corps: { email: `a${i}@exemple.fr` }, ip: '5.5.5.5' });
   assert.equal(dernier.statut, 429);
   assert.equal((await api.appel('POST', 'lettre', { corps: { email: 'autre@exemple.fr' }, ip: '6.6.6.6' })).statut, 200);
+});
+
+test('photos : la limite compte les envois complets, pas chaque photo', async () => {
+  const api = nouveau();
+  const envoi = (lot, n, ip) => {
+    const f = new FormData();
+    Object.entries({ lot, n: String(n), nom: 'Paul', email: 'paul@exemple.fr', fete: 'ranconte-2026', site: '' }).forEach(([k, v]) => f.append(k, v));
+    f.append('fichier', new Blob([JPEG], { type: 'image/jpeg' }), 'p.jpg');
+    return api.appel('POST', 'photos', { formData: f, ip });
+  };
+  // Deux personnes, même Wi-Fi, 12 photos chacune : 24 requêtes, 2 envois
+  for (let n = 1; n <= 12; n++) {
+    assert.equal((await envoi('lot-premier-01', n, '7.7.7.7')).statut, 200);
+    assert.equal((await envoi('lot-second-002', n, '7.7.7.7')).statut, 200);
+  }
+  // Le message de contact passe encore (2 envois sur 25)
+  assert.equal((await api.appel('POST', 'contact', { corps: { nom: 'Paul', joindre: 'paul@exemple.fr', message: 'Bonjour' }, ip: '7.7.7.7' })).statut, 200);
+  // Les envois complets restent bornés
+  let dernier;
+  for (let i = 0; i < 30; i++) dernier = await envoi(`lot-boucle-${String(i).padStart(3, '0')}`, 1, '8.8.8.8');
+  assert.equal(dernier.statut, 429);
 });
 
 test('sans secret de session : l’espace est fermé (503), les formulaires restent ouverts', async () => {
@@ -1312,4 +1393,20 @@ test('albums : le bureau crée un album à la main, les photos y sont acceptées
   assert.ok(!(await albums()).some(a => a.id === 'fete-de-l-ecole-2019-2019-2'));
   assert.equal((await retrait('ranconte-2026')).statut, 404);
   assert.equal((await api.appel('POST', 'espace/album/supprimer', { corps: { id: c.donnees.id }, cookie: benevole })).statut, 403);
+});
+
+test('alerte push : envoyée au bureau, sans donnée personnelle, et sans bloquer le visiteur', async () => {
+  const envoyes = [];
+  const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'cdf-'));
+  const creer = http => creerApp({ stockage: stockageFichiers(dossier), env: { ...ENV, NTFY_URL: 'https://ntfy.example/sujet' }, http });
+  const post = (app, chemin, corps, ip) => app(new Request(`http://localhost/api/${chemin}`, { method: 'POST', headers: { host: 'localhost', 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify(corps) }));
+  const app = creer(async (url, o) => { envoyes.push({ url, ...o }); return { ok: true, status: 200 }; });
+  const msg = { nom: 'Léa Secrète', joindre: 'lea@exemple.fr', sujet: 'info', message: 'Bonjour confidentiel' };
+  assert.equal((await post(app, 'contact', msg, '10.1.1.1')).status, 200);
+  assert.equal((await post(app, 'contact', { ...msg, sujet: 'photo' }, '10.1.1.2')).status, 200);
+  assert.equal(envoyes.length, 2);
+  assert.equal(envoyes[1].headers.Priority, '4', 'retrait de photo : alerte urgente');
+  assert.ok(!JSON.stringify(envoyes).match(/Léa|lea@|confidentiel/), 'aucune donnée personnelle dans l\'alerte');
+  const enPanne = creer(async () => { throw new Error('réseau'); });
+  assert.equal((await post(enPanne, 'contact', msg, '10.1.1.3')).status, 200, 'une panne du service n\'empêche pas l\'envoi');
 });

@@ -69,6 +69,22 @@ bureau demandent deux réglages dans le tableau de bord Vercel du projet :
 Tant que ces réglages manquent, les formulaires et l'espace bénévoles affichent « pas encore ouvert »,
 jamais une fausse confirmation.
 
+## Alertes sur téléphone (nouveau message, nouvelles photos)
+
+Chaque message du formulaire (renseignement, bénévolat, partenariat, **demande de retrait d'une photo**) et chaque
+envoi de photos déclenche une notification push. Une demande de retrait de photo arrive en priorité haute.
+Le service est [ntfy](https://ntfy.sh) : application gratuite (Android, iPhone), sans compte.
+
+1. Choisir un nom de sujet long et impossible à deviner (il fait office de mot de passe), par ex. `comite-soulaines-x7k2q9m4p1`.
+2. Chaque personne du bureau installe l'application **ntfy** et s'abonne à ce sujet.
+3. Dans Vercel (*Settings → Environment Variables*, *Production* seulement), ajouter
+   `NTFY_URL` = `https://ntfy.sh/<le sujet>`, puis redéployer. Facultatif : `SITE_URL` (adresse du site) pour que
+   toucher la notification ouvre l'espace bénévoles.
+
+La notification ne contient ni nom, ni e-mail, ni message : elle dit seulement d'ouvrir **Gestion**. Si le service est en
+panne, le visiteur ne voit rien et son message est quand même enregistré (l'incident est écrit dans les logs).
+Sans `NTFY_URL`, rien n'est envoyé : en attendant, désignez une personne qui consulte **Gestion** chaque semaine.
+
 ## Les codes d'accès de l'espace bénévoles
 
 Ils ne sont écrits nulle part dans le dépôt : ce sont des variables d'environnement du projet Vercel
@@ -100,6 +116,12 @@ Les bénévoles entrent avec le code commun puis choisissent leur prénom. **Le 
 personnels** (e-mail + mot de passe d'au moins 10 caractères, jamais conservé en clair) : c'est ce qui permet
 de savoir qui fait quoi. Seul le bureau crée, modifie et supprime les fêtes, les plannings, et voit la boîte
 de réception et le journal.
+
+**La boîte de réception a des plafonds** (500 messages, 300 envois de photos, 3 000 abonnés) : une fois atteints,
+le formulaire concerné refuse les nouveaux envois. Rien ne s'efface tout seul : « Marquer comme traité » ne supprime
+pas. Le bureau supprime à la main (*Gestion* : **Supprimer** sur un message, sur une photo refusée ou sur toutes les
+refusées d'un envoi ; retirer un abonné). Dès 80 % d'un plafond, un bandeau prévient le bureau sur son tableau de bord
+et dans *Gestion*.
 
 **Événement et planning.** Un événement (onglet *Événements*) est sa fiche : public sur le site, ou privé pour
 l'équipe. Son **planning de bénévoles** se prépare à part, juste après la création (le site y mène directement), ou
@@ -221,7 +243,13 @@ un script et une feuille de style minifiés, le plan du site (`sitemap.xml`), `r
 
 ## Pour aller plus loin
 
-- Avertir le bureau par e-mail à chaque nouveau message (nécessite un service d'envoi d'e-mails).
+- Avertir aussi le bureau par e-mail (nécessite un service d'envoi d'e-mails) ; l'alerte push existe déjà (voir « Alertes sur téléphone »).
+- **Lettre du comité (à faire).** Aujourd'hui : chacun peut inscrire l'adresse d'un tiers, sans message de
+  confirmation ; il n'existe pas de lien de désinscription ; l'envoi se fait à la main, en copiant les adresses
+  dans le champ « Cci » d'une messagerie personnelle. Comme l'ouverture des réservations est annoncée par cette
+  lettre (bouton « Être prévenu »), quelqu'un doit l'envoyer à la main à chaque ouverture. Prévu : utiliser un
+  outil d'envoi gratuit avec confirmation par e-mail (double opt-in) et désinscription (Brevo, MailerLite ou
+  Mailjet), à la place de la liste d'abonnés gardée dans `espace/boite.json`.
 - Brancher un nom de domaine propre (*Settings → Domains* sur Vercel).
 
 ## Environnements et workflow de publication

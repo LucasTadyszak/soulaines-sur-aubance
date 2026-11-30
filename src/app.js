@@ -437,6 +437,13 @@ async function soumettre(f) {
   if (type === 'benevole') ajouterBenevole(f);
 }
 
+// Envoi de photos en cours : tant qu'il n'est pas allé au bout, un nouvel essai avec les mêmes fichiers
+// reprend le même lot et ne renvoie que les photos manquantes (sinon le bureau verrait des doublons).
+let ENVOI_PHOTOS = null;   // { signature, lot, faites: Set<numéro> }
+
+const signatureFichiers = fichiers => fichiers.map(x => `${x.name}|${x.size}|${x.lastModified}`).join('\n');
+const nouveauLot = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^\w-]/g, '');
+
 // Photos : une requête par photo, réduite sur l'appareil, rattachées au même envoi
 async function envoyerPhotos(f, fichiers) {
   const bouton = $('button[type=submit]', f);
@@ -448,12 +455,15 @@ async function envoyerPhotos(f, fichiers) {
     bouton.insertAdjacentElement('beforebegin', etat);
   }
   etat.hidden = false;
-  const lot = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^\w-]/g, '');
   const envoyees = fichiers.slice(0, 12);
+  const signature = signatureFichiers(envoyees);
+  if (!ENVOI_PHOTOS || ENVOI_PHOTOS.signature !== signature) ENVOI_PHOTOS = { signature, lot: nouveauLot(), faites: new Set() };
+  const { lot, faites } = ENVOI_PHOTOS;
   bouton.disabled = true;
   bouton.setAttribute('aria-busy', 'true');
   let ok = true;
   for (let n = 0; n < envoyees.length; n++) {
+    if (faites.has(n + 1)) continue;   // déjà reçue lors d'un essai précédent
     etat.textContent = `Envoi de la photo ${n + 1} sur ${envoyees.length}…`;
     let image;
     try { image = await reduirePhoto(envoyees[n]); } catch (e) { ok = false; etat.textContent = `« ${envoyees[n].name} » n’est pas une photo que nous pouvons lire.`; break; }
@@ -468,9 +478,11 @@ async function envoyerPhotos(f, fichiers) {
     fd.append('fichier', image, `photo-${n + 1}.jpg`);
     const r = await appelApi('POST', '/api/photos', fd);
     if (!r.ok) { ok = false; etat.textContent = messageEnvoi(r); break; }
+    faites.add(n + 1);
   }
   bouton.disabled = false;
   bouton.removeAttribute('aria-busy');
+  if (ok) ENVOI_PHOTOS = null;
   return ok;
 }
 

@@ -56,14 +56,31 @@ function limiteur(max, fenetre) {
   };
 }
 
-export function creerApp({ stockage, env = process.env, maintenant = () => Date.now(), albums: albumsFixes = ALBUMS, externe = {} }) {   // externe : { recuperer, resoudre } remplaçables dans les tests
-
+export function creerApp({ stockage, env = process.env, maintenant = () => Date.now(), albums: albumsFixes = ALBUMS, externe = {}, http = globalThis.fetch }) {   // externe : { recuperer, resoudre } remplaçables dans les tests
   const secret = env.SESSION_SECRET || '';
   // CODE_BENEVOLE : entrée des bénévoles. CODE_BUREAU : à donner aux personnes qui demandent l'accès au bureau (il ne suffit pas à entrer).
   // CODE_SECOURS : détenu par la personne qui gère l'hébergement ; sert si la présidence a perdu son accès ou si le poste est vacant.
   const codes = { benevole: env.CODE_BENEVOLE || '', bureau: env.CODE_BUREAU || '', secours: env.CODE_SECOURS || '' };
   const journal = creerJournal(stockage, maintenant);
   const VISITEUR = { id: null, prenom: 'Visiteur', role: 'public' };
+
+  /* Alerte push sur le téléphone du bureau (service ntfy : application gratuite, sans compte).
+     NTFY_URL = adresse du sujet, par ex. https://ntfy.sh/un-nom-long-et-secret. Sans cette variable, rien n'est envoyé.
+     Le texte ne contient jamais le nom, l'e-mail ni le message du visiteur : il dit seulement qu'il faut ouvrir Gestion.
+     Un échec (réseau, service en panne) ne doit jamais faire échouer l'envoi du visiteur : on l'écrit dans les logs. */
+  async function alerter(titre, texteAlerte, { urgent = false } = {}) {
+    const url = (env.NTFY_URL || '').trim();
+    if (!url || typeof http !== 'function') return;
+    try {
+      const h = { Title: titre, Tags: urgent ? 'warning' : 'incoming_envelope', Priority: urgent ? '4' : '3' };
+      const site = (env.SITE_URL || '').trim();
+      if (/^https:\/\//.test(site)) h.Click = `${site.replace(/\/+$/, '')}/benevoles`;
+      const r = await http(url, { method: 'POST', headers: h, body: texteAlerte, signal: AbortSignal.timeout(3000) });
+      if (!r.ok) console.error(JSON.stringify({ msg: 'alerte', statut: r.status }));
+    } catch (e) {
+      console.error(JSON.stringify({ msg: 'alerte', erreur: String((e && e.name) || e) }));
+    }
+  }
   const journaux = env.LOGS_HTTP !== '0';   // logs du serveur (visibles dans Vercel → Logs) ; « 0 » les coupe (tests)
   const echecsCode = limiteur(8, 10 * 60 * 1000);
   const echecsEmail = limiteur(10, 60 * 60 * 1000);
@@ -185,7 +202,11 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       boite.messages.unshift({ id: `m-${aleatoire()}`, date: new Date(maintenant()).toISOString(), nom, joindre, sujet, message, traite: false });
       return {};
     });
-    if (!r.erreur) await journal.noter({ qui: VISITEUR, action: 'contact.recu', detail: sujet });
+    if (!r.erreur) {
+      await journal.noter({ qui: VISITEUR, action: 'contact.recu', detail: sujet });
+      if (sujet === 'photo') await alerter('Retrait de photo demandé', 'Une demande concerne une photo : à traiter vite. Ouvrir Gestion.', { urgent: true });
+      else await alerter('Nouveau message', 'Un message est arrivé dans Gestion.');
+    }
     return r.erreur ? erreur(r.erreur) : reponse(200, { ok: true });
   }
 
@@ -217,7 +238,10 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       normaliserLot(l);
       return {};
     });
-    if (!r.erreur && n === 1) await journal.noter({ qui: VISITEUR, action: 'photos.recues', cible: { type: 'album', id: fete } });
+    if (!r.erreur && n === 1) {
+      await journal.noter({ qui: VISITEUR, action: 'photos.recues', cible: { type: 'album', id: fete } });
+      await alerter('Nouvelles photos', 'Des photos attendent votre décision dans Gestion.');
+    }
     return r.erreur ? erreur(r.erreur) : reponse(200, { ok: true });
   }
 

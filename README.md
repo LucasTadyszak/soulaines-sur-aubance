@@ -69,6 +69,22 @@ bureau demandent deux réglages dans le tableau de bord Vercel du projet :
 Tant que ces réglages manquent, les formulaires et l'espace bénévoles affichent « pas encore ouvert »,
 jamais une fausse confirmation.
 
+## Alertes sur téléphone (nouveau message, nouvelles photos)
+
+Chaque message du formulaire (renseignement, bénévolat, partenariat, **demande de retrait d'une photo**) et chaque
+envoi de photos déclenche une notification push. Une demande de retrait de photo arrive en priorité haute.
+Le service est [ntfy](https://ntfy.sh) : application gratuite (Android, iPhone), sans compte.
+
+1. Choisir un nom de sujet long et impossible à deviner (il fait office de mot de passe), par ex. `comite-soulaines-x7k2q9m4p1`.
+2. Chaque personne du bureau installe l'application **ntfy** et s'abonne à ce sujet.
+3. Dans Vercel (*Settings → Environment Variables*, *Production* seulement), ajouter
+   `NTFY_URL` = `https://ntfy.sh/<le sujet>`, puis redéployer. Facultatif : `SITE_URL` (adresse du site) pour que
+   toucher la notification ouvre l'espace bénévoles.
+
+La notification ne contient ni nom, ni e-mail, ni message : elle dit seulement d'ouvrir **Gestion**. Si le service est en
+panne, le visiteur ne voit rien et son message est quand même enregistré (l'incident est écrit dans les logs).
+Sans `NTFY_URL`, rien n'est envoyé : en attendant, désignez une personne qui consulte **Gestion** chaque semaine.
+
 ## Les codes d'accès de l'espace bénévoles
 
 Ils ne sont écrits nulle part dans le dépôt : ce sont des variables d'environnement du projet Vercel
@@ -221,7 +237,7 @@ un script et une feuille de style minifiés, le plan du site (`sitemap.xml`), `r
 
 ## Pour aller plus loin
 
-- Avertir le bureau par e-mail à chaque nouveau message (nécessite un service d'envoi d'e-mails).
+- Avertir aussi le bureau par e-mail (nécessite un service d'envoi d'e-mails) ; l'alerte push existe déjà (voir « Alertes sur téléphone »).
 - Brancher un nom de domaine propre (*Settings → Domains* sur Vercel).
 
 ## Environnements et workflow de publication

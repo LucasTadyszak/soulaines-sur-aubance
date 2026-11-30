@@ -1170,6 +1170,62 @@ async function supprimerEvenement(f) {
 }
 
 
+/* ----- Albums créés à la main (bureau) : pour un événement ancien ou sans fiche sur le site ----- */
+const albumManuel = id => ALBUMS.find(a => a.id === id && a.manuel);
+const aujourdhuiIso = () => `${AUJOURDHUI.getFullYear()}-${String(AUJOURDHUI.getMonth() + 1).padStart(2, '0')}-${String(AUJOURDHUI.getDate()).padStart(2, '0')}`;
+function ouvrirAlbum() {
+  feuille('Nouvel album', `<form class="formulaire" id="form-album" data-form="album" novalidate>
+    <p class="meta">Les albums des fêtes du site se créent tout seuls le jour de la fête. Celui-ci sert pour un événement ancien ou qui n’a pas de fiche sur le site.</p>
+    <div class="champ"><label for="al-titre">Titre de l’album</label>
+      <input id="al-titre" type="text" maxlength="80" required aria-describedby="al-titre-err" autocomplete="off">
+      <p class="erreur" id="al-titre-err" hidden>Indiquez un titre (2 caractères au moins).</p></div>
+    <div class="champ"><label for="al-date">Date de l’événement</label>
+      <input id="al-date" type="date" max="${aujourdhuiIso()}" required aria-describedby="al-date-err">
+      <p class="erreur" id="al-date-err" hidden>Indiquez une date, aujourd’hui ou passée.</p></div>
+    <div class="champ"><label for="al-recit">Une phrase pour le présenter <span class="facultatif">(facultatif)</span></label>
+      <input id="al-recit" type="text" maxlength="200" autocomplete="off">
+      <p class="aide">Elle apparaît en tête de l’album.</p></div>
+    <p class="erreur erreur-envoi" id="al-err" role="alert" hidden></p></form>`, { valider: 'Créer l’album', formulaire: 'form-album' });
+}
+async function enregistrerAlbum(f) {
+  const titre = $('#al-titre', f).value.trim();
+  const date = $('#al-date', f).value;
+  const kos = [marquer($('#al-titre', f), $('#al-titre-err', f), titre.length < 2), marquer($('#al-date', f), $('#al-date-err', f), !/^\d{4}-\d{2}-\d{2}$/.test(date) || date > aujourdhuiIso())];
+  if (kos.includes(true)) { $$('[aria-invalid="true"]', f)[0].focus(); return; }
+  const bouton = $('button[type=submit]', f) || $('button[type=submit][form="form-album"]');
+  if (bouton) bouton.disabled = true;
+  const r = await appelApi('POST', '/api/espace/album/creer', { donnees: { titre, date, recit: $('#al-recit', f).value.trim() } });
+  if (bouton) bouton.disabled = false;
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) {
+    const champ = r.erreur === 'invalide' && r.donnees && r.donnees.champ;
+    if (champ && $(`#al-${champ}`, f)) { marquer($(`#al-${champ}`, f), $(`#al-${champ}-err`, f), true); $(`#al-${champ}`, f).focus(); return; }
+    messageForm(f, '#al-err', r.statut === 0 ? MESSAGES_ERREUR.reseau : r.erreur === 'plein' ? 'Il y a déjà trop d’albums créés à la main : retirez-en.' : 'L’enregistrement n’a pas abouti : vérifiez les champs.');
+    return;
+  }
+  fermerFeuille();
+  appliquerEvenements(undefined, undefined, undefined, r.donnees.albums);
+  rendre({ garderScroll: true });
+  toast(`L’album « ${titre} » est créé : on peut y envoyer des photos.`);
+}
+function confirmerRetraitAlbum(id) {
+  const a = albumManuel(id);
+  if (!a) return;
+  feuille('Retirer cet album ?', `<form class="formulaire" id="form-retrait-album" data-form="album-retrait" data-id="${echapper(id)}" novalidate>
+    <p><b>${echapper(a.titre)}</b>, ${dateLongue(a.date)}</p><p class="meta">L’album disparaît. Impossible tant que des photos y sont rangées : changez-les d’album avant.</p></form>`, { valider: 'Retirer', formulaire: 'form-retrait-album', danger: true });
+}
+async function retirerAlbum(f) {
+  const id = f.dataset.id;
+  const a = albumManuel(id);
+  const r = await appelApi('POST', '/api/espace/album/supprimer', { id });
+  if (r.statut === 401) { sessionExpiree(); return; }
+  fermerFeuille();
+  if (!r.ok) { toast(r.erreur === 'utilise' ? 'Des photos sont rangées dans cet album : changez-les d’album avant de le retirer.' : MESSAGES_ERREUR[r.statut === 0 ? 'reseau' : r.erreur] || 'Le retrait n’a pas abouti.'); return; }
+  appliquerEvenements(undefined, undefined, undefined, r.donnees.albums);
+  rendre({ garderScroll: true });
+  toast(`L’album « ${a ? a.titre : ''} » est retiré.`);
+}
+
 /* ----- Partenaires du site (présidence) : ajout, modification, suppression, logo déposé en glissant ----- */
 const partenaireDe = id => PARTENAIRES.find(p => p.id === id);
 const logoPartenaire = id => `<img class="illu-perso illu-perso--logo" src="/api/partenaire-image/${echapper(id)}" alt="">`;

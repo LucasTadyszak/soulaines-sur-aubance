@@ -26,6 +26,17 @@ export function texte(v, min, max) {
   const t = v.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim();
   return t.length >= min && t.length <= max ? t : null;
 }
+// Coordonnée de contact : une adresse e-mail ou un numéro de téléphone (9 à 15 chiffres, « + » et séparateurs admis)
+export function coordonnee(v) {
+  const t = texte(v, 6, 120);
+  if (t === null) return null;
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(t)) return t;
+  if (/^\+?[\d\s.()-]+$/.test(t)) {
+    const chiffres = t.replace(/\D/g, '').length;
+    if (chiffres >= 9 && chiffres <= 15) return t;
+  }
+  return null;
+}
 // Lien HelloAsso : une page https du site helloasso.com, rien d'autre (jamais un lien vers un autre site)
 export function lienHelloAsso(v) {
   if (v === null || v === undefined || v === '') return { valeur: null };

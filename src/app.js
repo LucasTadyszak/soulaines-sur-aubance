@@ -343,6 +343,13 @@ function ouvrirVue(album, index) {
 
 /* ---------- Formulaires ---------- */
 const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+// E-mail ou téléphone (9 à 15 chiffres, « + » et séparateurs admis)
+const joindreOk = v => {
+  const t = v.trim();
+  if (emailOk(t)) return true;
+  const n = t.replace(/\D/g, '').length;
+  return /^\+?[\d\s.()-]+$/.test(t) && n >= 9 && n <= 15;
+};
 function marquer(champ, erreur, ko) {
   if (champ) champ.setAttribute('aria-invalid', ko ? 'true' : 'false');
   if (erreur) erreur.hidden = !ko;
@@ -391,7 +398,7 @@ async function soumettre(f) {
   if (type === 'contact') {
     const kos = [
       marquer($('#ct-nom'), $('#ct-nom-err'), !$('#ct-nom').value.trim()),
-      marquer($('#ct-joindre'), $('#ct-joindre-err'), $('#ct-joindre').value.trim().length < 6),
+      marquer($('#ct-joindre'), $('#ct-joindre-err'), !joindreOk($('#ct-joindre').value)),
       marquer($('#ct-message'), $('#ct-message-err'), !$('#ct-message').value.trim()),
       marquer($('input[name=rgpd]', f), $('#ct-rgpd-err'), !$('input[name=rgpd]', f).checked),
     ];

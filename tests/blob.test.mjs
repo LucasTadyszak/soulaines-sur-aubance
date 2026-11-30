@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { creerApp } from '../serveur/app.js';
+import { etatDepart, documentEvenements, ALBUMS_TEST } from './fixtures/donnees.mjs';
 import { stockageBlob, stockageDeEnv, Conflit, NonConfigure } from '../serveur/stockage.js';
 
 function fauxBlob({ etagCiteALaLecture = false } = {}) {
@@ -66,7 +67,10 @@ test('stockage Blob : lecture, création unique, écriture conditionnelle, octet
 
 test('API sur Blob : inscriptions simultanées sans perte, formulaires, boîte du bureau', async () => {
   const faux = fauxBlob();
-  const app = creerApp({ stockage: stockageBlob('jeton-test', faux.sdk), env: ENV });
+  const stockage = stockageBlob('jeton-test', faux.sdk);
+  await stockage.ecrire('espace/etat.json', etatDepart());
+  await stockage.ecrire('espace/evenements.json', documentEvenements());
+  const app = creerApp({ stockage, env: ENV, albums: ALBUMS_TEST });
   const appel = async (methode, chemin, { corps, cookie, ip = '10.0.0.1' } = {}) => {
     const h = new Headers({ host: 'localhost', 'x-forwarded-for': ip });
     if (cookie) h.set('cookie', cookie);

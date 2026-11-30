@@ -14,10 +14,11 @@
     "heure": "14 h",
     "lieu": "Salle des fêtes",
     "gratuit": false,
-    "prix": "10 €",
-    "prixDetail": "par équipe",
+    "prix": "7,50 €",
+    "prixDetail": "par participant",
     "tarifs": [
-      "10 € par équipe de deux joueurs",
+      "7,50 € par participant, ou 15 € pour une équipe de deux joueurs",
+      "Caution de 3 € à régler sur place (hors réservation en ligne)",
       "Des lots pour toutes les équipes"
     ],
     "cta": "Je réserve ma place",

@@ -17,6 +17,7 @@ import {
 import { creerJournal, MOIS, nomMois } from './journal.js';
 import { chercherLogo } from './logo.js';
 import { FICHIER_PARTENAIRES, MAX_PARTENAIRES, IMAGE_PARTENAIRE, documentInitial as partenairesInitial, fabriquerPartenaire, partenairesPublics } from './partenaires.js';
+import { FICHIER_ALBUMS, MAX_ALBUMS, documentInitial as albumsInitial, fabriquerAlbum, albumsManuels } from './albums.js';
 import { FICHIER_EVENEMENTS, documentInitial, albumsDesFetes, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, associationPubliques, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
 
 const FICHIER_ETAT = 'espace/etat.json';
@@ -24,7 +25,7 @@ const FICHIER_BOITE = 'espace/boite.json';
 const FICHIER_ACCES = 'espace/acces.json';   // codes modifiables depuis le site : bénévoles et inscription au bureau
 const CODE_MIN = 6;
 const HEURE = 3600 * 1000;
-const STATUTS = { type: 415, complet: 409, doublon: 409, planning: 409, introuvable: 404, interdit: 403, mdp: 403, attente: 403, identifiants: 401, invalide: 400, 'code-court': 400, 'code-pris': 409, occupe: 503, plein: 503, configuration: 503 };
+const STATUTS = { type: 415, complet: 409, utilise: 409, doublon: 409, planning: 409, introuvable: 404, interdit: 403, mdp: 403, attente: 403, identifiants: 401, invalide: 400, 'code-court': 400, 'code-pris': 409, occupe: 503, plein: 503, configuration: 503 };
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/;
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const aleatoire = (n = 6) => Math.random().toString(36).slice(2, 2 + n).padEnd(n, '0');
@@ -94,11 +95,15 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   const codeBureau = async () => (await lireAcces()).codeBureau || codes.bureau;
   const lireBoite = async () => normaliserBoite(((await stockage.lire(FICHIER_BOITE)) || { valeur: boiteVide() }).valeur);
   const lireEvenements = async () => ((await stockage.lire(FICHIER_EVENEMENTS)) || { valeur: documentInitial() }).valeur;
+  const lireAlbums = async () => ((await stockage.lire(FICHIER_ALBUMS)) || { valeur: albumsInitial() }).valeur;
   const lirePartenaires = async () => ((await stockage.lire(FICHIER_PARTENAIRES)) || { valeur: partenairesInitial() }).valeur;
   // Albums : ceux du fichier de départ, plus un par fête publique déjà commencée (date du jour à Paris)
   const aujourdhui = () => new Date(maintenant()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
-  const albumsDe = liste => [...albumsFixes, ...albumsDesFetes(liste, aujourdhui()).filter(a => !albumsFixes.some(f => f.id === a.id))];
-  const albumsActuels = async () => albumsDe((await lireEvenements()).liste);
+  const albumsDe = (liste, manuels = []) => {
+    const base = [...albumsFixes, ...albumsManuels(manuels).filter(a => !albumsFixes.some(f => f.id === a.id))];
+    return [...base, ...albumsDesFetes(liste, aujourdhui()).filter(a => !base.some(f => f.id === a.id))];
+  };
+  const albumsActuels = async () => { const [ev, al] = await Promise.all([lireEvenements(), lireAlbums()]); return albumsDe(ev.liste, al.liste); };
   // Ce que voit une personne de l'espace ; pour les bénévoles, sans les plannings des événements réservés au bureau
   async function vueEtat(e, s, doc = null) {
     const v = etatPour(e, s.role, s.membre);
@@ -646,8 +651,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   /* ===================== Fêtes du site public ===================== */
   // Public : les fêtes en vigueur et le bureau (prénoms et fonctions) pour la page « Le comité »
   async function evenementsPublics() {
-    const [doc, e, part] = await Promise.all([lireEvenements(), lireEtat(), lirePartenaires()]);
-    return reponse(200, { evenements: publiques(doc.liste), association: associationPubliques(doc.liste), bureau: bureauPublic(e), partenaires: partenairesPublics(part.liste), albums: albumsDe(doc.liste) });   // jamais les événements privés
+    const [doc, e, part, al] = await Promise.all([lireEvenements(), lireEtat(), lirePartenaires(), lireAlbums()]);
+    return reponse(200, { evenements: publiques(doc.liste), association: associationPubliques(doc.liste), bureau: bureauPublic(e), partenaires: partenairesPublics(part.liste), albums: albumsDe(doc.liste, al.liste) });   // jamais les événements privés
   }
 
   // Illustration d'une fête : une image carrée, déjà réduite par le navigateur (JPEG), envoyée avant l'enregistrement de la fête
@@ -724,7 +729,40 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       const p = await modifier(FICHIER_ETAT, etatInitial, e => (e.orga[b.id] ? OPERATIONS['manifestation-supprimer'](e, { eid: b.id }) : {}));
       if (p.journal) await journal.noter({ qui: acteur, ...p.journal });
     }
-    return reponse(200, { id: r.id, evenements: publiques(r.valeur.liste), association: associationPubliques(r.valeur.liste), prives: privesPour(r.valeur.liste, 'bureau'), albums: albumsDe(r.valeur.liste) });
+    return reponse(200, { id: r.id, evenements: publiques(r.valeur.liste), association: associationPubliques(r.valeur.liste), prives: privesPour(r.valeur.liste, 'bureau'), albums: albumsDe(r.valeur.liste, (await lireAlbums()).liste) });
+  }
+
+  /* ===================== Albums créés à la main (bureau) ===================== */
+  async function albumOperation(request, action) {
+    const s = await session(request);
+    if (!s || !s.membre) return reponse(401, { erreur: 'session' });
+    if (s.role !== 'bureau') return erreur('interdit');
+    const b = await corps(request);
+    if (!b) return erreur('invalide');
+    const acteur = { id: s.membre, prenom: s.compte.prenom, role: 'bureau', fonction: s.compte.fonction };
+    const [ev, boite] = await Promise.all([lireEvenements(), lireBoite()]);
+    let fait = null;
+    let champ = null;
+    const r = await modifier(FICHIER_ALBUMS, albumsInitial, doc => {
+      if (action === 'creer') {
+        if (doc.liste.length >= MAX_ALBUMS) return { erreur: 'plein' };
+        const f = fabriquerAlbum(b.donnees, albumsDe(ev.liste, doc.liste).map(a => a.id), aujourdhui());
+        if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
+        doc.liste.push(f.fiche);
+        fait = { action: 'album.creer', cible: { type: 'album', id: f.fiche.id, nom: f.fiche.titre }, detail: `du ${f.fiche.date.split('-').reverse().join('/')}` };
+      } else {
+        const k = typeof b.id === 'string' ? doc.liste.findIndex(x => x.id === b.id) : -1;
+        if (k < 0) return { erreur: 'introuvable' };
+        if (boite.photos.some(l => l.fete === b.id)) return { erreur: 'utilise' };   // des photos y sont rangées : on ne les perd pas
+        const [sup] = doc.liste.splice(k, 1);
+        fait = { action: 'album.supprimer', cible: { type: 'album', id: sup.id, nom: sup.titre } };
+      }
+      doc.liste.sort((x, y) => y.date.localeCompare(x.date));
+      return { id: fait.cible.id };
+    });
+    if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(champ ? { champ } : {}) });
+    await journal.noter({ qui: acteur, ...fait });
+    return reponse(200, { id: r.id, albums: albumsDe(ev.liste, r.valeur.liste) });
   }
 
   /* ===================== Partenaires du site (présidence) ===================== */
@@ -858,6 +896,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       if ((pi = chemin.match(/^partenaire-image\/([\w-]+)$/)) && methode === 'GET') return await lireImagePartenaire(pi[1]);
       if (chemin === 'espace/partenaire-logo' && methode === 'GET') return await partenaireLogoDuSite(request, url);
       if (chemin === 'espace/partenaire-image' && methode === 'POST') return await partenaireImage(request);
+      let al;
+      if ((al = chemin.match(/^espace\/album\/(creer|supprimer)$/)) && methode === 'POST') return await albumOperation(request, al[1]);
       let pa;
       if ((pa = chemin.match(/^espace\/partenaire\/(creer|modifier|supprimer)$/)) && methode === 'POST') return await partenaireOperation(request, pa[1]);
       if (chemin === 'bureau/connexion' && methode === 'POST') return await connexionBureau(request);

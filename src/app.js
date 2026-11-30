@@ -435,6 +435,8 @@ async function soumettre(f) {
   if (type === 'retrait') { enregistrerRetrait(f); return; }
   if (type === 'evenement') { enregistrerEvenement(f); return; }
   if (type === 'evenement-sup') { supprimerEvenement(f); return; }
+  if (type === 'album') { enregistrerAlbum(f); return; }
+  if (type === 'album-retrait') { retirerAlbum(f); return; }
   if (type === 'partenaire') { enregistrerPartenaire(f); return; }
   if (type === 'partenaire-sup') { supprimerPartenaire(f); return; }
   if (type === 'nouvelle') creerManifestation(f, false);
@@ -637,6 +639,8 @@ document.addEventListener('click', ev => {
     case 'deroule-retirer': retirerLigneDeroule(el); break;
     case 'image-retirer': retirerImage(el.closest('form')); break;
     case 'as-retour': assistantPrecedent(el.closest('form')); break;
+    case 'album-creer': ouvrirAlbum(); break;
+    case 'album-retirer': confirmerRetraitAlbum(id); break;
     case 'partenaire-ajouter': ouvrirPartenaire(null); break;
     case 'partenaire-modifier': ouvrirPartenaire(id); break;
     case 'partenaire-supprimer': confirmerSuppressionPartenaire(id); break;

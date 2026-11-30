@@ -192,7 +192,7 @@ const titreComplet = titre => (titre.includes(NOM_SITE) ? titre : `${titre} – 
 function donneesStructurees(chemin) {
   const base = SITE_URL;
   const organisation = {
-    '@type': 'Organization', name: NOM_SITE, url: base || undefined, logo: base ? `${base}/logo-comite.webp` : undefined,
+    '@type': 'Organization', name: NOM_SITE, url: base || undefined, logo: base ? `${base}${LOGO}` : undefined,
     email: CONTACT.email,
     address: { '@type': 'PostalAddress', streetAddress: CONTACT.adresse, postalCode: CONTACT.ville.slice(0, 5), addressLocality: CONTACT.ville.slice(6), addressCountry: 'FR' },
     sameAs: [CONTACT.facebook, CONTACT.instagram],

@@ -124,7 +124,7 @@ function carteAlbum(a) {
 }
 
 function plan() {
-  return `<svg class="carte-plan" viewBox="0 0 400 240" role="img" aria-label="Plan d’accès : la salle des fêtes est dans le bourg, entre l’église et la mairie.">
+  return `<svg class="carte-plan" viewBox="0 0 400 240" role="img" aria-label="Plan du bourg, schématique : le repère est placé entre l’église et la mairie. L’adresse exacte est indiquée au-dessus.">
     <rect width="400" height="240" fill="var(--doux)"/>
     <g fill="none" stroke="var(--vert)" stroke-width="2.5">
       <path d="M-10 190C60 166 120 222 200 196S330 146 410 164"/><path d="M-10 204C60 180 120 236 200 210S330 160 410 178"/>
@@ -139,7 +139,7 @@ function plan() {
     <path d="M140 40h14v-12h6v12h14v6h-14v24h-6v-24h-14z" fill="var(--vert)"/>
     <g transform="translate(239 104)"><path d="M0 0C-12-16-18-24-18-33a18 18 0 0 1 36 0C18-24 12-16 0 0z" fill="var(--nuit)"/><circle cy="-33" r="7" fill="var(--blanc)"/></g>
     <g fill="var(--nuit)" font-family="var(--texte)" font-weight="700" font-size="15">
-      <text x="280" y="135">Salle des fêtes</text><text x="112" y="164">Mairie</text><text x="88" y="56">Église</text>
+      <text x="280" y="135">Repère</text><text x="112" y="164">Mairie</text><text x="88" y="56">Église</text>
       <text x="318" y="86" font-weight="400" font-size="13">Vers Angers</text>
     </g>
   </svg>`;

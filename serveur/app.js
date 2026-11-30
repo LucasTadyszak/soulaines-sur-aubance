@@ -4,23 +4,28 @@
    teste telle quelle, avec un stockage dans un dossier.
    ===================================================================== */
 import crypto from 'node:crypto';
-import { NOM_COOKIE, signer, verifier, empreinteCode, codesEgaux, lireCookie, ecrireCookie, effacerCookie } from './session.js';
+import { NOM_COOKIE, signer, verifier, empreinteCode, codesEgaux, normaliserCode, lireCookie, ecrireCookie, effacerCookie } from './session.js';
 import { Conflit, NonConfigure } from './stockage.js';
 import {
-  OPERATIONS, OPERATIONS_BUREAU, OPERATIONS_PRESIDENT, etatInitial, etatPour, boiteVide, LIMITES, SUJETS, ALBUMS, texte,
-  normaliserBoite, normaliserLot, deciderPhoto, photoPubliee, DECISIONS_PHOTO,
-  demanderBureau, secoursBureau,
+  OPERATIONS, OPERATIONS_BUREAU, OPERATIONS_PRESIDENT, etatInitial, etatPour, boiteVide, LIMITES, SUJETS, ALBUMS, texte, coordonnee,
+  normaliserBoite, normaliserLot, deciderPhoto, vueBoite, photoPubliee, DECISIONS_PHOTO,
+  demanderBureau, secoursBureau, modifierProfil,
 } from './regles.js';
 import {
-  hacherMdp, mdpCorrect, mdpValide, emailNormalise, empreinteCompte, compteParId, compteParEmail, bureauPublic, MDP_MIN,
+  hacherMdp, mdpCorrect, mdpValide, emailNormalise, empreinteCompte, compteParId, compteParEmail, comptesDe, bureauPublic, MDP_MIN,
 } from './comptes.js';
 import { creerJournal, MOIS, nomMois } from './journal.js';
-import { FICHIER_EVENEMENTS, documentInitial, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
+import { chercherLogo } from './logo.js';
+import { FICHIER_PARTENAIRES, MAX_PARTENAIRES, IMAGE_PARTENAIRE, documentInitial as partenairesInitial, fabriquerPartenaire, partenairesPublics } from './partenaires.js';
+import { FICHIER_ALBUMS, MAX_ALBUMS, documentInitial as albumsInitial, fabriquerAlbum, albumsManuels } from './albums.js';
+import { FICHIER_EVENEMENTS, documentInitial, albumsDesFetes, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, associationPubliques, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
 
 const FICHIER_ETAT = 'espace/etat.json';
 const FICHIER_BOITE = 'espace/boite.json';
+const FICHIER_ACCES = 'espace/acces.json';   // codes modifiables depuis le site : bénévoles et inscription au bureau
+const CODE_MIN = 6;
 const HEURE = 3600 * 1000;
-const STATUTS = { type: 415, complet: 409, doublon: 409, planning: 409, introuvable: 404, interdit: 403, mdp: 403, attente: 403, identifiants: 401, invalide: 400, occupe: 503, plein: 503, configuration: 503 };
+const STATUTS = { type: 415, complet: 409, utilise: 409, doublon: 409, planning: 409, introuvable: 404, interdit: 403, mdp: 403, attente: 403, identifiants: 401, invalide: 400, 'code-court': 400, 'code-pris': 409, occupe: 503, plein: 503, configuration: 503 };
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/;
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const aleatoire = (n = 6) => Math.random().toString(36).slice(2, 2 + n).padEnd(n, '0');
@@ -51,17 +56,38 @@ function limiteur(max, fenetre) {
   };
 }
 
-export function creerApp({ stockage, env = process.env, maintenant = () => Date.now() }) {
+export function creerApp({ stockage, env = process.env, maintenant = () => Date.now(), albums: albumsFixes = ALBUMS, externe = {}, http = globalThis.fetch }) {   // externe : { recuperer, resoudre } remplaçables dans les tests
   const secret = env.SESSION_SECRET || '';
   // CODE_BENEVOLE : entrée des bénévoles. CODE_BUREAU : à donner aux personnes qui demandent l'accès au bureau (il ne suffit pas à entrer).
   // CODE_SECOURS : détenu par la personne qui gère l'hébergement ; sert si la présidence a perdu son accès ou si le poste est vacant.
   const codes = { benevole: env.CODE_BENEVOLE || '', bureau: env.CODE_BUREAU || '', secours: env.CODE_SECOURS || '' };
   const journal = creerJournal(stockage, maintenant);
   const VISITEUR = { id: null, prenom: 'Visiteur', role: 'public' };
+
+  /* Alerte push sur le téléphone du bureau (service ntfy : application gratuite, sans compte).
+     NTFY_URL = adresse du sujet, par ex. https://ntfy.sh/un-nom-long-et-secret. Sans cette variable, rien n'est envoyé.
+     Le texte ne contient jamais le nom, l'e-mail ni le message du visiteur : il dit seulement qu'il faut ouvrir Gestion.
+     Un échec (réseau, service en panne) ne doit jamais faire échouer l'envoi du visiteur : on l'écrit dans les logs. */
+  async function alerter(titre, texteAlerte, { urgent = false } = {}) {
+    const url = (env.NTFY_URL || '').trim();
+    if (!url || typeof http !== 'function') return;
+    try {
+      const h = { Title: titre, Tags: urgent ? 'warning' : 'incoming_envelope', Priority: urgent ? '4' : '3' };
+      const site = (env.SITE_URL || '').trim();
+      if (/^https:\/\//.test(site)) h.Click = `${site.replace(/\/+$/, '')}/benevoles`;
+      const r = await http(url, { method: 'POST', headers: h, body: texteAlerte, signal: AbortSignal.timeout(3000) });
+      if (!r.ok) console.error(JSON.stringify({ msg: 'alerte', statut: r.status }));
+    } catch (e) {
+      console.error(JSON.stringify({ msg: 'alerte', erreur: String((e && e.name) || e) }));
+    }
+  }
   const journaux = env.LOGS_HTTP !== '0';   // logs du serveur (visibles dans Vercel → Logs) ; « 0 » les coupe (tests)
   const echecsCode = limiteur(8, 10 * 60 * 1000);
   const echecsEmail = limiteur(10, 60 * 60 * 1000);
   const envois = limiteur(25, 10 * 60 * 1000);
+  // Photos : une requête par photo, mais la limite compte les envois complets (lots) ; un garde-fou plus large borne les requêtes brutes
+  const photosRequetes = limiteur(300, 10 * 60 * 1000);
+  const lotsVus = new Map();   // « adresse|lot » → début : un lot déjà compté ne l'est plus
   const pauseEchec = env.PAUSE_ECHEC_MS !== undefined ? Number(env.PAUSE_ECHEC_MS) : 500;
 
   /* ----- Lecture / modification d'un document avec reprises en cas de conflit ----- */
@@ -83,8 +109,22 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     return { erreur: 'occupe', valeur: null };
   }
   const lireEtat = async () => ((await stockage.lire(FICHIER_ETAT)) || { valeur: etatInitial() }).valeur;
+  // Code des bénévoles : celui que la présidence a choisi sur le site, sinon CODE_BENEVOLE (hébergement)
+  const lireAcces = async () => ((await stockage.lire(FICHIER_ACCES)) || { valeur: { v: 1 } }).valeur;
+  const codeBenevole = async () => (await lireAcces()).codeBenevole || codes.benevole;
+  const codeBureau = async () => (await lireAcces()).codeBureau || codes.bureau;
   const lireBoite = async () => normaliserBoite(((await stockage.lire(FICHIER_BOITE)) || { valeur: boiteVide() }).valeur);
+  const lireVueBoite = async () => vueBoite(((await stockage.lire(FICHIER_BOITE)) || { valeur: boiteVide() }).valeur);
   const lireEvenements = async () => ((await stockage.lire(FICHIER_EVENEMENTS)) || { valeur: documentInitial() }).valeur;
+  const lireAlbums = async () => ((await stockage.lire(FICHIER_ALBUMS)) || { valeur: albumsInitial() }).valeur;
+  const lirePartenaires = async () => ((await stockage.lire(FICHIER_PARTENAIRES)) || { valeur: partenairesInitial() }).valeur;
+  // Albums : ceux du fichier de départ, plus un par fête publique déjà commencée (date du jour à Paris)
+  const aujourdhui = () => new Date(maintenant()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  const albumsDe = (liste, manuels = []) => {
+    const base = [...albumsFixes, ...albumsManuels(manuels).filter(a => !albumsFixes.some(f => f.id === a.id))];
+    return [...base, ...albumsDesFetes(liste, aujourdhui()).filter(a => !base.some(f => f.id === a.id))];
+  };
+  const albumsActuels = async () => { const [ev, al] = await Promise.all([lireEvenements(), lireAlbums()]); return albumsDe(ev.liste, al.liste); };
   // Ce que voit une personne de l'espace ; pour les bénévoles, sans les plannings des événements réservés au bureau
   async function vueEtat(e, s, doc = null) {
     const v = etatPour(e, s.role, s.membre);
@@ -100,20 +140,20 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
      Pour le bureau, chaque requête relit le compte : une personne retirée, ou qui n'est plus présidente,
      perd ses droits tout de suite, sans attendre l'expiration de sa session. */
   const secure = request => new URL(request.url).protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https';
-  function identifier(e, d) {
+  function identifier(e, d, codeBen) {
     if (d.r === 'bureau') {
       const c = compteParId(e, d.m);
       if (!c || c.statut !== 'actif' || d.c !== empreinteCompte(secret, c)) return null;
       return { role: 'bureau', membre: c.id, president: !!c.president, compte: c };
     }
-    if (d.c !== empreinteCode(secret, 'benevole', codes.benevole)) return null;
+    if (d.c !== empreinteCode(secret, 'benevole', codeBen)) return null;
     if (e && d.m && !e.membres.some(m => m.id === d.m && m.role === 'benevole')) return null;   // retiré entre-temps
     return { role: 'benevole', membre: d.m || null, president: false, compte: null };
   }
   async function session(request) {
     const d = verifier(lireCookie(request, NOM_COOKIE), secret, maintenant());
     if (!d || !['benevole', 'bureau'].includes(d.r)) return null;
-    if (d.r === 'benevole') return identifier(null, d);   // le prénom est vérifié plus loin, avec l'état
+    if (d.r === 'benevole') return identifier(null, d, await codeBenevole());   // le prénom est vérifié plus loin, avec l'état
     return identifier(await lireEtat(), d);
   }
   function cookieSession(request, { role, membre = null, empreinte, duree, persistant = false }) {
@@ -157,7 +197,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (!b) return erreur('invalide');
     if (b.site) return reponse(200, { ok: true });
     const nom = texte(b.nom, 1, 80);
-    const joindre = texte(b.joindre, 6, 120);
+    const joindre = coordonnee(b.joindre);
     const sujet = SUJETS.includes(b.sujet) ? b.sujet : 'autre';
     const message = typeof b.message === 'string' ? b.message.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').replace(/\r\n?/g, '\n').trim() : '';
     if (!nom || !joindre || !message || message.length > 3000) return erreur('invalide');
@@ -166,7 +206,11 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       boite.messages.unshift({ id: `m-${aleatoire()}`, date: new Date(maintenant()).toISOString(), nom, joindre, sujet, message, traite: false });
       return {};
     });
-    if (!r.erreur) await journal.noter({ qui: VISITEUR, action: 'contact.recu', detail: sujet });
+    if (!r.erreur) {
+      await journal.noter({ qui: VISITEUR, action: 'contact.recu', detail: sujet });
+      if (sujet === 'photo') await alerter('Retrait de photo demandé', 'Une demande concerne une photo : à traiter vite. Ouvrir Gestion.', { urgent: true });
+      else await alerter('Nouveau message', 'Un message est arrivé dans Gestion.');
+    }
     return r.erreur ? erreur(r.erreur) : reponse(200, { ok: true });
   }
 
@@ -181,9 +225,24 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     const fete = String(f.get('fete') || '');
     const fichier = f.get('fichier');
     if (!/^[\w-]{8,64}$/.test(lot) || !Number.isInteger(n) || n < 1 || n > LIMITES.photosParLot || !nom || !EMAIL.test(email) || email.length > 254
-      || !ALBUMS.some(a => a.id === fete) || !fichier || typeof fichier === 'string') return erreur('invalide');
+      || !(await albumsActuels()).some(a => a.id === fete) || !fichier || typeof fichier === 'string') return erreur('invalide');
     const octets = Buffer.from(await fichier.arrayBuffer());
     if (octets.length < 100 || octets.length > 4 * 1024 * 1024 || octets[0] !== 0xff || octets[1] !== 0xd8 || octets[2] !== 0xff) return erreur('invalide');
+    // Limite de débit : un envoi complet (lot) compte pour un seul, quel que soit son nombre de photos
+    const adresse = ip(request);
+    const t = maintenant();
+    const cleLot = `${adresse}|${lot}`;
+    const fenetre = 10 * 60 * 1000;
+    const vu = lotsVus.get(cleLot);
+    const retard = { entetes: { 'Retry-After': '600' } };
+    if (photosRequetes.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-envois' }, retard);
+    if (vu === undefined || t - vu >= fenetre) {
+      if (envois.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-envois' }, retard);
+      envois.noter(adresse, t);
+      lotsVus.set(cleLot, t);
+      if (lotsVus.size > 5000) for (const [k, d] of lotsVus) if (t - d >= fenetre) lotsVus.delete(k);
+    }
+    photosRequetes.noter(adresse, t);
     const id = `${lot}-${n}`;
     await stockage.ecrireOctets(`photos/${id}.jpg`, octets, 'image/jpeg');
     const r = await modifier(FICHIER_BOITE, boiteVide, boite => {
@@ -198,7 +257,10 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       normaliserLot(l);
       return {};
     });
-    if (!r.erreur && n === 1) await journal.noter({ qui: VISITEUR, action: 'photos.recues', cible: { type: 'album', id: fete } });
+    if (!r.erreur && n === 1) {
+      await journal.noter({ qui: VISITEUR, action: 'photos.recues', cible: { type: 'album', id: fete } });
+      await alerter('Nouvelles photos', 'Des photos attendent votre décision dans Gestion.');
+    }
     return r.erreur ? erreur(r.erreur) : reponse(200, { ok: true });
   }
 
@@ -212,7 +274,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (echecsCode.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-essais' }, { entetes: { 'Retry-After': '600' } });
     const b = await corps(request);
     const code = b && typeof b.code === 'string' ? b.code.slice(0, 64) : '';
-    if (!codesEgaux(code, codes.benevole)) {
+    const codeBen = await codeBenevole();
+    if (!codesEgaux(code, codeBen)) {
       echecsCode.noter(adresse, t);
       await pause(pauseEchec);
       return reponse(401, { erreur: 'code' });
@@ -220,7 +283,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     echecsCode.oublier(adresse);
     const etat = await lireEtat();
     return reponse(200, { role: 'benevole', membres: vueMembres(etat, 'benevole') },
-      { cookies: [cookieSession(request, { role: 'benevole', duree: 2 * HEURE })] });
+      { cookies: [cookieSession(request, { role: 'benevole', empreinte: empreinteCode(secret, 'benevole', codeBen), duree: 2 * HEURE })] });
   }
 
   /* ----- Bureau : connexion, demande d'accès, mot de passe, accès de secours ----- */
@@ -252,12 +315,13 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   async function inscriptionBureau(request) {
     const adresse = ip(request);
     const t = maintenant();
-    if (!secret || !codes.bureau) return reponse(503, { erreur: 'configuration' });
+    const codeBur = await codeBureau();
+    if (!secret || !codeBur) return reponse(503, { erreur: 'configuration' });
     if (echecsCode.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-essais' }, { entetes: { 'Retry-After': '600' } });
     const b = await corps(request);
     if (!b) return erreur('invalide');
     if (b.site) return reponse(200, { statut: 'attente' });   // champ piège rempli : on fait semblant
-    if (!codesEgaux(typeof b.code === 'string' ? b.code.slice(0, 64) : '', codes.bureau)) {
+    if (!codesEgaux(typeof b.code === 'string' ? b.code.slice(0, 64) : '', codeBur)) {
       echecsCode.noter(adresse, t);
       await pause(pauseEchec);
       return reponse(401, { erreur: 'code' });
@@ -295,6 +359,75 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     return reponse(200, { ok: true }, { cookies: [cookieBureau(request, r.compte, false)] });   // les autres appareils devront se reconnecter
   }
 
+  /* ----- Profil personnel : prénom, nom, e-mail, photo ----- */
+  async function changerProfil(request) {
+    const s = await session(request);
+    if (!s || s.role !== 'bureau') return reponse(401, { erreur: 'session' });
+    const b = await corps(request);
+    if (!b) return erreur('invalide');
+    // Changer d'adresse e-mail (c'est l'identifiant de connexion) demande le mot de passe
+    if (emailNormalise(b.email) !== s.compte.email) {
+      const adresse = ip(request);
+      const t = maintenant();
+      if (echecsCode.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-essais' }, { entetes: { 'Retry-After': '600' } });
+      if (!(await mdpCorrect(b.actuel, s.compte))) { echecsCode.noter(adresse, t); await pause(pauseEchec); return erreur('mdp'); }
+    }
+    const r = await modifier(FICHIER_ETAT, etatInitial, e => modifierProfil(e, s.membre, b));
+    if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(r.champ ? { champ: r.champ } : {}) });
+    if (r.changes.length) await journal.noter({ qui: acteurDe(r.valeur, s), ...r.journal });
+    return reponse(200, { ok: true });
+  }
+
+  // Photo de profil : un carré JPEG déjà réduit par le navigateur ; l'ancienne image est effacée
+  async function changerAvatar(request) {
+    const s = await session(request);
+    if (!s || s.role !== 'bureau') return reponse(401, { erreur: 'session' });
+    let octets = null;
+    if ((request.headers.get('content-type') || '').startsWith('multipart/')) {
+      let f;
+      try { f = await request.formData(); } catch (e) { return erreur('invalide'); }
+      const fichier = f.get('fichier');
+      if (!fichier || typeof fichier === 'string') return erreur('invalide');
+      octets = Buffer.from(await fichier.arrayBuffer());
+      if (octets.length < 100 || octets.length > 600 * 1024 || octets[0] !== 0xff || octets[1] !== 0xd8 || octets[2] !== 0xff) return erreur('invalide');
+    }   // sans fichier : on retire la photo
+    const id = octets ? `av-${aleatoire(6)}${aleatoire(6)}` : null;
+    if (id) await stockage.ecrireOctets(`avatars/${id}.jpg`, octets, 'image/jpeg');
+    let ancien = null;
+    const r = await modifier(FICHIER_ETAT, etatInitial, e => {
+      const c = compteParId(e, s.membre);
+      if (!c || c.statut !== 'actif') return { erreur: 'interdit' };
+      ancien = c.avatar || null;
+      if (id) c.avatar = id; else delete c.avatar;
+      const m = e.membres.find(x => x.id === c.id);
+      if (m) { if (id) m.avatar = id; else delete m.avatar; }
+      return { donnees: { avatar: id } };
+    });
+    if (r.erreur) { if (id) await stockage.supprimer(`avatars/${id}.jpg`).catch(() => {}); return erreur(r.erreur); }
+    if (ancien) await stockage.supprimer(`avatars/${ancien}.jpg`).catch(() => {});
+    await journal.noter({ qui: acteurDe(r.valeur, s), action: 'bureau.profil', cible: { type: 'compte', id: s.membre, nom: s.compte.prenom }, detail: id ? 'photo' : 'photo retirée' });
+    return reponse(200, { avatar: id });
+  }
+  // Les photos de profil ne sont montrées qu'aux personnes connectées à l'espace
+  async function lireAvatar(request, id) {
+    const s = await session(request);
+    if (!s || !s.membre) return reponse(401, { erreur: 'session' });
+    if (!/^av-[\w-]{8,40}$/.test(id)) return erreur('introuvable');
+    const p = await stockage.lireOctets(`avatars/${id}.jpg`);
+    if (!p) return erreur('introuvable');
+    return new Response(p.octets, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' } });
+  }
+
+  // Public : la photo d'un membre du bureau, seulement tant qu'elle est celle d'un compte actif (elle apparaît sur la page « Le comité »)
+  async function photoBureau(id) {
+    if (!/^av-[\w-]{8,40}$/.test(id)) return erreur('introuvable');
+    const e = await lireEtat();
+    if (!comptesDe(e).some(c => c.statut === 'actif' && c.avatar === id)) return erreur('introuvable');
+    const p = await stockage.lireOctets(`avatars/${id}.jpg`);
+    if (!p) return erreur('introuvable');
+    return new Response(p.octets, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' } });
+  }
+
   async function secours(request) {
     const adresse = ip(request);
     const t = maintenant();
@@ -325,6 +458,35 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     return reponse(200, { role: s.role, membres: vueMembres(await lireEtat(), 'benevole') });
   }
 
+  /* ----- Codes d'accès (bénévoles, inscription au bureau) : lus et changés par la présidence, depuis le site ----- */
+  async function codeAcces(request, type) {
+    const champ = type === 'bureau' ? 'codeBureau' : 'codeBenevole';
+    const s = await session(request);
+    if (!s || !s.membre) return reponse(401, { erreur: 'session' });
+    if (s.role !== 'bureau' || !s.president) return erreur('interdit');
+    if (request.method === 'GET') {
+      const a = await lireAcces();
+      return reponse(200, { code: a[champ] || codes[type], personnalise: !!a[champ] });
+    }
+    const adresse = ip(request);
+    const t = maintenant();
+    if (echecsCode.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-essais' }, { entetes: { 'Retry-After': '600' } });
+    const b = await corps(request);
+    if (!b) return erreur('invalide');
+    if (!(await mdpCorrect(b.motDePasse, s.compte))) { echecsCode.noter(adresse, t); await pause(pauseEchec); return erreur('mdp'); }
+    const code = typeof b.code === 'string' ? b.code.trim() : '';
+    if (code.length > 64 || /[\u0000-\u001f\u007f<>]/.test(code)) return erreur('invalide');
+    const n = normaliserCode(code);
+    if (n.length < CODE_MIN) return erreur('code-court', { min: CODE_MIN });
+    // Trois codes distincts : le code du bureau n'ouvre jamais l'espace des bénévoles, et inversement
+    const autres = [type === 'bureau' ? await codeBenevole() : await codeBureau(), codes.secours];
+    if (autres.some(x => normaliserCode(x) === n)) return erreur('code-pris');
+    const r = await modifier(FICHIER_ACCES, () => ({ v: 1 }), a => { a[champ] = code; a.modifie = new Date(maintenant()).toISOString(); return {}; });
+    if (r.erreur) return erreur(r.erreur);
+    await journal.noter({ qui: acteurDe(await lireEtat(), s), action: `acces.code-${type}` });   // jamais le code lui-même
+    return reponse(200, { ok: true, code, personnalise: true });
+  }
+
   async function choisirMembre(request) {
     const s = await session(request);
     if (!s || s.role !== 'benevole') return reponse(401, { erreur: 'session' });
@@ -334,7 +496,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (!m) return erreur('invalide');
     const souvenir = !!b.souvenir;
     await journal.noter({ qui: { id: m.id, prenom: m.prenom, role: 'benevole' }, action: 'connexion' });
-    return reponse(200, { ok: true }, { cookies: [cookieSession(request, { role: 'benevole', membre: m.id, duree: souvenir ? 90 * 24 * HEURE : 12 * HEURE, persistant: souvenir })] });
+    return reponse(200, { ok: true }, { cookies: [cookieSession(request, { role: 'benevole', membre: m.id, empreinte: empreinteCode(secret, 'benevole', await codeBenevole()), duree: souvenir ? 90 * 24 * HEURE : 12 * HEURE, persistant: souvenir })] });
   }
 
   const deconnexion = request => reponse(200, { ok: true }, { cookies: [cookieEfface(request)] });
@@ -370,8 +532,9 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     const ctx = { evenements: nom === 'manifestation' ? (await lireEvenements()).liste : undefined, maintenant: new Date(maintenant()).toISOString(), verifierPiece };
     const aujourdhui = new Date(maintenant()).toISOString().slice(0, 10);
     let acteur = null;
+    const codeBen = await codeBenevole();
     const r = await modifier(FICHIER_ETAT, etatInitial, e => {
-      const qui = identifier(e, { r: s.role, m: s.membre, c: s.role === 'bureau' ? empreinteCompte(secret, s.compte) : empreinteCode(secret, 'benevole', codes.benevole) });
+      const qui = identifier(e, { r: s.role, m: s.membre, c: s.role === 'bureau' ? empreinteCompte(secret, s.compte) : empreinteCode(secret, 'benevole', codeBen) }, codeBen);
       if (!qui || !e.membres.some(m => m.id === s.membre)) return { erreur: 'interdit' };   // retiré entre-temps
       if (OPERATIONS_PRESIDENT.has(nom) && !qui.president) return { erreur: 'interdit' };
       acteur = acteurDe(e, qui);
@@ -388,19 +551,21 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     const s = await session(request);
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
     if (s.role !== 'bureau') return erreur('interdit');
-    if (request.method === 'GET') return reponse(200, await lireBoite());
+    if (request.method === 'GET') return reponse(200, await lireVueBoite());
     const b = await corps(request);
     if (!b || !['messages', 'abonnes'].includes(b.type) || typeof b.id !== 'string') return erreur('invalide');   // photos : décision photo par photo (espace/photos)
+    const supprime = b.type === 'messages' && b.supprimer === true;   // un message n'est jamais effacé par « traité » : seulement ici
     const r = await modifier(FICHIER_BOITE, boiteVide, bo => {
       const liste = bo[b.type];
       const k = liste.findIndex(x => x.id === b.id);
       if (k < 0) return { erreur: 'introuvable' };
-      if (b.type === 'abonnes') { if (b.traite) liste.splice(k, 1); } else liste[k].traite = !!b.traite;
+      if (b.type === 'abonnes') { if (b.traite) liste.splice(k, 1); } else if (supprime) liste.splice(k, 1); else liste[k].traite = !!b.traite;
       return {};
     });
     if (r.erreur) return erreur(r.erreur);
-    await journal.noter({ qui: acteurDe(await lireEtat(), s), action: b.type === 'abonnes' ? 'lettre.retirer-abonne' : 'boite.traiter', cible: { type: b.type, id: b.id }, detail: b.type === 'abonnes' ? undefined : (b.traite ? 'traité' : 'remis à traiter') });
-    return reponse(200, normaliserBoite(r.valeur));
+    const action = b.type === 'abonnes' ? 'lettre.retirer-abonne' : supprime ? 'boite.supprimer' : 'boite.traiter';
+    await journal.noter({ qui: acteurDe(await lireEtat(), s), action, cible: { type: b.type, id: b.id }, detail: b.type === 'abonnes' ? undefined : supprime ? 'message supprimé' : (b.traite ? 'traité' : 'remis à traiter') });
+    return reponse(200, vueBoite(r.valeur));
   }
 
   // Bureau : approuver, annuler son approbation, refuser ou remettre en attente une ou plusieurs photos d'un envoi
@@ -412,19 +577,34 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (!b || typeof b.lot !== 'string' || !DECISIONS_PHOTO.includes(b.decision) || !Array.isArray(b.photos) || !b.photos.length
       || b.photos.length > LIMITES.photosParLot || !b.photos.every(x => typeof x === 'string')) return erreur('invalide');
     let changees = 0;
+    const effacees = [];
     const r = await modifier(FICHIER_BOITE, boiteVide, bo => {
+      changees = 0; effacees.length = 0;   // la fonction est rejouée en cas de conflit d'écriture
       normaliserBoite(bo);
       const l = bo.photos.find(x => x.id === b.lot);
       if (!l) return { erreur: 'introuvable' };
       const cibles = l.photos.filter(p => b.photos.includes(p.id));
       if (!cibles.length) return { erreur: 'introuvable' };
+      if (b.decision === 'supprimer') {
+        // Seules les photos refusées s'effacent : une photo en attente ou publiée doit d'abord être refusée
+        const aEffacer = cibles.filter(p => p.refusee);
+        if (!aEffacer.length) return { erreur: 'invalide' };
+        l.photos = l.photos.filter(p => !aEffacer.includes(p));
+        aEffacer.forEach(p => effacees.push(p.id));
+        changees = aEffacer.length;
+        if (!l.photos.length) bo.photos.splice(bo.photos.indexOf(l), 1);   // plus rien dans l'envoi : il disparaît aussi
+        else normaliserLot(l);
+        return {};
+      }
       cibles.forEach(p => { if (deciderPhoto(p, b.decision, s.membre)) changees++; });
       normaliserLot(l);
       return {};
     });
     if (r.erreur) return erreur(r.erreur);
+    // Le fichier est effacé après l'enregistrement : au pire il reste un fichier orphelin, jamais une fiche sans image
+    if (effacees.length) await stockage.supprimer(effacees.map(id => `photos/${id}.jpg`)).catch(e => console.error('Photos : fichier non effacé :', e && e.message ? e.message : e));
     if (changees) await journal.noter({ qui: acteurDe(await lireEtat(), s), action: `photos.${b.decision}`, cible: { type: 'photos', id: b.lot }, detail: `${changees} photo${changees > 1 ? 's' : ''}` });
-    return reponse(200, normaliserBoite(r.valeur));
+    return reponse(200, vueBoite(r.valeur));
   }
 
   // Bureau : ranger un envoi dans un autre album (la personne s'est trompée de fête)
@@ -433,7 +613,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
     if (s.role !== 'bureau') return erreur('interdit');
     const b = await corps(request);
-    if (!b || typeof b.lot !== 'string' || !ALBUMS.some(a => a.id === b.fete)) return erreur('invalide');
+    if (!b || typeof b.lot !== 'string' || !(await albumsActuels()).some(a => a.id === b.fete)) return erreur('invalide');
     const r = await modifier(FICHIER_BOITE, boiteVide, bo => {
       const l = bo.photos.find(x => x.id === b.lot);
       if (!l) return { erreur: 'introuvable' };
@@ -442,7 +622,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     });
     if (r.erreur) return erreur(r.erreur);
     await journal.noter({ qui: acteurDe(await lireEtat(), s), action: 'photos.album', cible: { type: 'album', id: b.fete } });
-    return reponse(200, normaliserBoite(r.valeur));
+    return reponse(200, vueBoite(r.valeur));
   }
 
   // Public : les photos publiées (deux approbations), rangées par album, avec le nom de la personne qui les a prises
@@ -531,8 +711,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   /* ===================== Fêtes du site public ===================== */
   // Public : les fêtes en vigueur et le bureau (prénoms et fonctions) pour la page « Le comité »
   async function evenementsPublics() {
-    const [doc, e] = await Promise.all([lireEvenements(), lireEtat()]);
-    return reponse(200, { evenements: publiques(doc.liste), bureau: bureauPublic(e) });   // jamais les événements privés
+    const [doc, e, part, al] = await Promise.all([lireEvenements(), lireEtat(), lirePartenaires(), lireAlbums()]);
+    return reponse(200, { evenements: publiques(doc.liste), association: associationPubliques(doc.liste), bureau: bureauPublic(e), partenaires: partenairesPublics(part.liste), albums: albumsDe(doc.liste, al.liste) });   // jamais les événements privés
   }
 
   // Illustration d'une fête : une image carrée, déjà réduite par le navigateur (JPEG), envoyée avant l'enregistrement de la fête
@@ -578,7 +758,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
         if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
         f.fiche.id = identifiantLibre(f.fiche.titre, f.fiche.date, doc.liste);
         doc.liste.push(f.fiche);
-        fait = { action: 'evenement.creer', cible: { type: 'evenement', id: f.fiche.id, nom: f.fiche.titre }, detail: `prévue le ${f.fiche.date.split('-').reverse().join('/')}${f.fiche.visibilite ? ` (privé : ${f.fiche.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'})` : ''}` };
+        fait = { action: 'evenement.creer', cible: { type: 'evenement', id: f.fiche.id, nom: f.fiche.titre }, detail: `prévue le ${f.fiche.date.split('-').reverse().join('/')}${f.fiche.visibilite ? (f.fiche.visibilite === 'association' ? ' (rubrique Association du site)' : ` (privé : ${f.fiche.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'})`) : ''}` };
       } else if (action === 'modifier') {
         if (k < 0) return { erreur: 'introuvable' };
         const f = fabriquerFiche(b.donnees, doc.liste[k]);
@@ -609,7 +789,113 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       const p = await modifier(FICHIER_ETAT, etatInitial, e => (e.orga[b.id] ? OPERATIONS['manifestation-supprimer'](e, { eid: b.id }) : {}));
       if (p.journal) await journal.noter({ qui: acteur, ...p.journal });
     }
-    return reponse(200, { id: r.id, evenements: publiques(r.valeur.liste), prives: privesPour(r.valeur.liste, 'bureau') });
+    return reponse(200, { id: r.id, evenements: publiques(r.valeur.liste), association: associationPubliques(r.valeur.liste), prives: privesPour(r.valeur.liste, 'bureau'), albums: albumsDe(r.valeur.liste, (await lireAlbums()).liste) });
+  }
+
+  /* ===================== Albums créés à la main (bureau) ===================== */
+  async function albumOperation(request, action) {
+    const s = await session(request);
+    if (!s || !s.membre) return reponse(401, { erreur: 'session' });
+    if (s.role !== 'bureau') return erreur('interdit');
+    const b = await corps(request);
+    if (!b) return erreur('invalide');
+    const acteur = { id: s.membre, prenom: s.compte.prenom, role: 'bureau', fonction: s.compte.fonction };
+    const [ev, boite] = await Promise.all([lireEvenements(), lireBoite()]);
+    let fait = null;
+    let champ = null;
+    const r = await modifier(FICHIER_ALBUMS, albumsInitial, doc => {
+      if (action === 'creer') {
+        if (doc.liste.length >= MAX_ALBUMS) return { erreur: 'plein' };
+        const f = fabriquerAlbum(b.donnees, albumsDe(ev.liste, doc.liste).map(a => a.id), aujourdhui());
+        if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
+        doc.liste.push(f.fiche);
+        fait = { action: 'album.creer', cible: { type: 'album', id: f.fiche.id, nom: f.fiche.titre }, detail: `du ${f.fiche.date.split('-').reverse().join('/')}` };
+      } else {
+        const k = typeof b.id === 'string' ? doc.liste.findIndex(x => x.id === b.id) : -1;
+        if (k < 0) return { erreur: 'introuvable' };
+        if (boite.photos.some(l => l.fete === b.id)) return { erreur: 'utilise' };   // des photos y sont rangées : on ne les perd pas
+        const [sup] = doc.liste.splice(k, 1);
+        fait = { action: 'album.supprimer', cible: { type: 'album', id: sup.id, nom: sup.titre } };
+      }
+      doc.liste.sort((x, y) => y.date.localeCompare(x.date));
+      return { id: fait.cible.id };
+    });
+    if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(champ ? { champ } : {}) });
+    await journal.noter({ qui: acteur, ...fait });
+    return reponse(200, { id: r.id, albums: albumsDe(ev.liste, r.valeur.liste) });
+  }
+
+  /* ===================== Partenaires du site (présidence) ===================== */
+  async function presidence(request) {
+    const s = await session(request);
+    if (!s || !s.membre) return { rep: reponse(401, { erreur: 'session' }) };
+    if (s.role !== 'bureau' || !s.president) return { rep: erreur('interdit') };
+    return { s };
+  }
+  // Logo : une image déjà réduite par le navigateur (JPEG), envoyée avant l'enregistrement du partenaire
+  async function partenaireImage(request) {
+    const { s, rep } = await presidence(request);
+    if (rep) return rep;
+    let f;
+    try { f = await request.formData(); } catch (e) { return erreur('invalide'); }
+    const fichier = f.get('fichier');
+    if (!fichier || typeof fichier === 'string') return erreur('invalide');
+    const octets = Buffer.from(await fichier.arrayBuffer());
+    if (octets.length < 100 || octets.length > 1.5 * 1024 * 1024 || octets[0] !== 0xff || octets[1] !== 0xd8 || octets[2] !== 0xff) return erreur('invalide');
+    const image = `lg-${aleatoire(6)}${aleatoire(6)}`;
+    await stockage.ecrireOctets(`partenaires/${image}.jpg`, octets, 'image/jpeg');
+    return reponse(200, { image });
+  }
+  // Cherche le logo d'un site (apple-touch-icon, icône, image de partage, favicon) et le renvoie pour que le navigateur le réduise puis l'envoie
+  async function partenaireLogoDuSite(request, url) {
+    const { rep } = await presidence(request);
+    if (rep) return rep;
+    const r = await chercherLogo(url.searchParams.get('site'), externe);
+    if (r.erreur) return erreur(r.erreur);
+    return reponse(200, { type: r.logo.type, source: r.logo.source, donnees: r.logo.octets.toString('base64') });
+  }
+  async function lireImagePartenaire(id) {
+    if (!IMAGE_PARTENAIRE.test(id)) return erreur('introuvable');
+    const p = await stockage.lireOctets(`partenaires/${id}.jpg`);
+    if (!p) return erreur('introuvable');
+    return new Response(p.octets, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' } });
+  }
+  async function partenaireOperation(request, action) {
+    const { s, rep } = await presidence(request);
+    if (rep) return rep;
+    const b = await corps(request);
+    if (!b) return erreur('invalide');
+    let fait = null;
+    let champ = null;
+    const aEffacer = [];
+    const acteur = { id: s.membre, prenom: s.compte.prenom, role: 'bureau', fonction: s.compte.fonction };
+    const r = await modifier(FICHIER_PARTENAIRES, partenairesInitial, doc => {
+      const k = typeof b.id === 'string' ? doc.liste.findIndex(x => x.id === b.id) : -1;
+      if (action === 'creer') {
+        if (doc.liste.length >= MAX_PARTENAIRES) return { erreur: 'plein' };
+        const f = fabriquerPartenaire(b.donnees, null, () => `p-${aleatoire(6)}${aleatoire(6)}`);
+        if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
+        doc.liste.push(f.fiche);
+        fait = { action: 'partenaire.creer', cible: { type: 'partenaire', id: f.fiche.id, nom: f.fiche.nom }, detail: 'ajouté au site' };
+      } else if (action === 'modifier') {
+        if (k < 0) return { erreur: 'introuvable' };
+        const f = fabriquerPartenaire(b.donnees, doc.liste[k]);
+        if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
+        if (doc.liste[k].image && doc.liste[k].image !== f.fiche.image) aEffacer.push(doc.liste[k].image);
+        doc.liste[k] = f.fiche;
+        fait = { action: 'partenaire.modifier', cible: { type: 'partenaire', id: f.fiche.id, nom: f.fiche.nom }, detail: 'modifié' };
+      } else {
+        if (k < 0) return { erreur: 'introuvable' };
+        const [sup] = doc.liste.splice(k, 1);
+        if (sup.image) aEffacer.push(sup.image);
+        fait = { action: 'partenaire.supprimer', cible: { type: 'partenaire', id: sup.id, nom: sup.nom }, detail: 'retiré du site' };
+      }
+      return { id: fait.cible.id };
+    });
+    if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(champ ? { champ } : {}) });
+    await journal.noter({ qui: acteur, ...fait });
+    if (aEffacer.length) { try { await stockage.supprimer(aEffacer.map(i => `partenaires/${i}.jpg`)); } catch (e) { /* une image orpheline est sans conséquence */ } }
+    return reponse(200, { id: r.id, partenaires: partenairesPublics(r.valeur.liste) });
   }
 
   /* ===================== Journal d'activité (bureau) ===================== */
@@ -645,7 +931,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
         }
       }
 
-      const publics = { lettre, contact, photos };
+      if (methode === 'POST' && chemin === 'photos') return await photos(request);   // limite propre : par envoi complet
+      const publics = { lettre, contact };
       if (methode === 'POST' && publics[chemin]) {
         const adresse = ip(request);
         const t = maintenant();
@@ -666,13 +953,29 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       let im;
       if ((im = chemin.match(/^evenement-image\/([\w-]+)$/)) && methode === 'GET') return await lireImageEvenement(im[1]);
       if (chemin === 'espace/evenement-image' && methode === 'POST') return await evenementImage(request);
+      let pi;
+      if ((pi = chemin.match(/^partenaire-image\/([\w-]+)$/)) && methode === 'GET') return await lireImagePartenaire(pi[1]);
+      if (chemin === 'espace/partenaire-logo' && methode === 'GET') return await partenaireLogoDuSite(request, url);
+      if (chemin === 'espace/partenaire-image' && methode === 'POST') return await partenaireImage(request);
+      let al;
+      if ((al = chemin.match(/^espace\/album\/(creer|supprimer)$/)) && methode === 'POST') return await albumOperation(request, al[1]);
+      let pa;
+      if ((pa = chemin.match(/^espace\/partenaire\/(creer|modifier|supprimer)$/)) && methode === 'POST') return await partenaireOperation(request, pa[1]);
       if (chemin === 'bureau/connexion' && methode === 'POST') return await connexionBureau(request);
       if (chemin === 'bureau/inscription' && methode === 'POST') return await inscriptionBureau(request);
       if (chemin === 'bureau/mot-de-passe' && methode === 'POST') return await changerMotDePasse(request);
+      if (chemin === 'bureau/profil' && methode === 'POST') return await changerProfil(request);
+      if (chemin === 'bureau/avatar' && methode === 'POST') return await changerAvatar(request);
+      let bp;
+      if ((bp = chemin.match(/^bureau-photo\/([\w-]+)$/)) && methode === 'GET') return await photoBureau(bp[1]);
+      let av;
+      if ((av = chemin.match(/^avatar\/([\w-]+)$/)) && methode === 'GET') return await lireAvatar(request, av[1]);
       if (chemin === 'bureau/secours' && methode === 'POST') return await secours(request);
       if (chemin === 'espace/journal' && methode === 'GET') return await lireJournal(request, url);
       let ev;
       if ((ev = chemin.match(/^espace\/evenement\/(creer|modifier|supprimer)$/)) && methode === 'POST') return await evenementOperation(request, ev[1]);
+      let ca;
+      if ((ca = chemin.match(/^espace\/code-(benevole|bureau)$/)) && (methode === 'GET' || methode === 'POST')) return await codeAcces(request, ca[1]);
       if (chemin === 'espace/session' && methode === 'GET') return await infoSession(request);
       if (chemin === 'espace/connexion' && methode === 'POST') return await connexion(request);
       if (chemin === 'espace/membre' && methode === 'POST') return await choisirMembre(request);

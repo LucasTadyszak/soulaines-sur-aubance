@@ -13,7 +13,7 @@ et un **espace réservé aux bénévoles** (planning partagé des fêtes, inscri
   Les inscriptions sont gardées sur le serveur : tout le monde voit les mêmes données.
 - **Nouvel événement, pas à pas** (onglet *Créer*) : un seul parcours, sans modèle par genre. Le bureau choisit
   d'abord qui voit l'événement : *le village* (visible sur le site, avec tarif, réservation HelloAsso et une illustration que l'on dépose par glisser-déposer, avec aperçu),
-  *bureau et bénévoles* ou *bureau seulement* (réunions, préparation… visibles dans l'espace bénévoles, jamais sur
+  *l'association* (affiché sur le site seulement dans la rubrique « L'association » de la page *Le comité* : date, titre, heure et lieu, sans agenda ni réservation ; l'assemblée générale de `site.json` en est le premier exemple), *bureau et bénévoles* ou *bureau seulement* (réunions, préparation… visibles dans l'espace bénévoles, jamais sur
   le site). Les questions communes : nom, catégorie libre, dates, lieu, description, programme ou ordre du jour,
   bénévoles (ou personnes attendues) ; un lien (visio, compte rendu) pour les événements privés. La visibilité se
   change plus tard dans *Événements*. Code : `src/assistant.js`, règles dans `serveur/evenements.js`.
@@ -28,12 +28,12 @@ et un **espace réservé aux bénévoles** (planning partagé des fêtes, inscri
 
 ## Modifier les contenus
 
-Tout ce qui s'affiche vient de quatre fichiers, dans `content/`. Après une modification, le site
+Tout ce qui s'affiche vient de quatre fichiers, dans `content/`. Les fichiers `evenements.json`, `albums.json` et `espace.json` (membres, plannings, historique) sont **livrés vides** : les fêtes, bénévoles et plannings se créent depuis l'espace du bureau. Les tests utilisent leurs propres données d'exemple (`tests/fixtures/`). Les albums se créent tout seuls : chaque fête **publique** a son album (`id-année`) dès le jour où elle a lieu, et l'envoi de photos n'est accepté que pour un album existant (fêtes à venir et événements privés : jamais). La règle est dans `albumsDesFetes` (`serveur/evenements.js`) ; `albums.json` ne sert qu'à ajouter des albums à la main. Après une modification, le site
 se met à jour tout seul à la prochaine publication.
 
 | Fichier | Contenu |
 | --- | --- |
-| `content/site.json` | téléphone, e-mail, adresse, réseaux sociaux ; partenaires ; documents de l'association ; assemblée générale ; adhésion et don |
+| `content/site.json` | téléphone, e-mail, adresse, réseaux sociaux ; documents de l'association ; assemblée générale ; adhésion et don |
 | `content/evenements.json` | les fêtes : date, horaires, lieu, tarifs, déroulé, ouverture des réservations |
 | `content/albums.json` | les albums du « Retour en images » |
 | `content/espace.json` | les prénoms de départ de l'espace bénévoles, les plannings modèles |
@@ -69,6 +69,22 @@ bureau demandent deux réglages dans le tableau de bord Vercel du projet :
 Tant que ces réglages manquent, les formulaires et l'espace bénévoles affichent « pas encore ouvert »,
 jamais une fausse confirmation.
 
+## Alertes sur téléphone (nouveau message, nouvelles photos)
+
+Chaque message du formulaire (renseignement, bénévolat, partenariat, **demande de retrait d'une photo**) et chaque
+envoi de photos déclenche une notification push. Une demande de retrait de photo arrive en priorité haute.
+Le service est [ntfy](https://ntfy.sh) : application gratuite (Android, iPhone), sans compte.
+
+1. Choisir un nom de sujet long et impossible à deviner (il fait office de mot de passe), par ex. `comite-soulaines-x7k2q9m4p1`.
+2. Chaque personne du bureau installe l'application **ntfy** et s'abonne à ce sujet.
+3. Dans Vercel (*Settings → Environment Variables*, *Production* seulement), ajouter
+   `NTFY_URL` = `https://ntfy.sh/<le sujet>`, puis redéployer. Facultatif : `SITE_URL` (adresse du site) pour que
+   toucher la notification ouvre l'espace bénévoles.
+
+La notification ne contient ni nom, ni e-mail, ni message : elle dit seulement d'ouvrir **Gestion**. Si le service est en
+panne, le visiteur ne voit rien et son message est quand même enregistré (l'incident est écrit dans les logs).
+Sans `NTFY_URL`, rien n'est envoyé : en attendant, désignez une personne qui consulte **Gestion** chaque semaine.
+
 ## Les codes d'accès de l'espace bénévoles
 
 Ils ne sont écrits nulle part dans le dépôt : ce sont des variables d'environnement du projet Vercel
@@ -81,8 +97,17 @@ Ils ne sont écrits nulle part dans le dépôt : ce sont des variables d'environ
 | `CODE_SECOURS` | accès de secours, à garder par la personne qui gère l'hébergement (présidence perdue ou injoignable) |
 | `SESSION_SECRET` | clé qui protège les connexions (au moins 32 caractères, ne jamais la communiquer) |
 
-Pour changer un code : modifier la variable, puis relancer une publication (*Deployments → Redeploy*).
-Les personnes connectées avec l'ancien code doivent alors le saisir de nouveau.
+**`CODE_BENEVOLE` et `CODE_BUREAU` ne sont que des valeurs de départ.** Une fois la présidence en place, elle les change
+elle-même depuis le site (*Équipe → Codes d'accès*, avec son mot de passe pour confirmer), sans toucher à
+l'hébergement ni redéployer. Le code choisi est gardé dans `espace/acces.json` et remplace la variable ; le code
+en vigueur s'affiche dans cette page. Changer le code des bénévoles déconnecte les bénévoles (ils saisissent le nouveau) ;
+changer le code du bureau ne touche pas les comptes existants. Les deux codes (et `CODE_SECOURS`) doivent rester
+différents. Les changements sont notés au journal, sans le code. `CODE_SECOURS` et `SESSION_SECRET` ne se changent que
+dans l'hébergement.
+
+Pour changer un code depuis l'hébergement (par exemple si la présidence est bloquée) : un code choisi sur le site
+l'emporte sur la variable ; il faut alors le changer depuis le site, ou supprimer `espace/acces.json` du stockage.
+Les personnes connectées avec l'ancien code doivent le saisir de nouveau.
 Les prénoms proposés à l'entrée se gèrent dans **Gestion → Bénévoles et bureau**.
 
 ## Le bureau et la présidence
@@ -91,6 +116,12 @@ Les bénévoles entrent avec le code commun puis choisissent leur prénom. **Le 
 personnels** (e-mail + mot de passe d'au moins 10 caractères, jamais conservé en clair) : c'est ce qui permet
 de savoir qui fait quoi. Seul le bureau crée, modifie et supprime les fêtes, les plannings, et voit la boîte
 de réception et le journal.
+
+**La boîte de réception a des plafonds** (500 messages, 300 envois de photos, 3 000 abonnés) : une fois atteints,
+le formulaire concerné refuse les nouveaux envois. Rien ne s'efface tout seul : « Marquer comme traité » ne supprime
+pas. Le bureau supprime à la main (*Gestion* : **Supprimer** sur un message, sur une photo refusée ou sur toutes les
+refusées d'un envoi ; retirer un abonné). Dès 80 % d'un plafond, un bandeau prévient le bureau sur son tableau de bord
+et dans *Gestion*.
 
 **Événement et planning.** Un événement (onglet *Événements*) est sa fiche : public sur le site, ou privé pour
 l'équipe. Son **planning de bénévoles** se prépare à part, juste après la création (le site y mène directement), ou
@@ -123,6 +154,17 @@ lisent le fil ; un message se retire par son auteur ou par le bureau. Une date l
   non), les fêtes, plannings, étapes, inscriptions, comptes et passations de présidence. Un fichier par mois
   (`journal/AAAA-MM.json`), jamais modifié ni effacé par le site ; ni e-mail ni mot de passe dedans.
 
+### Les partenaires du site
+
+L'onglet **Partenaires** (réservé à la présidence) ajoute, modifie et supprime les partenaires : nom, adresse de leur
+site (facultative) et logo (déposé par glisser-déposer, facultatif). Sur le site, la rubrique « Nos partenaires » (page
+*Nous contacter*) affiche leur logo, ou leur nom sans logo, avec un lien vers leur site dans un nouvel onglet.
+**Tant qu'il n'y a aucun partenaire, la rubrique n'apparaît pas.** Données : `espace/partenaires.json` et `partenaires/`
+(logos) ; code : `serveur/partenaires.js`.
+À la saisie de l'adresse du site, le serveur cherche tout seul son logo (`apple-touch-icon`, icône, image de partage, puis
+`favicon.ico`) ; on peut ensuite le remplacer, le retirer, ou relancer la recherche (`serveur/logo.js`, refuse toute adresse
+interne).
+
 ### Les fêtes du site
 
 L'onglet **Événements** crée, modifie et supprime les fêtes de l'agenda, des réservations et du lien HelloAsso.
@@ -147,6 +189,7 @@ Dans un stockage Vercel Blob **privé**, relié au projet (variable `BLOB_READ_W
 
 - `espace/etat.json` : bénévoles, comptes du bureau (mots de passe hachés), plannings, inscriptions ;
 - `espace/evenements.json` : les fêtes du site ;
+- `espace/partenaires.json` : les partenaires du site (les logos sont dans `partenaires/`) ;
 - `journal/AAAA-MM.json` : le journal d'activité ;
 - `espace/boite.json` : messages, abonnés à la lettre, photos reçues ;
 - `pieces/` : les pièces jointes du suivi des tâches (lisibles par les membres de l'espace seulement) ;
@@ -200,7 +243,13 @@ un script et une feuille de style minifiés, le plan du site (`sitemap.xml`), `r
 
 ## Pour aller plus loin
 
-- Avertir le bureau par e-mail à chaque nouveau message (nécessite un service d'envoi d'e-mails).
+- Avertir aussi le bureau par e-mail (nécessite un service d'envoi d'e-mails) ; l'alerte push existe déjà (voir « Alertes sur téléphone »).
+- **Lettre du comité (à faire).** Aujourd'hui : chacun peut inscrire l'adresse d'un tiers, sans message de
+  confirmation ; il n'existe pas de lien de désinscription ; l'envoi se fait à la main, en copiant les adresses
+  dans le champ « Cci » d'une messagerie personnelle. Comme l'ouverture des réservations est annoncée par cette
+  lettre (bouton « Être prévenu »), quelqu'un doit l'envoyer à la main à chaque ouverture. Prévu : utiliser un
+  outil d'envoi gratuit avec confirmation par e-mail (double opt-in) et désinscription (Brevo, MailerLite ou
+  Mailjet), à la place de la liste d'abonnés gardée dans `espace/boite.json`.
 - Brancher un nom de domaine propre (*Settings → Domains* sur Vercel).
 
 ## Environnements et workflow de publication

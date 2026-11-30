@@ -470,7 +470,7 @@ async function envoyerPhotos(f, fichiers) {
   }
   etat.hidden = false;
 
-  const lot = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^\w-]/g, '');
+  const envoyees = fichiers;   // le plafond de MAX_PHOTOS est vérifié avant l'envoi
   const signature = signatureFichiers(envoyees);
   if (!ENVOI_PHOTOS || ENVOI_PHOTOS.signature !== signature) ENVOI_PHOTOS = { signature, lot: nouveauLot(), faites: new Set() };
   const { lot, faites } = ENVOI_PHOTOS;

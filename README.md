@@ -244,6 +244,12 @@ un script et une feuille de style minifiés, le plan du site (`sitemap.xml`), `r
 ## Pour aller plus loin
 
 - Avertir aussi le bureau par e-mail (nécessite un service d'envoi d'e-mails) ; l'alerte push existe déjà (voir « Alertes sur téléphone »).
+- **Lettre du comité (à faire).** Aujourd'hui : chacun peut inscrire l'adresse d'un tiers, sans message de
+  confirmation ; il n'existe pas de lien de désinscription ; l'envoi se fait à la main, en copiant les adresses
+  dans le champ « Cci » d'une messagerie personnelle. Comme l'ouverture des réservations est annoncée par cette
+  lettre (bouton « Être prévenu »), quelqu'un doit l'envoyer à la main à chaque ouverture. Prévu : utiliser un
+  outil d'envoi gratuit avec confirmation par e-mail (double opt-in) et désinscription (Brevo, MailerLite ou
+  Mailjet), à la place de la liste d'abonnés gardée dans `espace/boite.json`.
 - Brancher un nom de domaine propre (*Settings → Domains* sur Vercel).
 
 ## Environnements et workflow de publication

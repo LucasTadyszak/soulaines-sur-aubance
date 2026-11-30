@@ -1255,3 +1255,55 @@ test('partenaires : recherche du logo à partir du site (présidence seule, jama
   }
   assert.ok(!demandes.slice(avant).some(u => /interne|127\.0|::1|192\.168/.test(u)), 'aucune requête vers une adresse interne');
 });
+
+test('albums : le bureau crée un album à la main, les photos y sont acceptées, la suppression protège les photos', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  await inscrireBureau(api, { prenom: 'Karim', email: 'karim@exemple.fr', fonction: 'Trésorier' });
+  await api.appel('POST', 'espace/compte-accepter', { corps: { id: 'karim' }, cookie: pres });
+  const karim = (await connecterBureau(api, 'karim@exemple.fr')).cookie;
+  const benevole = await entrer(api, 'ABCD-2345', 'nadia');
+  const albums = async () => (await api.appel('GET', 'evenements')).donnees.albums;
+  const creer = (donnees, cookie = pres) => api.appel('POST', 'espace/album/creer', { corps: { donnees }, cookie });
+  const envoi = fete => {
+    const f = new FormData();
+    Object.entries({ lot: 'lot-album-001', n: '1', sur: '1', nom: 'Paul', email: 'paul@exemple.fr', fete, site: '' }).forEach(([k, v]) => f.append(k, v));
+    f.append('fichier', new Blob([JPEG], { type: 'image/jpeg' }), 'p.jpg');
+    return api.appel('POST', 'photos', { formData: f });
+  };
+  const donnees = { titre: 'Fête de l’école 2019', date: '2019-06-29', recit: 'Kermesse et spectacle' };
+
+  // Réservé au bureau
+  assert.equal((await creer(donnees, benevole)).statut, 403);
+  assert.equal((await creer(donnees, null)).statut, 401);
+  // Champs invalides, avec le champ en cause
+  const sansTitre = await creer({ ...donnees, titre: '' });
+  assert.equal(sansTitre.statut, 400);
+  assert.equal(sansTitre.donnees.champ, 'titre');
+  assert.equal((await creer({ ...donnees, date: '2030-01-01' })).donnees.champ, 'date', 'pas de date à venir');
+  assert.equal((await creer({ ...donnees, date: '2019-02-30' })).donnees.champ, 'date');
+  assert.equal((await envoi('fete-de-l-ecole-2019-2019')).statut, 400, 'pas d’album avant sa création');
+
+  const c = await creer(donnees, karim);
+  assert.equal(c.statut, 200);
+  assert.equal(c.donnees.id, 'fete-de-l-ecole-2019-2019');
+  const cree = (await albums()).find(a => a.id === c.donnees.id);
+  assert.equal(cree.titre, 'Fête de l’école 2019');
+  assert.equal(cree.annee, 2019);
+  assert.equal(cree.recit, 'Kermesse et spectacle');
+  assert.equal(cree.manuel, true);
+  // Un titre identique reçoit un autre identifiant
+  assert.equal((await creer(donnees)).donnees.id, 'fete-de-l-ecole-2019-2019-2');
+
+  // Le public peut y envoyer des photos
+  assert.equal((await envoi(c.donnees.id)).statut, 200);
+  // Tant que des photos y sont rangées, on ne le supprime pas
+  const retrait = id => api.appel('POST', 'espace/album/supprimer', { corps: { id }, cookie: pres });
+  assert.equal((await retrait(c.donnees.id)).statut, 409);
+  assert.ok((await albums()).some(a => a.id === c.donnees.id));
+  // Un album vide se supprime ; un album qui n'est pas à la main (fixe ou de fête) est introuvable
+  assert.equal((await retrait('fete-de-l-ecole-2019-2019-2')).statut, 200);
+  assert.ok(!(await albums()).some(a => a.id === 'fete-de-l-ecole-2019-2019-2'));
+  assert.equal((await retrait('ranconte-2026')).statut, 404);
+  assert.equal((await api.appel('POST', 'espace/album/supprimer', { corps: { id: c.donnees.id }, cookie: benevole })).statut, 403);
+});

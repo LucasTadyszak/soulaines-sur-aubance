@@ -9,6 +9,7 @@ let SESSION = API_ACTIVE ? null : lire('cdf-session');
 let SESSION_LUE = !API_ACTIVE;     // site : la session est lue une fois auprès du back-end
 let ETAT_LE = 0;                   // site : moment du dernier chargement des données
 let BOITE = null;                  // site : messages, abonnés et photos reçus (bureau)
+let ALERTES_BOITE = null;          // site : compartiments de la boîte proches du plafond ({ type, n, max, plein }), lus une fois pour le tableau de bord du bureau
 let EQUIPE = null;                 // site : équipe du bureau (comptes, demandes, présidence)
 let CODES = null;                  // site : codes d'accès actuels { benevole, bureau } (présidence seulement)
 let EVENEMENTS_LUS = !API_ACTIVE;  // site : les fêtes en vigueur ont été relues auprès du back-end
@@ -77,6 +78,7 @@ async function chargerEtat() {
   if (r.statut === 401) sessionExpiree(false);
   return false;
 }
+function appliquerBoite(donnees) { BOITE = donnees; ALERTES_BOITE = donnees.alertes || []; }
 async function chargerCodes() {
   const [b, u] = await Promise.all([appelApi('GET', '/api/espace/code-benevole'), appelApi('GET', '/api/espace/code-bureau')]);
   CODES = b.ok && u.ok ? { benevole: b.donnees, bureau: u.donnees } : null;
@@ -84,8 +86,14 @@ async function chargerCodes() {
 }
 async function chargerBoite() {
   const r = await appelApi('GET', '/api/espace/boite');
-  if (r.ok) BOITE = r.donnees;
+  if (r.ok) appliquerBoite(r.donnees);
   return r.ok;
+}
+// Tableau de bord du bureau : prévenir si la boîte approche de son plafond (lecture en arrière-plan, une fois par session)
+async function verifierBoite() {
+  if (!API_ACTIVE || !SESSION || SESSION.role !== 'bureau' || ALERTES_BOITE) return;
+  ALERTES_BOITE = [];
+  if (await chargerBoite() && ALERTES_BOITE.length && ROUTE === '#/benevoles') rendre({ garderScroll: true });
 }
 /* ---------- Site : les fêtes en vigueur et le bureau viennent du back-end (le bureau peut les modifier) ----------
    Les pages construites à la publication servent de point de départ ; si le back-end répond autre chose, on met à jour sur place. */
@@ -153,7 +161,7 @@ async function rafraichirEspace() {
   if (await chargerEtat() && JSON.stringify([ORGA, PERSO, BROUILLONS, PRIVES]) !== avant) rendre({ garderScroll: true });
 }
 function sessionExpiree(avecMessage = true) {
-  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null; CODES = null;
+  SESSION = null; ETAT_LE = 0; BOITE = null; ALERTES_BOITE = null; EQUIPE = null; CODES = null;
   if (avecMessage) toast('Votre session a expiré : connectez-vous de nouveau.');
   aller('#/benevoles', true);
 }
@@ -205,7 +213,7 @@ async function choisirMembre(id) {
 
 async function deconnecter() {
   if (API_ACTIVE) await appelApi('POST', '/api/espace/deconnexion');
-  SESSION = null; ETAT_LE = 0; BOITE = null; EQUIPE = null; RETOUR_CONNEXION = null;
+  SESSION = null; ETAT_LE = 0; BOITE = null; ALERTES_BOITE = null; EQUIPE = null; RETOUR_CONNEXION = null;
   if (!API_ACTIVE) ecrire('cdf-session', null);
   aller('#/benevoles', true);
 }
@@ -668,18 +676,18 @@ async function deciderPhotos(lot, photos, decision) {
   const r = await appelApi('POST', '/api/espace/photos', { lot, photos, decision });
   if (r.statut === 401) { sessionExpiree(); return; }
   if (!r.ok) { toast(MESSAGES_ERREUR.reseau); return; }
-  BOITE = r.donnees;
+  appliquerBoite(r.donnees);
   CHARGEMENT_PHOTOS = null; PHOTOS_LUES = false;   // le site public relira les photos publiées
   rendre({ garderScroll: true });
   const n = photos.length;
-  const txt = { approuver: n > 1 ? `${n} photos approuvées.` : 'Photo approuvée.', annuler: 'Approbation retirée.', refuser: n > 1 ? `${n} photos refusées.` : 'Photo refusée : elle ne sera pas publiée.', attente: 'Photo remise en attente.' }[decision];
+  const txt = { supprimer: n > 1 ? `${n} photos supprimées.` : 'Photo supprimée.', approuver: n > 1 ? `${n} photos approuvées.` : 'Photo approuvée.', annuler: 'Approbation retirée.', refuser: n > 1 ? `${n} photos refusées.` : 'Photo refusée : elle ne sera pas publiée.', attente: 'Photo remise en attente.' }[decision];
   if (txt) toast(txt);
 }
 async function rangerPhotos(lot, fete) {
   const r = await appelApi('POST', '/api/espace/photos-album', { lot, fete });
   if (r.statut === 401) { sessionExpiree(); return; }
   if (!r.ok) { toast(MESSAGES_ERREUR.reseau); return; }
-  BOITE = r.donnees;
+  appliquerBoite(r.donnees);
   CHARGEMENT_PHOTOS = null; PHOTOS_LUES = false;
   rendre({ garderScroll: true });
   toast('Album modifié : les photos publiées suivent.');
@@ -688,8 +696,25 @@ async function traiterBoite(type, id, traite) {
   const r = await appelApi('POST', '/api/espace/boite', { type, id, traite });
   if (r.statut === 401) { sessionExpiree(); return; }
   if (!r.ok) { toast(MESSAGES_ERREUR.reseau); return; }
-  BOITE = r.donnees;
+  appliquerBoite(r.donnees);
   rendre({ garderScroll: true });
+}
+// Un message supprimé ne revient pas : on demande confirmation
+function confirmerSuppressionMessage(id) {
+  const m = BOITE && BOITE.messages.find(x => x.id === id);
+  if (!m) return;
+  feuille('Supprimer ce message ?', `<form class="formulaire" id="form-sup-msg" data-form="message-sup" data-id="${id}" novalidate>
+    <p><b>${echapper(m.nom)}</b>, ${quand(m.date)}</p>
+    <p class="meta">Il est effacé définitivement${m.traite ? '' : ' sans avoir été marqué comme traité'}. Pensez à répondre avant si besoin.</p></form>`, { valider: 'Supprimer', formulaire: 'form-sup-msg', danger: true });
+}
+async function supprimerMessage(f) {
+  const r = await appelApi('POST', '/api/espace/boite', { type: 'messages', id: f.dataset.id, supprimer: true });
+  if (r.statut === 401) { sessionExpiree(); return; }
+  if (!r.ok) { toast(r.erreur === 'introuvable' ? 'Ce message n’existe plus.' : MESSAGES_ERREUR.reseau); if (r.erreur === 'introuvable') { fermerFeuille(); await chargerBoite(); rendre({ garderScroll: true }); } return; }
+  fermerFeuille();
+  appliquerBoite(r.donnees);
+  rendre({ garderScroll: true });
+  toast('Message supprimé.');
 }
 
 /* ---------- Bureau : compte personnel (e-mail + mot de passe) ---------- */

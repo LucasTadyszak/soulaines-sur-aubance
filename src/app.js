@@ -117,7 +117,7 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
     remplacerAdresse('#/benevoles');
     r = trouverRoute(chemin);
   }
-  if (API_ACTIVE && chemin !== 'benevoles/gestion') BOITE = null;
+  if (API_ACTIVE && chemin !== 'benevoles/gestion') BOITE = null;   // l'alerte de plafond (ALERTES_BOITE) se garde pour le tableau de bord
   const mien = ++COMPTEUR_RENDU;
   if (besoinEvenements(chemin)) {
     $('#contenu').innerHTML = finaliser(pageChargement());
@@ -182,7 +182,7 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
     const h1 = $('h1', main);
     if (h1) h1.focus({ preventScroll: true });
   }
-  if (r && r[1] === 'benevoles') rafraichirEspace();
+  if (r && r[1] === 'benevoles') { rafraichirEspace(); if (chemin === 'benevoles') verifierBoite(); }
 }
 
 /* ---------- Barre « Je réserve » : visible quand le bouton de l'affiche sort de l'écran ---------- */
@@ -382,6 +382,7 @@ function messageEnvoi(r) {
   if (r.statut === 0) return 'Pas de connexion : vérifiez votre réseau et réessayez.';
   if (r.erreur === 'configuration') return `Ce formulaire n’est pas encore ouvert. Écrivez à ${CONTACT.email}.`;
   if (r.statut === 429) return 'Trop d’envois d’un coup : patientez quelques minutes, puis réessayez.';
+  if (r.erreur === 'plein') return `Le site ne peut plus recevoir de nouveaux envois pour le moment. Écrivez-nous à ${CONTACT.email}.`;
   return `L’envoi n’a pas abouti. Réessayez dans un instant ou écrivez à ${CONTACT.email}.`;
 }
 const piege = f => ($('input[name=site]', f) || { value: '' }).value;
@@ -417,10 +418,15 @@ async function soumettre(f) {
   if (type === 'photos') {
     const fichiers = $('input[type=file]', f);
     const cases = $$('input[type=checkbox]', f);
+    const errFichiers = $('#ph-fichiers-err');
+    const trop = API_ACTIVE && fichiers.files.length > MAX_PHOTOS;
+    errFichiers.textContent = trop
+      ? `Vous avez choisi ${fichiers.files.length} photos : le maximum est de ${MAX_PHOTOS}. Retirez-en ${fichiers.files.length - MAX_PHOTOS} pour continuer.`
+      : 'Ajoutez au moins une photo.';
     const kos = [
       marquer($('#ph-nom'), $('#ph-nom-err'), !$('#ph-nom').value.trim()),
       marquer($('#ph-email'), $('#ph-email-err'), !emailOk($('#ph-email').value)),
-      marquer(fichiers, $('#ph-fichiers-err'), !fichiers.files.length),
+      marquer(fichiers, errFichiers, !fichiers.files.length || trop),
       marquer(null, $('#ph-cases-err'), !cases.every(c => c.checked)),
     ];
     if (kos.includes(true)) { const k = $$('[aria-invalid="true"]', f)[0] || cases[0]; k.focus(); return; }
@@ -442,6 +448,7 @@ async function soumettre(f) {
   if (type === 'retrait') { enregistrerRetrait(f); return; }
   if (type === 'evenement') { enregistrerEvenement(f); return; }
   if (type === 'evenement-sup') { supprimerEvenement(f); return; }
+  if (type === 'message-sup') { supprimerMessage(f); return; }
   if (type === 'album') { enregistrerAlbum(f); return; }
   if (type === 'album-retrait') { retirerAlbum(f); return; }
   if (type === 'partenaire') { enregistrerPartenaire(f); return; }
@@ -452,7 +459,15 @@ async function soumettre(f) {
   if (type === 'benevole') ajouterBenevole(f);
 }
 
+// Envoi de photos en cours : tant qu'il n'est pas allé au bout, un nouvel essai avec les mêmes fichiers
+// reprend le même lot et ne renvoie que les photos manquantes (sinon le bureau verrait des doublons).
+let ENVOI_PHOTOS = null;   // { signature, lot, faites: Set<numéro> }
+
+const signatureFichiers = fichiers => fichiers.map(x => `${x.name}|${x.size}|${x.lastModified}`).join('\n');
+const nouveauLot = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^\w-]/g, '');
+
 // Photos : une requête par photo, réduite sur l'appareil, rattachées au même envoi
+const MAX_PHOTOS = 12;
 async function envoyerPhotos(f, fichiers) {
   const bouton = $('button[type=submit]', f);
   let etat = $('.progression', f);
@@ -463,12 +478,17 @@ async function envoyerPhotos(f, fichiers) {
     bouton.insertAdjacentElement('beforebegin', etat);
   }
   etat.hidden = false;
-  const lot = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^\w-]/g, '');
-  const envoyees = fichiers.slice(0, 12);
+
+  const envoyees = fichiers;   // le plafond de MAX_PHOTOS est vérifié avant l'envoi
+  const signature = signatureFichiers(envoyees);
+  if (!ENVOI_PHOTOS || ENVOI_PHOTOS.signature !== signature) ENVOI_PHOTOS = { signature, lot: nouveauLot(), faites: new Set() };
+  const { lot, faites } = ENVOI_PHOTOS;
+
   bouton.disabled = true;
   bouton.setAttribute('aria-busy', 'true');
   let ok = true;
   for (let n = 0; n < envoyees.length; n++) {
+    if (faites.has(n + 1)) continue;   // déjà reçue lors d'un essai précédent
     etat.textContent = `Envoi de la photo ${n + 1} sur ${envoyees.length}…`;
     let image;
     try { image = await reduirePhoto(envoyees[n]); } catch (e) { ok = false; etat.textContent = `« ${envoyees[n].name} » n’est pas une photo que nous pouvons lire.`; break; }
@@ -483,9 +503,11 @@ async function envoyerPhotos(f, fichiers) {
     fd.append('fichier', image, `photo-${n + 1}.jpg`);
     const r = await appelApi('POST', '/api/photos', fd);
     if (!r.ok) { ok = false; etat.textContent = messageEnvoi(r); break; }
+    faites.add(n + 1);
   }
   bouton.disabled = false;
   bouton.removeAttribute('aria-busy');
+  if (ok) ENVOI_PHOTOS = null;
   return ok;
 }
 
@@ -654,6 +676,7 @@ document.addEventListener('click', ev => {
     case 'partenaire-logo-chercher': chercherLogoSite(el.closest('form'), true); break;
     case 'partenaire-logo-retirer': retirerLogo(el.closest('form')); break;
     case 'evenement-supprimer': confirmerSuppressionEvenement(id); break;
+    case 'message-supprimer': confirmerSuppressionMessage(id); break;
     case 'traiter': traiterBoite(el.dataset.type, id, el.dataset.traite === 'oui'); break;
     case 'suivi-supprimer': supprimerSuivi(el.dataset.etape, id); break;
     case 'photo-decision': deciderPhotos(el.dataset.lot, el.dataset.photos.split(','), el.dataset.decision); break;
@@ -702,6 +725,9 @@ document.addEventListener('change', ev => {
   if (t.type === 'file' && t.id !== 'ev-image-fichier' && t.name !== 'piece') {
     const ul = t.closest('.champ').querySelector('.fichiers');
     ul.innerHTML = Array.from(t.files).map(f => `<li>${ICO.photo.replace('class="ico"', 'class="ico" style="width:18px;height:18px;display:inline-block;vertical-align:-3px"')} ${f.name.replace(/[<>&"]/g, '')}</li>`).join('');
+    if (t.name === 'fichiers' && API_ACTIVE && t.files.length > MAX_PHOTOS) {
+      ul.insertAdjacentHTML('afterbegin', `<li role="alert"><strong>Maximum ${MAX_PHOTOS} photos : vous en avez choisi ${t.files.length}. Choisissez-en ${MAX_PHOTOS} au plus.</strong></li>`);
+    }
   }
   if (t.name === 'modele' || t.id === 'nm-date') {
     const modele = $('input[name=modele]:checked').value;

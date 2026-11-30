@@ -8,7 +8,7 @@ import { NOM_COOKIE, signer, verifier, empreinteCode, codesEgaux, normaliserCode
 import { Conflit, NonConfigure } from './stockage.js';
 import {
   OPERATIONS, OPERATIONS_BUREAU, OPERATIONS_PRESIDENT, etatInitial, etatPour, boiteVide, LIMITES, SUJETS, ALBUMS, texte, coordonnee,
-  normaliserBoite, normaliserLot, deciderPhoto, photoPubliee, DECISIONS_PHOTO,
+  normaliserBoite, normaliserLot, deciderPhoto, vueBoite, photoPubliee, DECISIONS_PHOTO,
   demanderBureau, secoursBureau, modifierProfil,
 } from './regles.js';
 import {
@@ -85,6 +85,9 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   const echecsCode = limiteur(8, 10 * 60 * 1000);
   const echecsEmail = limiteur(10, 60 * 60 * 1000);
   const envois = limiteur(25, 10 * 60 * 1000);
+  // Photos : une requête par photo, mais la limite compte les envois complets (lots) ; un garde-fou plus large borne les requêtes brutes
+  const photosRequetes = limiteur(300, 10 * 60 * 1000);
+  const lotsVus = new Map();   // « adresse|lot » → début : un lot déjà compté ne l'est plus
   const pauseEchec = env.PAUSE_ECHEC_MS !== undefined ? Number(env.PAUSE_ECHEC_MS) : 500;
 
   /* ----- Lecture / modification d'un document avec reprises en cas de conflit ----- */
@@ -111,6 +114,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   const codeBenevole = async () => (await lireAcces()).codeBenevole || codes.benevole;
   const codeBureau = async () => (await lireAcces()).codeBureau || codes.bureau;
   const lireBoite = async () => normaliserBoite(((await stockage.lire(FICHIER_BOITE)) || { valeur: boiteVide() }).valeur);
+  const lireVueBoite = async () => vueBoite(((await stockage.lire(FICHIER_BOITE)) || { valeur: boiteVide() }).valeur);
   const lireEvenements = async () => ((await stockage.lire(FICHIER_EVENEMENTS)) || { valeur: documentInitial() }).valeur;
   const lireAlbums = async () => ((await stockage.lire(FICHIER_ALBUMS)) || { valeur: albumsInitial() }).valeur;
   const lirePartenaires = async () => ((await stockage.lire(FICHIER_PARTENAIRES)) || { valeur: partenairesInitial() }).valeur;
@@ -224,6 +228,21 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       || !(await albumsActuels()).some(a => a.id === fete) || !fichier || typeof fichier === 'string') return erreur('invalide');
     const octets = Buffer.from(await fichier.arrayBuffer());
     if (octets.length < 100 || octets.length > 4 * 1024 * 1024 || octets[0] !== 0xff || octets[1] !== 0xd8 || octets[2] !== 0xff) return erreur('invalide');
+    // Limite de débit : un envoi complet (lot) compte pour un seul, quel que soit son nombre de photos
+    const adresse = ip(request);
+    const t = maintenant();
+    const cleLot = `${adresse}|${lot}`;
+    const fenetre = 10 * 60 * 1000;
+    const vu = lotsVus.get(cleLot);
+    const retard = { entetes: { 'Retry-After': '600' } };
+    if (photosRequetes.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-envois' }, retard);
+    if (vu === undefined || t - vu >= fenetre) {
+      if (envois.atteinte(adresse, t)) return reponse(429, { erreur: 'trop-d-envois' }, retard);
+      envois.noter(adresse, t);
+      lotsVus.set(cleLot, t);
+      if (lotsVus.size > 5000) for (const [k, d] of lotsVus) if (t - d >= fenetre) lotsVus.delete(k);
+    }
+    photosRequetes.noter(adresse, t);
     const id = `${lot}-${n}`;
     await stockage.ecrireOctets(`photos/${id}.jpg`, octets, 'image/jpeg');
     const r = await modifier(FICHIER_BOITE, boiteVide, boite => {
@@ -532,19 +551,21 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     const s = await session(request);
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
     if (s.role !== 'bureau') return erreur('interdit');
-    if (request.method === 'GET') return reponse(200, await lireBoite());
+    if (request.method === 'GET') return reponse(200, await lireVueBoite());
     const b = await corps(request);
     if (!b || !['messages', 'abonnes'].includes(b.type) || typeof b.id !== 'string') return erreur('invalide');   // photos : décision photo par photo (espace/photos)
+    const supprime = b.type === 'messages' && b.supprimer === true;   // un message n'est jamais effacé par « traité » : seulement ici
     const r = await modifier(FICHIER_BOITE, boiteVide, bo => {
       const liste = bo[b.type];
       const k = liste.findIndex(x => x.id === b.id);
       if (k < 0) return { erreur: 'introuvable' };
-      if (b.type === 'abonnes') { if (b.traite) liste.splice(k, 1); } else liste[k].traite = !!b.traite;
+      if (b.type === 'abonnes') { if (b.traite) liste.splice(k, 1); } else if (supprime) liste.splice(k, 1); else liste[k].traite = !!b.traite;
       return {};
     });
     if (r.erreur) return erreur(r.erreur);
-    await journal.noter({ qui: acteurDe(await lireEtat(), s), action: b.type === 'abonnes' ? 'lettre.retirer-abonne' : 'boite.traiter', cible: { type: b.type, id: b.id }, detail: b.type === 'abonnes' ? undefined : (b.traite ? 'traité' : 'remis à traiter') });
-    return reponse(200, normaliserBoite(r.valeur));
+    const action = b.type === 'abonnes' ? 'lettre.retirer-abonne' : supprime ? 'boite.supprimer' : 'boite.traiter';
+    await journal.noter({ qui: acteurDe(await lireEtat(), s), action, cible: { type: b.type, id: b.id }, detail: b.type === 'abonnes' ? undefined : supprime ? 'message supprimé' : (b.traite ? 'traité' : 'remis à traiter') });
+    return reponse(200, vueBoite(r.valeur));
   }
 
   // Bureau : approuver, annuler son approbation, refuser ou remettre en attente une ou plusieurs photos d'un envoi
@@ -556,19 +577,34 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (!b || typeof b.lot !== 'string' || !DECISIONS_PHOTO.includes(b.decision) || !Array.isArray(b.photos) || !b.photos.length
       || b.photos.length > LIMITES.photosParLot || !b.photos.every(x => typeof x === 'string')) return erreur('invalide');
     let changees = 0;
+    const effacees = [];
     const r = await modifier(FICHIER_BOITE, boiteVide, bo => {
+      changees = 0; effacees.length = 0;   // la fonction est rejouée en cas de conflit d'écriture
       normaliserBoite(bo);
       const l = bo.photos.find(x => x.id === b.lot);
       if (!l) return { erreur: 'introuvable' };
       const cibles = l.photos.filter(p => b.photos.includes(p.id));
       if (!cibles.length) return { erreur: 'introuvable' };
+      if (b.decision === 'supprimer') {
+        // Seules les photos refusées s'effacent : une photo en attente ou publiée doit d'abord être refusée
+        const aEffacer = cibles.filter(p => p.refusee);
+        if (!aEffacer.length) return { erreur: 'invalide' };
+        l.photos = l.photos.filter(p => !aEffacer.includes(p));
+        aEffacer.forEach(p => effacees.push(p.id));
+        changees = aEffacer.length;
+        if (!l.photos.length) bo.photos.splice(bo.photos.indexOf(l), 1);   // plus rien dans l'envoi : il disparaît aussi
+        else normaliserLot(l);
+        return {};
+      }
       cibles.forEach(p => { if (deciderPhoto(p, b.decision, s.membre)) changees++; });
       normaliserLot(l);
       return {};
     });
     if (r.erreur) return erreur(r.erreur);
+    // Le fichier est effacé après l'enregistrement : au pire il reste un fichier orphelin, jamais une fiche sans image
+    if (effacees.length) await stockage.supprimer(effacees.map(id => `photos/${id}.jpg`)).catch(e => console.error('Photos : fichier non effacé :', e && e.message ? e.message : e));
     if (changees) await journal.noter({ qui: acteurDe(await lireEtat(), s), action: `photos.${b.decision}`, cible: { type: 'photos', id: b.lot }, detail: `${changees} photo${changees > 1 ? 's' : ''}` });
-    return reponse(200, normaliserBoite(r.valeur));
+    return reponse(200, vueBoite(r.valeur));
   }
 
   // Bureau : ranger un envoi dans un autre album (la personne s'est trompée de fête)
@@ -586,7 +622,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     });
     if (r.erreur) return erreur(r.erreur);
     await journal.noter({ qui: acteurDe(await lireEtat(), s), action: 'photos.album', cible: { type: 'album', id: b.fete } });
-    return reponse(200, normaliserBoite(r.valeur));
+    return reponse(200, vueBoite(r.valeur));
   }
 
   // Public : les photos publiées (deux approbations), rangées par album, avec le nom de la personne qui les a prises
@@ -895,7 +931,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
         }
       }
 
-      const publics = { lettre, contact, photos };
+      if (methode === 'POST' && chemin === 'photos') return await photos(request);   // limite propre : par envoi complet
+      const publics = { lettre, contact };
       if (methode === 'POST' && publics[chemin]) {
         const adresse = ip(request);
         const t = maintenant();

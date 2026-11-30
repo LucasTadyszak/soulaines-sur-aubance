@@ -208,6 +208,55 @@ test('photos : un ancien envoi « vu » repasse en attente de décision', async 
   assert.equal(lot.traite, false);
 });
 
+test('boîte : suppression des messages et des photos refusées, alerte avant le plafond', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  const benevole = await entrer(api, 'ABCD-2345', 'nadia');
+  const post = (corps, cookie = pres) => api.appel('POST', 'espace/boite', { corps, cookie });
+  const bon = { nom: 'Léa', joindre: 'lea@exemple.fr', sujet: 'info', message: 'Bonjour' };
+  await api.appel('POST', 'contact', { corps: bon });
+  await api.appel('POST', 'contact', { corps: { ...bon, nom: 'Max' } });
+  let { messages, alertes } = (await api.appel('GET', 'espace/boite', { cookie: pres })).donnees;
+  assert.deepEqual(alertes, [], 'rien à signaler loin du plafond');
+  // « traité » ne supprime rien ; « supprimer » efface, réservé au bureau
+  assert.equal((await post({ type: 'messages', id: messages[0].id, traite: true })).donnees.messages.length, 2);
+  assert.equal((await post({ type: 'messages', id: messages[0].id, supprimer: true }, benevole)).statut, 403);
+  const sup = await post({ type: 'messages', id: messages[0].id, supprimer: true });
+  assert.equal(sup.statut, 200);
+  assert.deepEqual(sup.donnees.messages.map(m => m.nom), ['Léa']);
+  assert.equal((await post({ type: 'messages', id: messages[0].id, supprimer: true })).statut, 404, 'déjà supprimé');
+
+  // Photos : seule une photo refusée peut être supprimée ; fichier effacé, envoi vide retiré
+  const envoi = n => { const f = new FormData(); Object.entries({ lot: 'lot-supp-1234', n: String(n), sur: '2', nom: 'Paul', email: 'paul@exemple.fr', fete: 'ranconte-2026', site: '' }).forEach(([k, v]) => f.append(k, v)); f.append('fichier', new Blob([JPEG], { type: 'image/jpeg' }), 'p.jpg'); return api.appel('POST', 'photos', { formData: f }); };
+  await envoi(1); await envoi(2);
+  const decider = (decision, photos, cookie = pres) => api.appel('POST', 'espace/photos', { corps: { lot: 'lot-supp-1234', photos, decision }, cookie });
+  assert.equal((await decider('supprimer', ['lot-supp-1234-1'])).statut, 400, 'une photo en attente ne se supprime pas');
+  await decider('refuser', ['lot-supp-1234-1']);
+  assert.equal((await decider('supprimer', ['lot-supp-1234-1'], benevole)).statut, 403);
+  let r = await decider('supprimer', ['lot-supp-1234-1']);
+  assert.equal(r.statut, 200);
+  assert.deepEqual(r.donnees.photos[0].photos.map(p => p.id), ['lot-supp-1234-2']);
+  assert.equal((await api.appel('GET', 'espace/photo/lot-supp-1234-1', { cookie: pres })).statut, 404, 'le fichier est effacé');
+  assert.equal((await api.appel('GET', 'espace/photo/lot-supp-1234-2', { cookie: pres })).statut, 200);
+  await decider('refuser', ['lot-supp-1234-2']);
+  r = await decider('supprimer', ['lot-supp-1234-2']);
+  assert.deepEqual(r.donnees.photos, [], 'l’envoi vide disparaît');
+  const mois = (await api.appel('GET', 'espace/journal', { cookie: pres })).donnees.entrees.map(x => x.action);
+  assert.ok(mois.includes('boite.supprimer') && mois.includes('photos.supprimer'), 'les suppressions sont au journal');
+
+  // Alerte : à 80 % du plafond, puis « plein » ; le visiteur reçoit un refus et le bureau voit l'alerte
+  const faux = n => Array.from({ length: n }, (_, i) => ({ id: `m-${i}`, date: '2026-11-01T10:00:00Z', nom: 'X', joindre: 'x@exemple.fr', sujet: 'info', message: 'x', traite: true }));
+  const brut = stockageFichiers(api.dossier);
+  await brut.ecrire('espace/boite.json', { v: 1, messages: faux(400), abonnes: [], photos: [] });
+  assert.deepEqual((await api.appel('GET', 'espace/boite', { cookie: pres })).donnees.alertes, [{ type: 'messages', n: 400, max: 500, plein: false }]);
+  await brut.ecrire('espace/boite.json', { v: 1, messages: faux(500), abonnes: [], photos: [] });
+  assert.equal((await api.appel('POST', 'contact', { corps: bon })).statut, 503, 'boîte pleine : refus');
+  assert.equal((await api.appel('GET', 'espace/boite', { cookie: pres })).donnees.alertes[0].plein, true);
+  const apres = await post({ type: 'messages', id: 'm-0', supprimer: true });
+  assert.equal(apres.donnees.messages.length, 499);
+  assert.equal((await api.appel('POST', 'contact', { corps: bon })).statut, 200, 'après suppression, le formulaire refonctionne');
+});
+
 test('planning : tâche avec participants, horaires, date limite, responsable et consignes', async () => {
   const api = nouveau();
   const pres = await presidente(api);
@@ -590,6 +639,27 @@ test('formulaires : trop d’envois depuis la même adresse', async () => {
   for (let i = 0; i < 26; i++) dernier = await api.appel('POST', 'lettre', { corps: { email: `a${i}@exemple.fr` }, ip: '5.5.5.5' });
   assert.equal(dernier.statut, 429);
   assert.equal((await api.appel('POST', 'lettre', { corps: { email: 'autre@exemple.fr' }, ip: '6.6.6.6' })).statut, 200);
+});
+
+test('photos : la limite compte les envois complets, pas chaque photo', async () => {
+  const api = nouveau();
+  const envoi = (lot, n, ip) => {
+    const f = new FormData();
+    Object.entries({ lot, n: String(n), nom: 'Paul', email: 'paul@exemple.fr', fete: 'ranconte-2026', site: '' }).forEach(([k, v]) => f.append(k, v));
+    f.append('fichier', new Blob([JPEG], { type: 'image/jpeg' }), 'p.jpg');
+    return api.appel('POST', 'photos', { formData: f, ip });
+  };
+  // Deux personnes, même Wi-Fi, 12 photos chacune : 24 requêtes, 2 envois
+  for (let n = 1; n <= 12; n++) {
+    assert.equal((await envoi('lot-premier-01', n, '7.7.7.7')).statut, 200);
+    assert.equal((await envoi('lot-second-002', n, '7.7.7.7')).statut, 200);
+  }
+  // Le message de contact passe encore (2 envois sur 25)
+  assert.equal((await api.appel('POST', 'contact', { corps: { nom: 'Paul', joindre: 'paul@exemple.fr', message: 'Bonjour' }, ip: '7.7.7.7' })).statut, 200);
+  // Les envois complets restent bornés
+  let dernier;
+  for (let i = 0; i < 30; i++) dernier = await envoi(`lot-boucle-${String(i).padStart(3, '0')}`, 1, '8.8.8.8');
+  assert.equal(dernier.statut, 429);
 });
 
 test('sans secret de session : l’espace est fermé (503), les formulaires restent ouverts', async () => {

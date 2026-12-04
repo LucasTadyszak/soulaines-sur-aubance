@@ -1871,6 +1871,8 @@ mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-
 /* Code d'accès masqué comme un mot de passe, révélé à la demande (présidence) */
 .code-acces { letter-spacing: .08em; }
 .btn-lien { border: 0; background: none; padding: 6px 4px; color: var(--vert); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.titre-panneau { margin: 0; font-size: 1rem; font-weight: 700; color: var(--nuit); }
+.cote .panneau-doux { justify-self: stretch; }
 
 /* ---------- Page introuvable : le plan du site ---------- */
 .plan-site { margin-top: clamp(28px, 5vw, 44px); }

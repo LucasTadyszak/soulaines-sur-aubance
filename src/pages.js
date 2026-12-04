@@ -427,9 +427,12 @@ function pageEvenement(id) {
       </dl>
       ${e.deroule && e.deroule.length ? `<h2 class="titre-bloc espace-haut-l">Le déroulé</h2>
       <ol class="deroule espace-haut">${e.deroule.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>` : ''}
-      ${blocDocuments(e)}
     </div>
-    <aside class="cote" aria-label="Venir et aider">
+    <aside class="cote" aria-label="Documents, venir et aider">
+      ${e.documents && e.documents.length ? `<div class="panneau-doux panneau-doux--petit">
+        <h2 class="titre-panneau"><b>Documents</b></h2>
+        <ul class="docs">${e.documents.map(([nom, url]) => `<li><a class="lien-ico" href="${echapper(url)}" target="_blank" rel="noopener">${ICO.externe} ${echapper(nom)}<span class="sr-only"> (nouvel onglet)</span></a></li>`).join('')}</ul>
+      </div>` : ''}
       <div class="panneau-doux panneau-doux--petit">
         <p><b>Un coup de main ?</b> ${e.benevoles}</p>
         <a class="lien-ico" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je propose mon aide</a>

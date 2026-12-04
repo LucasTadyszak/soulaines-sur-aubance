@@ -9,11 +9,22 @@ function animationsPermises() {
   return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/* ---------- En-tête, menu et pied de page ---------- */
+/* ---------- En-tête, menu et pied de page ----------
+   Pages reçues du serveur : l'en-tête et le pied y sont déjà. Le menu des téléphones est toujours écrit ici :
+   la navigation n'apparaît qu'une fois dans le code de la page reçue. */
 function coquille() {
-  $('#entete').innerHTML = finaliser(enteteHtml());
-  $('#menu').innerHTML = finaliser(menuHtml());
-  $('#pied').innerHTML = finaliser(piedHtml());
+  if (!$('#entete').childElementCount) $('#entete').innerHTML = finaliser(enteteHtml());
+  if (!$('#menu').childElementCount) $('#menu').innerHTML = finaliser(menuHtml());
+  if (!$('#pied').childElementCount) $('#pied').innerHTML = finaliser(piedHtml());
+}
+
+/* Page écrite par le serveur : les données qui ont servi à l'écrire sont dans la page (fêtes, albums, photos…).
+   Le premier affichage les reprend, il est donc identique à la page reçue ; elles sont ensuite relues
+   auprès du back-end en arrière-plan, comme sur toute page, et la page se met à jour si elles ont changé. */
+function hydrater() {
+  const el = document.getElementById('donnees-page');
+  if (!el || !API_ACTIVE) return;
+  try { appliquerDonnees(JSON.parse(el.textContent)); } catch (e) { /* données illisibles : le script les redemande au back-end */ }
 }
 
 /* ---------- Navigation ----------
@@ -794,5 +805,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rafr
 
 /* ---------- Démarrage ---------- */
 if (URLS_CHEMIN && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
-if (!$('#entete').childElementCount) coquille();
+coquille();
+hydrater();
 rendre({ premier: true });

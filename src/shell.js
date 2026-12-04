@@ -121,12 +121,12 @@ function piedHtml() {
           <img src="${LOGO}" alt="Logo du Comité des Fêtes de Soulaines-sur-Aubance" width="84" height="84">
           <p><strong>Comité des Fêtes</strong>Soulaines-sur-Aubance</p>
         </div>
-        <div class="pied__col pied__col--contact"><h2 class="pied__titre">Nous joindre</h2><ul class="pied__icones">
+        <div class="pied__col pied__col--contact"><p class="pied__titre">Nous joindre</p><ul class="pied__icones">
           <li><a href="mailto:${CONTACT.email}">${ICO.email}<span class="pied__libelle">${CONTACT.email}</span></a></li></ul></div>
-        <div class="pied__col pied__col--contact"><h2 class="pied__titre">Nous suivre</h2><ul class="pied__icones">
+        <div class="pied__col pied__col--contact"><p class="pied__titre">Nous suivre</p><ul class="pied__icones">
           <li><a href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook}<span class="pied__libelle">Facebook</span></a></li>
           <li><a href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram}<span class="pied__libelle">Instagram</span></a></li></ul></div>
-        <div class="pied__col pied__col--site"><h2 class="pied__titre">Le site</h2><ul class="pied__liens">
+        <div class="pied__col pied__col--site"><p class="pied__titre">Le site</p><ul class="pied__liens">
           <li><a href="#/benevoles">${ICO.cadenas} Espace bénévoles</a></li>
           <li><a href="#/accessibilite">Accessibilité</a></li>
           <li><a href="#/mentions-legales">Mentions légales</a></li></ul></div>
@@ -152,8 +152,63 @@ function pageDe(chemin, params) {
   return { html, section, titre, inconnue: false };
 }
 
-/* ---------- Titre, description et indexation d'une page ---------- */
+/* ---------- Données du site public (fêtes, albums, photos, bureau, partenaires) ----------
+   Remplacées sur place pour que les pages les voient. Le serveur les écrit dans les pages qu'il construit
+   (et dans la page, pour le premier affichage du script) ; le navigateur les relit auprès du back-end. */
+// Tout texte saisi par quelqu'un (titres, prénoms…) est protégé à l'arrivée : les pages peuvent l'insérer telle quelle
+function proteger(v) {
+  if (typeof v === 'string') return echapper(v);
+  if (Array.isArray(v)) return v.map(proteger);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, proteger(x)]));
+  return v;
+}
+// Les fêtes, l'association, les albums et les partenaires arrivent déjà nettoyés par le serveur ; renvoie true si quelque chose a changé
+function appliquerEvenements(liste, bureau, prives, albums, association, partenaires) {
+  let change = false;
+  if (Array.isArray(partenaires) && JSON.stringify(partenaires) !== JSON.stringify(PARTENAIRES)) { PARTENAIRES.splice(0, PARTENAIRES.length, ...partenaires); change = true; }
+  if (Array.isArray(association) && JSON.stringify(association) !== JSON.stringify(ASSOCIATION)) { ASSOCIATION.splice(0, ASSOCIATION.length, ...association); change = true; }
+  if (Array.isArray(albums) && JSON.stringify(albums) !== JSON.stringify(ALBUMS)) { ALBUMS.splice(0, ALBUMS.length, ...albums); change = true; }
+  if (Array.isArray(prives) && JSON.stringify(prives) !== JSON.stringify(PRIVES)) { PRIVES.splice(0, PRIVES.length, ...prives); change = true; }
+  if (Array.isArray(liste) && JSON.stringify(liste) !== JSON.stringify(EVENEMENTS)) { EVENEMENTS.splice(0, EVENEMENTS.length, ...liste); change = true; }
+  // Le bureau affiché sur le site : les comptes validés (prénom + fonction). Sans compte validé, on garde la liste de content/site.json.
+  if (Array.isArray(bureau) && bureau.length) {
+    const comptes = bureau.filter(m => m && m.prenom).map(m => ({ nom: proteger(String(m.prenom)), fonction: proteger(String(m.fonction || 'Membre du bureau')), photo: /^av-[\w-]+$/.test(m.avatar || '') ? `/api/bureau-photo/${m.avatar}` : null }));
+    if (comptes.length && JSON.stringify(comptes) !== JSON.stringify(BUREAU)) { BUREAU.splice(0, BUREAU.length, ...comptes); change = true; }
+  }
+  return change;
+}
+// Photos publiées (deux approbations du bureau), rangées par album : { album: [{ id, auteur }] } ; renvoie true si elles ont changé
+function appliquerPhotos(albums) {
+  if (!albums || typeof albums !== 'object') return false;
+  const propre = {};
+  Object.entries(albums).forEach(([a, l]) => { if (Array.isArray(l)) propre[a] = l.filter(p => p && /^[\w-]{1,80}$/.test(p.id)).map(p => ({ id: p.id, auteur: proteger(String(p.auteur || '')) })); });
+  if (JSON.stringify(propre) === JSON.stringify(PHOTOS_PUBLIEES)) return false;
+  Object.keys(PHOTOS_PUBLIEES).forEach(k => delete PHOTOS_PUBLIEES[k]);
+  Object.assign(PHOTOS_PUBLIEES, propre);
+  return true;
+}
+// Tout d'un coup, sous la forme que le serveur écrit dans les pages (voir serveur/app.js : donneesPubliques)
+function appliquerDonnees(d) {
+  if (!d || typeof d !== 'object') return false;
+  const a = appliquerEvenements(d.evenements, d.bureau, undefined, d.albums, d.association, d.partenaires);
+  const b = appliquerPhotos(d.photos);
+  return a || b;
+}
+
+/* ---------- Titre, description et indexation d'une page ----------
+   Titre : les mots-clés de la page d'abord, puis le nom du site, 80 caractères au plus.
+   Description : 150 à 160 caractères, l'essentiel de la page. */
 const PAGES_PRIVEES = /^(benevoles|reserver|merci)(\/|$)/;
+const VILLE = 'Soulaines-sur-Aubance';
+
+// Coupe un texte sans couper de mot, avec « … » s'il dépasse
+function couper(texte, max) {
+  const t = String(texte).replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const debut = t.slice(0, max - 1);
+  const espace = debut.lastIndexOf(' ');
+  return `${(espace > max / 2 ? debut.slice(0, espace) : debut).replace(/[\s,;:.–-]+$/, '')}…`;
+}
 
 function metaDe(chemin) {
   const annee = (prochainsEvenements()[0] ? d(prochainsEvenements()[0].date) : AUJOURDHUI).getFullYear();
@@ -161,27 +216,46 @@ function metaDe(chemin) {
   let m;
   if ((m = chemin.match(/^evenement\/([\w-]+)$/))) {
     const e = evt(m[1]);
-    if (e) return { titre: `${e.titre}, ${dateCourte(e.date)} ${d(e.date).getFullYear()}`, description: `${resumeTexte(e.resume).slice(0, 160)} ${cap(dateLongue(e.date))}, ${e.heure}, ${e.lieu} à Soulaines-sur-Aubance.`, privee };
+    if (e) {
+      // « Concours de cartes le samedi 23 janvier 2027 à 14 h, Salle des fêtes, Soulaines-sur-Aubance. » puis le résumé
+      const quoi = e.categorie && e.categorie !== 'Événement' ? `${e.categorie} le ${dateLongue(e.date)}` : cap(dateLongue(e.date));
+      // « Dans les rues du bourg » se lit au milieu de la phrase : « … à 15 h, dans les rues du bourg, Soulaines-sur-Aubance. »
+      const lieu = String(e.lieu || '').replace(/^(Dans|Sur|Sous|Au|Aux|En|Devant|Derrière|Autour|Près|Chez|Entre|Départ|Rendez-vous)\b/, x => x.toLowerCase());
+      const ou = /soulaines/i.test(lieu) ? lieu : `${lieu}, ${VILLE}`;
+      return {
+        titre: `${e.titre}${/[!?…]$/.test(e.titre) ? ' –' : ','} ${dateCourte(e.date)} ${d(e.date).getFullYear()}`,
+        description: couper(`${quoi}${e.heure ? ` à ${e.heure}` : ''}, ${ou}. ${resumeTexte(e.resume)}`, 160),
+        image: e.image ? `/api/evenement-image/${e.image}` : null, imageAlt: e.titre, privee,
+      };
+    }
   }
   if ((m = chemin.match(/^album\/([\w-]+)$/))) {
     const a = ALBUMS.find(x => x.id === m[1]);
-    // Site : les photos ne sont connues qu'au chargement, la page construite d'avance est vide : elle n'est pas indexée
-    if (a) return { titre: `${a.titre}, photos (${dateMois(a.date).toLowerCase()})`, description: `Les photos de « ${a.titre} » (${dateMois(a.date).toLowerCase()}), à Soulaines-sur-Aubance.`, privee: privee || (MODE === 'production' && !photosAlbum(a.id).length) };
+    if (a) {
+      const photos = photosAlbum(a.id);
+      return {
+        titre: `${a.titre} en photos, ${dateMois(a.date).toLowerCase()}`,
+        description: couper(`${photos.length ? pluriel(photos.length, 'photo') : 'Les photos'} de « ${a.titre} », le ${dateLongue(a.date)} à ${VILLE}. ${a.recit ? resumeTexte(a.recit) : 'Revivez la fête en images, et partagez les vôtres.'}`, 160),
+        image: photos.length ? `/api/photo/${photos[0].id}` : null, imageAlt: `${a.titre}, ${dateMois(a.date).toLowerCase()}`,
+        // Site : un album sans photo publiée n'a rien à montrer, il n'est pas indexé
+        privee: privee || (MODE === 'production' && !photos.length),
+      };
+    }
   }
   if ((m = chemin.match(/^reserver\/([\w-]+)$/))) {
     const e = evt(m[1]) || SOUTIENS[m[1]];
     if (e) return { titre: `Réserver : ${e.titre}`, description: `Réservation en ligne : ${e.titre}.`, privee: true };
   }
   const fixes = {
-    '': { titre: `${NOM_SITE}, événements et animations du village`, description: 'Le Comité des Fêtes de Soulaines-sur-Aubance organise les événements du village : concours de belote, randonnée, guinguette, balade contée. Agenda, réservations et photos.' },
-    agenda: { titre: `Agenda ${annee}`, description: 'Tous les événements de l’année à Soulaines-sur-Aubance : dates, lieux, tarifs et réservations.' },
-    reservations: { titre: 'Réservations', description: 'Réservez votre place pour les événements de Soulaines-sur-Aubance, ou faites un don pour soutenir le comité : paiement sécurisé avec HelloAsso.' },
-    'retour-en-images': { titre: 'Retour en images', description: 'Les photos des événements de Soulaines-sur-Aubance, année après année.' },
-    'partager-mes-photos': { titre: 'Partagez vos photos', description: 'Vous étiez à l’événement ? Envoyez vos photos : le bureau les publie après les avoir regardées.' },
-    'le-comite': { titre: 'Le comité', description: 'Le Comité des Fêtes de Soulaines-sur-Aubance, une association engagée pour son village : des bénévoles qui resserrent les liens entre les générations. Le bureau, les bénévoles et les documents de l’association.' },
-    'mentions-legales': { titre: 'Mentions légales', description: 'Éditeur, hébergeur et protection de vos informations : mentions légales du site du Comité des Fêtes de Soulaines-sur-Aubance.' },
-    accessibilite: { titre: 'Accessibilité', description: 'L’accessibilité du site du Comité des Fêtes de Soulaines-sur-Aubance : ce qui est prévu et comment signaler une difficulté.' },
-    contact: { titre: 'Nous contacter', description: 'Contactez le Comité des Fêtes de Soulaines-sur-Aubance : e-mail, formulaire, devenir bénévole ou partenaire.' },
+    '': { titre: `${NOM_SITE}, événements et animations du village`, description: 'Concours de belote, randonnée, pétanque, guinguette, balade contée : le Comité des Fêtes de Soulaines-sur-Aubance anime le village. Dates, réservations, photos.' },
+    agenda: { titre: `Agenda ${annee}`, description: 'Tous les événements de l’année à Soulaines-sur-Aubance avec le Comité des Fêtes : dates, horaires, lieux, tarifs et réservations, mois par mois.' },
+    reservations: { titre: 'Réservations et billetterie', description: 'Réservez vos places pour les événements du Comité des Fêtes de Soulaines-sur-Aubance, ou soutenez-le par un don : paiement en ligne sécurisé avec HelloAsso.' },
+    'retour-en-images': { titre: 'Photos des fêtes du village', description: 'Les photos des fêtes de Soulaines-sur-Aubance, année après année : concours, randonnées, guinguettes et balades contées. Vous y étiez ? Partagez les vôtres.' },
+    'partager-mes-photos': { titre: 'Partagez vos photos des fêtes', description: 'Vous étiez à une fête du Comité des Fêtes de Soulaines-sur-Aubance ? Envoyez vos photos en quelques clics : le bureau les regarde avant de les publier.' },
+    'le-comite': { titre: 'Le bureau et les bénévoles', description: 'Le Comité des Fêtes de Soulaines-sur-Aubance, une association de bénévoles qui fait vivre le village et réunit les générations : son bureau, ses bénévoles.' },
+    contact: { titre: 'Nous contacter, devenir bénévole', description: 'Écrivez au Comité des Fêtes de Soulaines-sur-Aubance : une question, une idée d’événement, devenir bénévole ou partenaire. Par e-mail, courrier ou formulaire.' },
+    'mentions-legales': { titre: 'Mentions légales', description: 'Mentions légales du site du Comité des Fêtes de Soulaines-sur-Aubance : éditeur, hébergeur, billetterie en ligne et protection de vos données personnelles.' },
+    accessibilite: { titre: 'Accessibilité du site', description: 'Accessibilité du site du Comité des Fêtes de Soulaines-sur-Aubance : ce qui est prévu pour que chacun puisse l’utiliser, et comment nous signaler un souci.' },
     benevoles: { titre: 'Espace bénévoles', description: 'Espace réservé aux bénévoles du Comité des Fêtes : missions et planning des fêtes.' },
   };
   const f = fixes[chemin] || (chemin.startsWith('benevoles') ? fixes.benevoles : null);
@@ -189,32 +263,94 @@ function metaDe(chemin) {
   return { titre: 'Page introuvable', description: 'Cette page n’existe pas ou n’existe plus.', privee: true };
 }
 
-const titreComplet = titre => (titre.includes(NOM_SITE) ? titre : `${titre} – ${NOM_SITE}`);
+// Le nom du site après le titre de la page s'il tient dans les 80 caractères ; sinon, au moins le nom du village
+function titreComplet(titre) {
+  if (titre.includes(NOM_SITE)) return titre;
+  if (titre.length + NOM_SITE.length + 3 <= 80) return `${titre} – ${NOM_SITE}`;
+  if (!titre.includes(VILLE) && titre.length + VILLE.length + 3 <= 80) return `${titre} – ${VILLE}`;
+  return titre;
+}
 
-/* ---------- Données structurées (moteurs de recherche) ---------- */
+/* ---------- Fil d'Ariane des pages publiques ----------
+   [[adresse, nom], …] : du nom du site (vers l'accueil) à la page en cours, écrite sans lien (adresse null) */
+function filDe(chemin) {
+  const site = ['#/', 'Comité des Fêtes'];
+  const souvenirs = ['#/retour-en-images', 'Retour en images'];
+  let m;
+  if ((m = chemin.match(/^evenement\/([\w-]+)$/))) {
+    const e = evt(m[1]);
+    return e ? [site, AGENDA_RESERVE ? ['#/reservations', 'Réservations'] : ['#/agenda', 'Agenda'], [null, e.titre]] : null;
+  }
+  if ((m = chemin.match(/^album\/([\w-]+)$/))) {
+    const a = ALBUMS.find(x => x.id === m[1]);
+    return a ? [site, souvenirs, [null, a.titre]] : null;
+  }
+  if (chemin === 'partager-mes-photos') return [site, souvenirs, [null, 'Partagez vos photos']];
+  const noms = { agenda: 'Agenda', reservations: 'Réservations', 'retour-en-images': 'Retour en images', 'le-comite': 'Le comité', contact: 'Nous contacter', 'mentions-legales': 'Mentions légales', accessibilite: 'Accessibilité' };
+  return noms[chemin] ? [site, [null, noms[chemin]]] : null;
+}
+
+/* ---------- Données structurées (moteurs de recherche, schema.org) ---------- */
+// Décalage horaire de Paris à une date et une heure données : +02:00 de fin mars à fin octobre, +01:00 sinon
+function decalageParis(date, heure = '12:00') {
+  const [a, mo, j] = date.split('-').map(Number);
+  const [h, mi] = heure.split(':').map(Number);
+  const dernierDimanche = mois => 31 - new Date(Date.UTC(a, mois, 31)).getUTCDay();   // mars et octobre ont 31 jours
+  const t = Date.UTC(a, mo - 1, j, h, mi) - 3600000;
+  return t >= Date.UTC(a, 2, dernierDimanche(2), 1) && t < Date.UTC(a, 9, dernierDimanche(9), 1) ? '+02:00' : '+01:00';
+}
+const dateHeure = (date, heure) => (heure ? `${date}T${heure}:00${decalageParis(date, heure)}` : date);
+
 function donneesStructurees(chemin) {
   const base = SITE_URL;
-  const organisation = {
-    '@type': 'Organization', name: NOM_SITE, url: base || undefined, logo: base ? `${base}${LOGO}` : undefined,
-    email: CONTACT.email,
-    address: { '@type': 'PostalAddress', streetAddress: CONTACT.adresse, postalCode: CONTACT.ville.slice(0, 5), addressLocality: CONTACT.ville.slice(6), addressCountry: 'FR' },
-    sameAs: [CONTACT.facebook, CONTACT.instagram],
-  };
+  if (!base) return null;   // sans adresse publique, pas d'adresses complètes à donner
+  const url = c => `${base}${c ? `/${c}` : '/'}`;
+  const noeuds = [];
+  if (chemin === '') {
+    noeuds.push({
+      '@type': 'Organization', '@id': `${base}/#organisation`, name: NOM_SITE, url: url(''), logo: `${base}${LOGO}`,
+      email: CONTACT.email,
+      address: { '@type': 'PostalAddress', streetAddress: CONTACT.adresse, postalCode: CONTACT.ville.slice(0, 5), addressLocality: CONTACT.ville.slice(6), addressCountry: 'FR' },
+      sameAs: [CONTACT.facebook, CONTACT.instagram],
+    }, { '@type': 'WebSite', '@id': `${base}/#site`, name: NOM_SITE, url: url(''), inLanguage: 'fr-FR', publisher: { '@id': `${base}/#organisation` } });
+  }
   let m;
-  if (chemin === '') return { '@context': 'https://schema.org', ...organisation };
   if ((m = chemin.match(/^evenement\/([\w-]+)$/))) {
     const e = evt(m[1]);
     if (!e) return null;
-    const prix = e.gratuit ? '0' : (e.prix.match(/\d+(?:[.,]\d+)?/) || ['0'])[0].replace(',', '.');
-    return {
-      '@context': 'https://schema.org', '@type': 'Event', name: e.titre, description: resumeTexte(e.resume, true),
-      startDate: `${e.date}T${e.debut}`, endDate: `${e.dateFin || e.date}T${e.fin === '23:59' ? '23:59' : e.fin}`,
+    const prix = e.gratuit ? '0' : ((e.prix || '').match(/\d+(?:[.,]\d+)?/) || ['0'])[0].replace(',', '.');
+    const statut = statutDe(e);
+    noeuds.push({
+      '@type': 'Event', name: e.titre, description: resumeTexte(e.resume, true), url: url(chemin),
+      startDate: dateHeure(e.date, e.debut), endDate: dateHeure(e.dateFin || e.date, e.fin),
       eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-      location: { '@type': 'Place', name: e.lieu, address: { '@type': 'PostalAddress', addressLocality: 'Soulaines-sur-Aubance', postalCode: '49610', addressCountry: 'FR' } },
-      organizer: { '@type': 'Organization', name: NOM_SITE, url: base || undefined },
-      image: base ? [`${base}/og.png`] : undefined,
-      offers: { '@type': 'Offer', price: prix, priceCurrency: 'EUR', url: base ? `${base}/reserver/${e.id}` : undefined, availability: statutDe(e) === 'ouvert' ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder' },
-    };
+      location: { '@type': 'Place', name: e.lieu, address: { '@type': 'PostalAddress', addressLocality: VILLE, postalCode: '49610', addressCountry: 'FR' } },
+      organizer: { '@type': 'Organization', name: NOM_SITE, url: url('') },
+      image: [e.image ? `${base}/api/evenement-image/${e.image}` : `${base}/og.png`],
+      offers: {
+        '@type': 'Offer', price: prix, priceCurrency: 'EUR', url: url(chemin),
+        availability: statut === 'ouvert' ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder',
+        ...(statut === 'bientot' && e.ouverture ? { validFrom: dateHeure(e.ouverture, e.ouvertureHeure || '00:00') } : {}),
+      },
+    });
   }
-  return null;
+  // Fil d'Ariane : le même que sur la page ; la page en cours n'a pas d'adresse (c'est celle de la page)
+  const fil = filDe(chemin);
+  if (fil) {
+    noeuds.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: fil.map(([h, nom], i) => ({ '@type': 'ListItem', position: i + 1, name: i === 0 ? NOM_SITE : nom, ...(h ? { item: url(h.replace(/^#\/?/, '')) } : {}) })),
+    });
+  }
+  return noeuds.length ? noeuds : null;
+}
+
+/* ---------- Plan du site : les pages publiques à faire connaître aux moteurs de recherche ---------- */
+function pagesPubliques() {
+  const fixes = ['', 'reservations', 'retour-en-images', 'partager-mes-photos', 'le-comite', 'contact', 'mentions-legales', 'accessibilite'];
+  return [
+    ...fixes.map(chemin => ({ chemin })),
+    ...EVENEMENTS.filter(e => !estPrive(e)).map(e => ({ chemin: `evenement/${e.id}`, maj: e.maj || null })),
+    ...albumsPublics().map(a => ({ chemin: `album/${a.id}` })),
+  ].filter(p => trouverRoute(p.chemin) && !metaDe(p.chemin).privee);
 }

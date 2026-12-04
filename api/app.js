@@ -1,18 +1,24 @@
-/* Point d'entrée de l'API sur Vercel : tout ce qui commence par /api/ arrive ici (voir vercel.json). */
+/* Point d'entrée de la fonction sur Vercel (voir vercel.json) : tout ce qui commence par /api/,
+   et les pages du site public écrites à chaque visite (/, /reservations, /evenement/xxx…, /sitemap.xml). */
 import { creerApp } from '../serveur/app.js';
-import { stockageDeEnv } from '../serveur/stockage.js';
+import { stockageDeEnv, NonConfigure } from '../serveur/stockage.js';
+
+// Stockage Blob non relié au projet : l'API répond 503 (configuration) ; les pages s'affichent avec les données de content/
+const nonConfigure = async () => { throw new NonConfigure(); };
+const SANS_STOCKAGE = { lire: nonConfigure, ecrire: nonConfigure, lireOctets: nonConfigure, ecrireOctets: nonConfigure, supprimer: nonConfigure };
 
 let gerer = null;
 
 export default {
   async fetch(request) {
     if (!gerer) {
+      let stockage = SANS_STOCKAGE;
       try {
-        gerer = creerApp({ stockage: stockageDeEnv(process.env), env: process.env });
+        stockage = stockageDeEnv(process.env);
       } catch (e) {
         console.error(JSON.stringify({ t: new Date().toISOString(), msg: 'api', statut: 503, erreur: 'configuration', detail: 'stockage Blob non relié au projet (BLOB_READ_WRITE_TOKEN ou BLOB_STORE_ID absent)' }));
-        return new Response(JSON.stringify({ erreur: 'configuration' }), { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
       }
+      gerer = creerApp({ stockage, env: process.env });
     }
     return gerer(request);
   },

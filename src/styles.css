@@ -217,6 +217,14 @@ main { overflow-x: clip; }
 .lien-ico .ico { width: 20px; height: 20px; }
 .lien-retour { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-top: 14px; font-weight: 500; color: var(--vert); text-decoration: none; }
 .lien-retour .ico { width: 20px; height: 20px; margin-left: -5px; }
+/* Fil d'Ariane (pages publiques) : discret, au-dessus du titre ; la page en cours n'est pas un lien */
+.fil { margin-top: 10px; font-size: .875rem; color: var(--gris); }
+.fil ol { display: flex; flex-wrap: wrap; align-items: center; }
+.fil li { display: inline-flex; align-items: center; min-width: 0; }
+.fil li + li::before { content: '›'; margin: 0 8px; color: var(--gris); }
+.fil a { display: inline-flex; align-items: center; min-height: 36px; font-weight: 500; color: var(--vert); }
+.fil + .entete-page { padding-top: 8px; }
+@media (min-width: 720px) { .fil + .entete-page { padding-top: 20px; } }
 .chevron { display: grid; place-items: center; color: #AEAEB2; }
 .chevron .ico { width: 18px; height: 18px; stroke-width: 2.2; }
 
@@ -734,7 +742,7 @@ a.reseau:hover { border-color: var(--vert); }
 .pied__marque img { width: 64px; height: 64px; flex: none; }
 .pied__marque strong { display: block; font-size: 1.125rem; font-weight: 600; line-height: 1.15; letter-spacing: -.016em; color: var(--nuit); }
 .pied__marque p { font-size: .875rem; color: var(--gris); }
-.pied__titre { font-family: var(--texte); font-size: .8125rem; font-weight: 600; letter-spacing: 0; color: var(--nuit); margin-bottom: 4px; }
+.pied__titre { font-family: var(--texte); font-size: .8125rem; font-weight: 600; line-height: 1.1; letter-spacing: 0; color: var(--nuit); margin-bottom: 4px; }
 .pied ul { display: grid; gap: 0; }
 .pied a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: .9375rem; color: var(--lien-gris); text-decoration: none; }
 .pied a:hover { color: var(--nuit); text-decoration: underline; }
@@ -1091,7 +1099,7 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
 @media print {
   @page { size: A4; margin: 14mm; }
   body { background: #fff; font-size: 11pt; }
-  .entete-site, .pied, .menu, .toast, .barre-resa, .ne-pas-imprimer, .lien-evitement, .agenda-ligne__action { display: none !important; }
+  .entete-site, .pied, .menu, .toast, .barre-resa, .ne-pas-imprimer, .lien-evitement, .agenda-ligne__action, .fil { display: none !important; }
   .onglets-espace, .coulisses-bande button, .btn-icone, .filtres, .orga__liste, .orga__pied, .orga__brouillon, .etape__action .btn, .mission__actions, .prochaine .boutons { display: none !important; }
   .avec-onglets { padding-bottom: 0; }
   .apparition { opacity: 1 !important; transform: none !important; }
@@ -1373,6 +1381,8 @@ body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
 .bandeau__titre { text-shadow: 0 1px 2px rgba(4, 24, 16, .55), 0 3px 18px rgba(4, 24, 16, .45); }
 .bandeau__titre { font-family: var(--manuscrit); font-weight: 400; font-size: clamp(2rem, 6.8vw, 3.25rem); line-height: 1.1; letter-spacing: .01em; color: #fff; }
 .bandeau__accent { color: var(--soleil); }
+/* Le nom du comité, en petit au-dessus de la phrase manuscrite (il fait partie du titre principal de la page) */
+.bandeau__sur { display: block; margin-bottom: 8px; font-family: var(--texte); font-size: clamp(.875rem, 2.4vw, 1.0625rem); font-weight: 600; line-height: 1.3; letter-spacing: .01em; }
 
 
 /* Titre entre deux filets, avec ses étincelles */
@@ -1861,3 +1871,12 @@ mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-
 /* Code d'accès masqué comme un mot de passe, révélé à la demande (présidence) */
 .code-acces { letter-spacing: .08em; }
 .btn-lien { border: 0; background: none; padding: 6px 4px; color: var(--vert); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+/* ---------- Page introuvable : le plan du site ---------- */
+.plan-site { margin-top: clamp(28px, 5vw, 44px); }
+.plan-site .titre-bloc { margin-bottom: 10px; }
+.plan-site__titre { margin: 22px 0 6px; font-size: 1.125rem; }
+.plan-site__liste { display: grid; gap: 0 24px; }
+@media (min-width: 560px) { .plan-site__liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.plan-site__liste li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.plan-site__liste a { display: inline-flex; align-items: center; min-height: 40px; font-weight: 500; }

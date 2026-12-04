@@ -1070,6 +1070,28 @@ function lireDeroule(f) {
     return x.hm ? [h, x.t, x.jour || null, x.hm] : [h, x.t];
   });
 }
+// Documents et liens : lignes [nom, adresse] ; une ligne vide est ignorée
+function lireDocuments(f) {
+  return $$('#ev-documents .ligne-doc', f).map(l => [$('.doc-nom', l).value.trim(), $('.doc-url', l).value.trim()]).filter(([n, u]) => n || u);
+}
+const documentsValides = docs => docs.length <= 5 && docs.every(([n, u]) => n && /^https:\/\/[^\s/]+/.test(u) && u.length <= 300);
+function majAjoutDocument(f) {
+  $('[data-action="doc-ajouter"]', f).hidden = $$('#ev-documents .ligne-doc', f).length >= 5;
+}
+function ajouterDocument(f) {
+  const liste = $('#ev-documents .doc-editeur', f);
+  liste.insertAdjacentHTML('beforeend', ligneDoc());
+  majAjoutDocument(f);
+  $$('.doc-nom', liste).pop().focus();
+}
+function retirerDocument(bouton) {
+  const f = bouton.closest('form');
+  const liste = bouton.closest('.doc-editeur');
+  bouton.closest('.ligne-doc').remove();
+  majAjoutDocument(f);
+  const ligne = $('.doc-nom', liste);
+  if (ligne) ligne.focus(); else $('[data-action="doc-ajouter"]', f).focus();
+}
 function remplirDeroule(f, lignes) {
   $('#ev-deroule .deroule-editeur', f).innerHTML = lignes.map(ligneDeroule).join('');
   majJoursDeroule(f);
@@ -1119,7 +1141,7 @@ function lireFormEvenement(f) {
     titre: v('titre'), categorie: v('categorie'), type: v('type'), lieu: v('lieu'), date: v('date'), dateFin: v('dateFin') || null, debut: v('debut'), fin: v('fin'), resume: v('resume'), illu: v('illu'), image: v('image') || null,
     gratuit, prix: gratuit ? undefined : prixEuros(v('prix')), tarifs: lignes('tarifs'), helloasso: nettoyerLienHelloAsso(v('helloasso')) || null,
     statut: statut ? statut.value : 'ouvert', ouverture: v('ouverture') || null, ouvertureHeure: v('ouvertureHeure') || null,
-    pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'), lien: v('lien') || null, ...(f.dataset.couleur ? { couleur: f.dataset.couleur } : {}),
+    pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'), lien: v('lien') || null, documents: lireDocuments(f), ...(f.dataset.couleur ? { couleur: f.dataset.couleur } : {}),
     deroule: lireDeroule(f),
   };
 }
@@ -1140,6 +1162,7 @@ function verifierEvenement(f, donnees, ids = null) {
     ['ouvertureHeure', donnees.statut === 'bientot' && !!donnees.ouvertureHeure && donnees.ouverture === donnees.date && !!donnees.debut && donnees.ouvertureHeure >= donnees.debut],
     ['helloasso', !!donnees.helloasso && !/^https:\/\/(www\.)?helloasso\.com\//.test(donnees.helloasso)],
     ['lien', prive && !!donnees.lien && !/^https:\/\/[^\s/]+/.test(donnees.lien)],
+    ['documents', donnees.visibilite !== 'association' && !documentsValides(donnees.documents)],
     ['tarifs', donnees.tarifs.length > 8 || donnees.tarifs.some(t => t.length > 120)],
     ['deroule', donnees.deroule.some(([h, t]) => !h || !t)],
   ].filter(([k]) => public_(k) && (!ids || ids.includes(k)));

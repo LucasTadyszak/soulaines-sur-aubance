@@ -419,6 +419,7 @@ function pageEvenement(id) {
       </dl>
       ${e.deroule && e.deroule.length ? `<h2 class="titre-bloc espace-haut-l">Le déroulé</h2>
       <ol class="deroule espace-haut">${e.deroule.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>` : ''}
+      ${blocDocuments(e)}
     </div>
     <aside class="cote" aria-label="Venir et aider">
       <div class="panneau-doux panneau-doux--petit">
@@ -1615,6 +1616,21 @@ const champDeroule = (lignes, libelle = 'Déroulé') => `<div class="champ champ
     <ol class="deroule-editeur">${lignes.map(ligneDeroule).join('')}</ol>
     <button class="btn btn--contour btn--petit" type="button" data-action="deroule-ajouter">${ICO.plus} Ajouter un moment</button></div>
   <p class="erreur" id="ev-deroule-err" hidden>Chaque moment a besoin d’une heure et d’une description : remplissez-les ou retirez la ligne.</p></div>`;
+// Documents et liens : une ligne par document (libellé + adresse https), à ajouter ou retirer
+const ligneDoc = ([nom = '', url = ''] = []) => `<li class="ligne-doc">
+  <div class="champ ld-texte"><label>Nom du document<input type="text" class="doc-nom" value="${val(nom)}" maxlength="60" placeholder="Programme (PDF)"></label></div>
+  <div class="champ ld-texte"><label>Adresse du document<input type="url" class="doc-url" value="${val(url)}" maxlength="300" placeholder="https://" inputmode="url" autocomplete="off"></label></div>
+  <button class="btn-icone ld-suppr" type="button" data-action="doc-retirer">${ICO.corbeille}<span class="sr-only">Retirer ce document</span></button>
+</li>`;
+const champDocuments = (docs = []) => `<div class="champ champ--deroule champ--docs"><span class="etiquette" id="ev-documents-titre">Documents et liens <span class="facultatif">(facultatif)</span></span>
+  <p class="aide">PDF, affiche, compte rendu… : collez l’adresse du fichier (Google Drive, site de l’association…). Elle doit commencer par https://</p>
+  <div id="ev-documents" tabindex="-1" role="group" aria-labelledby="ev-documents-titre" aria-describedby="ev-documents-err">
+    <ol class="deroule-editeur doc-editeur">${docs.map(ligneDoc).join('')}</ol>
+    <button class="btn btn--contour btn--petit" type="button" data-action="doc-ajouter"${docs.length >= 5 ? ' hidden' : ''}>${ICO.plus} Ajouter un document</button></div>
+  <p class="erreur" id="ev-documents-err" hidden>Chaque document a besoin d’un nom et d’une adresse commençant par https:// : remplissez-les ou retirez la ligne.</p></div>`;
+// Documents d'une fiche, affichés (site public ou espace) : liens vers des adresses https
+const blocDocuments = e => e.documents && e.documents.length ? `<h2 class="titre-bloc espace-haut-l">Documents</h2>
+      <ul class="docs espace-haut">${e.documents.map(([nom, url]) => `<li><a class="lien-ico" href="${echapper(url)}" target="_blank" rel="noopener">${ICO.externe} ${echapper(nom)}<span class="sr-only"> (nouvel onglet)</span></a></li>`).join('')}</ul>` : '';
 const lignesDeroule = e => e.deroule.map(([h, t, jour, hm]) => ({ hm: hm || hhmmDe(h), t, jour: jour || '' }));
 
 // Champ « Lieu » avec suggestions de lieux et d'adresses (voir saisies.js)
@@ -1922,6 +1938,7 @@ function pageEvenementPrive(id) {
         ${lien}
       </dl>
       ${e.deroule.length ? `<h2 class="titre-bloc espace-haut-l">Programme</h2><ol class="deroule espace-haut">${e.deroule.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>` : ''}
+      ${blocDocuments(e)}
     </div>
   </div></section>`;
 }
@@ -2005,6 +2022,7 @@ function pageEvenementForm(id) {
         ${champDeroule(lignesDeroule(e), 'Programme ou ordre du jour')}
         ${champTexte('ev-benevoles', `<span id="ev-benevoles-lbl">${prive ? 'Personnes attendues' : 'Appel aux bénévoles'}</span>`, e.benevoles === 'Un coup de main est le bienvenu.' ? '' : e.benevoles, { max: 160, facultatif: true })}
         <div data-prive data-sans-asso${visibilite === 'association' ? ' hidden' : pri}>${champTexte('ev-lien', 'Lien : visioconférence, document, compte rendu', e.lien || '', { type: 'url', max: 300, facultatif: true, erreur: 'Ce lien doit commencer par https://' })}</div>
+        <div data-sans-asso${visibilite === 'association' ? ' hidden' : ''}>${champDocuments(e.documents || [])}</div>
         <div class="grille-champs" data-public${pub}>
           ${champ('pourQui', 'Pour qui', { max: 100 })}
           ${champ('acces', 'Accès', { max: 120 })}

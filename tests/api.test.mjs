@@ -1410,3 +1410,32 @@ test('alerte push : envoyée au bureau, sans donnée personnelle, et sans bloque
   const enPanne = creer(async () => { throw new Error('réseau'); });
   assert.equal((await post(enPanne, 'contact', msg, '10.1.1.3')).status, 200, 'une panne du service n\'empêche pas l\'envoi');
 });
+
+test('événements : documents et liens (PDF…) joints à une fête publique ou privée, jamais sur « association »', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  const docs = [['Programme (PDF)', 'https://exemple.fr/programme.pdf'], ['', ''], ['Affiche', 'https://drive.exemple.fr/affiche']];
+  const c = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee({ documents: docs }) }, cookie: pres });
+  assert.equal(c.statut, 200);
+  const cree = c.donnees.prives.find(e => e.id === 'reunion-de-preparation');
+  assert.deepEqual(cree.documents, [['Programme (PDF)', 'https://exemple.fr/programme.pdf'], ['Affiche', 'https://drive.exemple.fr/affiche']], 'ligne vide ignorée');
+
+  // Sans précision à la modification, les documents sont conservés ; une liste vide les retire
+  const m = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'reunion-de-preparation', donnees: fichePrivee({ titre: 'Réunion de préparation' }) }, cookie: pres });
+  assert.equal(m.donnees.prives.find(e => e.id === 'reunion-de-preparation').documents.length, 2);
+  const v = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'reunion-de-preparation', donnees: fichePrivee({ documents: [] }) }, cookie: pres });
+  assert.equal(v.donnees.prives.find(e => e.id === 'reunion-de-preparation').documents, undefined);
+
+  // Refus : adresse non https, ligne à moitié remplie, trop de documents
+  const mal = documents => api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee({ titre: 'Autre réunion', documents }) }, cookie: pres }).then(r => { assert.equal(r.statut, 400); assert.equal(r.donnees.champ, 'documents'); });
+  await mal([['Doc', 'http://exemple.fr/x.pdf']]);
+  await mal([['Doc', 'javascript:alert(1)']]);
+  await mal([['Doc', '']]);
+  await mal([['', 'https://exemple.fr/x.pdf']]);
+  await mal(Array.from({ length: 6 }, (_, i) => [`Doc ${i}`, 'https://exemple.fr/x']));
+
+  // Association : pas de document (page publique minimale)
+  const a = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee({ visibilite: 'association', titre: 'Pot des bénévoles', documents: docs }) }, cookie: pres });
+  assert.equal(a.statut, 200);
+  assert.equal(a.donnees.association.find(e => e.id === 'pot-des-benevoles').documents, undefined);
+});

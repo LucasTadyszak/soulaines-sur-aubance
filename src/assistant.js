@@ -109,6 +109,7 @@ function pageAssistantFete() {
         ${champDeroule([], 'Programme ou ordre du jour')}
         ${champTexte('ev-benevoles', '<span id="ev-benevoles-lbl">Appel aux bénévoles</span>', '', { max: 160, facultatif: true })}
         <div data-prive data-sans-asso hidden>${champTexte('ev-lien', 'Lien : visioconférence, document, compte rendu', '', { type: 'url', max: 300, facultatif: true, erreur: 'Ce lien doit commencer par https://' })}</div>
+        <div data-sans-asso hidden>${champDocuments([])}</div>
         <div class="grille-champs" data-public>
           ${champ('pourQui', 'Pour qui', 'Tout public', { max: 100 })}
           ${champ('acces', 'Accès', 'Plain-pied, parking à proximité', { max: 120 })}
@@ -193,7 +194,7 @@ function assistantRecap(f) {
 // Contrôle les champs d'une étape ; renvoie vrai si tout est bon
 function assistantVerifier(f, n) {
   if (n === 1) { const ko = !visibiliteDe(f); $('#as-genre-err', f).hidden = !ko; return !ko; }
-  const ids = { 2: ['titre', 'date', 'debut', 'dateFin', 'fin', 'lieu'], 3: ['resume', 'deroule', 'pourQui', 'acces', 'lien'], 4: ['prix', 'tarifs', 'helloasso', 'ouverture', 'ouvertureHeure'] }[n];
+  const ids = { 2: ['titre', 'date', 'debut', 'dateFin', 'fin', 'lieu'], 3: ['resume', 'deroule', 'documents', 'pourQui', 'acces', 'lien'], 4: ['prix', 'tarifs', 'helloasso', 'ouverture', 'ouvertureHeure'] }[n];
   const kos = ids ? verifierEvenement(f, lireFormEvenement(f), ids) : [];
   if (kos.length) { const k = $(`#ev-${kos[0]}`, f); if (k) k.focus(); }
   return !kos.length;

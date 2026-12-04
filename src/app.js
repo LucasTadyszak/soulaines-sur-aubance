@@ -666,6 +666,8 @@ document.addEventListener('click', ev => {
     case 'compte-retirer': ouvrirRetrait(id); break;
     case 'deroule-ajouter': ajouterLigneDeroule(el.closest('form')); break;
     case 'deroule-retirer': retirerLigneDeroule(el); break;
+    case 'doc-ajouter': ajouterDocument(el.closest('form')); break;
+    case 'doc-retirer': retirerDocument(el); break;
     case 'image-retirer': retirerImage(el.closest('form')); break;
     case 'as-retour': assistantPrecedent(el.closest('form')); break;
     case 'album-creer': ouvrirAlbum(); break;

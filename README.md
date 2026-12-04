@@ -64,7 +64,10 @@ bureau demandent deux réglages dans le tableau de bord Vercel du projet :
    Facultatif : `PREFIXE_DONNEES` = `essais`, pour *Preview* seulement, afin que les aperçus d'une
    modification n'écrivent pas dans les vraies données.
 3. Facultatif mais conseillé : `CODE_SECOURS` (voir « Le bureau et la présidence »).
-4. *Deployments → Redeploy* : les variables et le stockage ne s'appliquent qu'aux publications suivantes.
+4. Conseillé : `SITE_URL` = l'adresse publique du site (`https://cdfsoulaines-sur-aubance.vercel.app`, ou le
+   nom de domaine propre une fois branché), pour *Production* : liens canoniques, plan du site, aperçus de
+   partage (voir « Référencement »).
+5. *Deployments → Redeploy* : les variables et le stockage ne s'appliquent qu'aux publications suivantes.
 
 Tant que ces réglages manquent, les formulaires et l'espace bénévoles affichent « pas encore ouvert »,
 jamais une fausse confirmation.
@@ -169,9 +172,9 @@ interne).
 
 L'onglet **Événements** crée, modifie et supprime les fêtes de l'agenda, des réservations et du lien HelloAsso.
 Elles sont gardées dans `espace/evenements.json` ; `content/evenements.json` ne sert que de point de départ
-(tant que le bureau n'a rien modifié). Le site public relit les fêtes à chaque visite.
-Limite : les pages construites à la publication (ce que voient les moteurs de recherche avant l'exécution du
-script) restent celles du fichier de départ jusqu'à la prochaine publication.
+(tant que le bureau n'a rien modifié). Les pages publiques sont écrites par le serveur à chaque visite, avec
+les fêtes du stockage : une fête créée ou modifiée est aussitôt visible, y compris des moteurs de recherche
+(Vercel garde chaque page une minute), et entre dans le plan du site (voir « Référencement »).
 
 ### Les logs
 
@@ -182,6 +185,32 @@ script) restent celles du fichier de départ jusqu'à la prochaine publication.
   (`{"msg":"api","methode","chemin","statut","ms","role","membre","erreur"}`). Ni corps de requête, ni e-mail, ni
   adresse IP, ni cookie. Chercher `"erreur":"configuration"` pour un stockage ou une variable manquante, `"statut":401`
   pour les échecs de connexion, `"statut":429` pour les blocages après trop d'essais. `LOGS_HTTP=0` les coupe.
+
+## Référencement
+
+- **Pages écrites par le serveur** : l'accueil, *Réservations*, *Retour en images*, *Partagez vos photos*,
+  *Le comité*, *Contact*, les fiches des fêtes (`/evenement/…`) et les albums (`/album/…`) sont écrits à chaque
+  visite par la fonction (`serveur/site.js`, appelé par `serveur/app.js` ; adresses dans `vercel.json`), avec les
+  données du stockage : la page complète, lisible sans JavaScript. Vercel garde chaque page une minute, puis la
+  renouvelle en arrière-plan. Le script reprend la main dans le navigateur avec les mêmes données.
+- **Vraies erreurs 404** pour une fête, un album ou une adresse qui n'existent pas, avec un plan du site.
+- **Titres et descriptions** propres à chaque page (`metaDe` dans `src/shell.js`) : les mots-clés d'abord,
+  80 caractères au plus pour le titre, 150 à 160 pour la description. Pour une fête : son nom et sa date, puis
+  la catégorie, l'heure, le lieu et le début de la description.
+- **Données structurées** (JSON-LD, le format recommandé par Google) : `Organization` et `WebSite` sur
+  l'accueil, `Event` (dates, lieu, tarif, ouverture des réservations) sur chaque fiche, `BreadcrumbList` avec
+  le fil d'Ariane visible.
+- **Plan du site** `/sitemap.xml`, écrit par le serveur (gardé une heure) : les pages publiques, les fêtes
+  publiques (avec leur date de dernière modification) et les albums qui ont des photos publiées. Les pages
+  privées (espace bénévoles, réservation en ligne, album sans photo) sont en `noindex`.
+- **`robots.txt`** : laisse lire les images et les documents publics servis par l'API, ferme le reste de l'API,
+  indique le plan du site.
+- **Aperçus** (toute publication hors production, `preprod` compris) : pages en `noindex`, sans lien canonique,
+  `robots.txt` qui ferme tout. Pour les protéger vraiment : *Settings → Deployment Protection* sur Vercel.
+- **Adresse du site** : `SITE_URL`, sinon le domaine de production donné par Vercel. En cas de changement de
+  domaine, mettre la nouvelle adresse dans `SITE_URL` et faire rediriger l'ancienne de façon **permanente**
+  (*Settings → Domains* → *Redirect to*, code 308), puis déclarer le plan du site dans la
+  [Search Console](https://search.google.com/search-console).
 
 ## Où sont gardées les données
 
@@ -204,11 +233,12 @@ bord Vercel (*Storage*).
 ```bash
 npm install
 npm run dev        # construit le site puis l'ouvre sur http://localhost:3000
-npm test           # tests du back-end
+npm test           # tests du back-end et des pages
 npm run maquettes  # génère les maquettes dans maquettes/ (dossier non versionné)
 ```
 
-En local, les données sont gardées dans `.local-data/`. Les codes d'accès se définissent par les variables
+Le serveur local suit les adresses de `vercel.json` : les pages publiques y sont écrites à chaque visite,
+comme en ligne. En local, les données sont gardées dans `.local-data/`. Les codes d'accès se définissent par les variables
 d'environnement `CODE_BENEVOLE`, `CODE_BUREAU` et `CODE_SECOURS` (voir `scripts/serve.mjs` pour les valeurs
 par défaut du serveur local, à ne jamais réutiliser en production).
 
@@ -218,15 +248,18 @@ par défaut du serveur local, à ne jamais réutiliser en production).
 content/     les contenus (JSON)
 src/         pages, navigation, espace bénévoles, styles, polices, dessins
 scripts/     construction du site (build-site.mjs), serveur local, maquettes
-serveur/     le back-end : sessions, règles du planning, formulaires, stockage
-api/app.js   point d'entrée du back-end sur Vercel
+serveur/     le back-end : sessions, règles du planning, formulaires, stockage, pages publiques (site.js)
+api/app.js   point d'entrée du back-end et des pages publiques sur Vercel
 public/      icônes, image de partage
-tests/       tests du back-end
+tests/       tests du back-end et des pages
 vercel.json  réglages de publication : adresses, en-têtes de sécurité
 ```
 
-`npm run build` écrit le site dans `dist/` : chaque page en HTML complet (lisible sans JavaScript),
-un script et une feuille de style minifiés, le plan du site (`sitemap.xml`), `robots.txt`, le manifeste.
+`npm run build` écrit dans `dist/` les pages qui ne changent pas en HTML complet (mentions légales,
+accessibilité, page d'attente de l'espace bénévoles et de la réservation en ligne, page 404), un script et une
+feuille de style minifiés nommés d'après leur contenu, les images, `robots.txt` et le manifeste. Les autres pages
+et le plan du site sont écrits par le serveur à chaque visite (voir « Référencement »), avec les mêmes outils :
+la construction vérifie qu'ils fonctionnent avant toute publication.
 
 ## Sécurité et vie privée
 
@@ -256,7 +289,7 @@ un script et une feuille de style minifiés, le plan du site (`sitemap.xml`), `r
 
 | Branche | Environnement Vercel | Adresse |
 |---|---|---|
-| `main` | **Production** | `soulaines-sur-aubance.vercel.app` (et domaine propre) |
+| `main` | **Production** | `cdfsoulaines-sur-aubance.vercel.app` (l'ancienne adresse `soulaines-sur-aubance.vercel.app` y redirige ; et domaine propre) |
 | `preprod` | **Preview** (pré-production, recette) | `soulaines-sur-aubance-git-preprod-lucastadyszaks-projects.vercel.app` |
 | autres branches / PR | Preview éphémère | générée par Vercel à chaque push |
 

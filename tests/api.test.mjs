@@ -1439,3 +1439,47 @@ test('événements : documents et liens (PDF…) joints à une fête publique ou
   assert.equal(a.statut, 200);
   assert.equal(a.donnees.association.find(e => e.id === 'pot-des-benevoles').documents, undefined);
 });
+
+test('événements : un document déposé est servi en public (fête publique) ou aux seuls membres (événement privé), et effacé avec la fiche', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  const nadia = await entrer(api, 'ABCD-2345', 'nadia');
+  const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+  const envoi = (octets, nom, cookie = pres) => { const f = new FormData(); f.append('fichier', new Blob([octets]), nom); return api.appel('POST', 'espace/piece', { formData: f, cookie }); };
+  const piece = (await envoi(PDF, 'programme.pdf')).donnees.piece;
+
+  // Pièce inventée ou modifiée : refusée
+  const faux = { ...piece, nom: 'autre.pdf' };
+  const r0 = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee({ documents: [['Doc', '', faux]] }) }, cookie: pres });
+  assert.equal(r0.statut, 400);
+  assert.equal(r0.donnees.champ, 'documents');
+
+  const c = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee({ titre: 'Réunion pièces', documents: [['Programme', '', piece]] }) }, cookie: pres });
+  assert.equal(c.statut, 200);
+  const cree = c.donnees.prives.find(e => e.id === 'reunion-pieces');
+  const url = `/api/evenement-document/${piece.id}`;
+  assert.deepEqual(cree.documents, [['Programme', url]]);
+  assert.ok(!JSON.stringify(cree.documents).includes(piece.jeton), 'le jeton de signature n’est pas conservé');
+
+  // Événement privé : jamais en public, lisible par un bénévole connecté
+  assert.equal((await api.appel('GET', `evenement-document/${piece.id}`)).statut, 401);
+  const lu = await api.appel('GET', `evenement-document/${piece.id}`, { cookie: nadia });
+  assert.equal(lu.statut, 200);
+  assert.equal(lu.entetes.get('content-type'), 'application/pdf');
+  assert.equal((await api.appel('GET', 'evenement-document/pc-inconnu00000-pdf', { cookie: nadia })).statut, 404);
+
+  // Bureau seulement : le bénévole n'y a pas accès
+  await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'reunion-pieces', donnees: fichePrivee({ titre: 'Réunion pièces', visibilite: 'bureau', documents: [['Programme', url]] }) }, cookie: pres });
+  assert.equal((await api.appel('GET', `evenement-document/${piece.id}`, { cookie: nadia })).statut, 403);
+  assert.equal((await api.appel('GET', `evenement-document/${piece.id}`, { cookie: pres })).statut, 200);
+
+  // Retirer le document de la fiche efface le fichier
+  await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'reunion-pieces', donnees: fichePrivee({ titre: 'Réunion pièces', visibilite: 'bureau', documents: [] }) }, cookie: pres });
+  assert.equal((await api.appel('GET', `evenement-document/${piece.id}`, { cookie: pres })).statut, 404);
+
+  // Une adresse de document d'une autre fiche ne peut pas être recopiée
+  const p2 = (await envoi(PDF, 'autre.pdf')).donnees.piece;
+  await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'reunion-pieces', donnees: fichePrivee({ titre: 'Réunion pièces', visibilite: 'bureau', documents: [['Autre', '', p2]] }) }, cookie: pres });
+  const vole = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fichePrivee({ titre: 'Autre fiche', documents: [['Copie', `/api/evenement-document/${p2.id}`]] }) }, cookie: pres });
+  assert.equal(vole.statut, 400);
+});

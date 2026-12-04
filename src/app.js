@@ -81,7 +81,10 @@ const obsOnglets = 'ResizeObserver' in window
   ? new ResizeObserver(([e]) => document.body.style.setProperty('--onglets-h', `${Math.ceil(e.target.getBoundingClientRect().height)}px`))
   : null;
 
-/* ---------- Titre, description et indexation (site) ---------- */
+/* ---------- Titre, description et indexation (site) ----------
+   Comme la page écrite par le serveur (serveur/site.js) : lien canonique seulement sur une page indexable,
+   jamais d'indexation sur une page privée ou introuvable, ni sur un aperçu (publication hors production). */
+const APERCU = document.documentElement.dataset.apercu === '1';
 function majMeta(chemin, m) {
   if (!URLS_CHEMIN) return;
   const balise = (selecteur, creer) => {
@@ -90,9 +93,12 @@ function majMeta(chemin, m) {
     return e;
   };
   balise('meta[name="description"]', () => Object.assign(document.createElement('meta'), { name: 'description' })).content = m.description;
-  balise('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' })).href = `${SITE_URL || location.origin}${chemin ? `/${chemin}` : '/'}`;
+  const indexable = !m.privee && !APERCU;
+  const canonique = document.head.querySelector('link[rel="canonical"]');
+  if (indexable && SITE_URL) balise('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' })).href = `${SITE_URL}${chemin ? `/${chemin}` : '/'}`;
+  else if (canonique) canonique.remove();
   const robots = document.head.querySelector('meta[name="robots"]');
-  if (m.privee) balise('meta[name="robots"]', () => Object.assign(document.createElement('meta'), { name: 'robots' })).content = 'noindex';
+  if (!indexable) balise('meta[name="robots"]', () => Object.assign(document.createElement('meta'), { name: 'robots' })).content = 'noindex';
   else if (robots) robots.remove();
 }
 

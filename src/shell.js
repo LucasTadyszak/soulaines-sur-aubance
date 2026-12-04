@@ -218,7 +218,7 @@ function metaDe(chemin) {
     const e = evt(m[1]);
     if (e) {
       // « Concours de cartes le samedi 23 janvier 2027 à 14 h, Salle des fêtes, Soulaines-sur-Aubance. » puis le résumé
-      const quoi = e.categorie && e.categorie !== 'Événement' ? `${e.categorie} le ${dateLongue(e.date)}` : cap(dateLongue(e.date));
+      const quoi = e.categorie && e.categorie !== 'Événement' ? `${cap(e.categorie)} le ${dateLongue(e.date)}` : cap(dateLongue(e.date));
       // « Dans les rues du bourg » se lit au milieu de la phrase : « … à 15 h, dans les rues du bourg, Soulaines-sur-Aubance. »
       const lieu = String(e.lieu || '').replace(/^(Dans|Sur|Sous|Au|Aux|En|Devant|Derrière|Autour|Près|Chez|Entre|Départ|Rendez-vous)\b/, x => x.toLowerCase());
       const ou = /soulaines/i.test(lieu) ? lieu : `${lieu}, ${VILLE}`;

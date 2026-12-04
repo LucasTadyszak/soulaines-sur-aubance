@@ -200,7 +200,8 @@ export function creerRendu({ siteUrl = '', production = true } = {}) {
       // Les données qui ont servi à écrire la page : le script s'en sert pour son premier affichage, identique à la page reçue
       SCRIPTS: (donnees ? `<script type="application/json" id="donnees-page">${jsonDansPage(donnees)}</script>\n` : '') + `<script src="${a.script}" defer></script>`,
     });
-    return page.replace('<html lang="fr">', `<html lang="fr" data-pre="1"${siteUrl ? ` data-site="${attr(siteUrl)}"` : ''}>`);
+    // data-apercu : publication hors production, que le script ne rend jamais indexable (voir majMeta dans src/app.js)
+    return page.replace('<html lang="fr">', `<html lang="fr" data-pre="1"${siteUrl ? ` data-site="${attr(siteUrl)}"` : ''}${production ? '' : ' data-apercu="1"'}>`);
   }
 
   /* Une page complète.

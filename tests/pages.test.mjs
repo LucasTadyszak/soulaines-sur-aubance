@@ -119,6 +119,10 @@ test('pages publiques : une fête créée par le bureau a aussitôt sa page ; un
   assert.equal(p.statut, 200);
   assert.ok(p.html.includes('<title>Crêpes &amp; cidre, 20 février 2027'), 'titre échappé');
   assert.match(descriptionDe(p.html), /^Repas le samedi 20 février 2027 à 19 h, Salle des fêtes, Soulaines-sur-Aubance\. Des crêpes/);
+  // Catégorie saisie en minuscules, lieu qui commence par « Dans » : la phrase reste correcte
+  const m = await s.api('POST', 'espace/evenement/modifier', { corps: { id: c.donnees.id, donnees: fiche({ titre: 'Crêpes & cidre', categorie: 'repas', lieu: 'Dans la cour de l’école' }) }, cookie: pres });
+  assert.equal(m.statut, 200);
+  assert.match(descriptionDe((await s.page(`evenement/${c.donnees.id}`)).html), /^Repas le samedi 20 février 2027 à 19 h, dans la cour de l’école, Soulaines-sur-Aubance\. /);
 
   const prive = await s.api('POST', 'espace/evenement/creer', { corps: { donnees: { visibilite: 'benevoles', titre: 'Réunion de préparation', date: '2027-02-10', debut: '18:30', fin: '20:00', lieu: 'Mairie', resume: 'On prépare la soirée crêpes.', deroule: [] } }, cookie: pres });
   assert.equal(prive.statut, 200);
@@ -195,6 +199,8 @@ test('aperçus (branches de travail) : jamais indexés, robots.txt fermé', asyn
   assert.ok(noindex(r.html));
   assert.equal(canonique(r.html), undefined);
   assert.equal(r.entetes.get('x-robots-tag'), 'noindex');
+  assert.ok(r.html.includes(' data-apercu="1"'), 'le script garde la page hors index');
+  assert.ok(!(await site().page('/')).html.includes('data-apercu'), 'en production : rien');
   assert.equal((await s.page('sitemap.xml')).entetes.get('x-robots-tag'), 'noindex');
   assert.equal(robotsTxt({ siteUrl: SITE, production: false }), 'User-agent: *\nDisallow: /\n');
   assert.equal(enProduction({ VERCEL_ENV: 'preview' }), false);

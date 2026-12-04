@@ -188,6 +188,10 @@ test('chaque page du plan du site : un seul H1, titre de 80 caractères au plus,
       const bloc = lire(html, new RegExp(`<${zone}[^>]*>([\\s\\S]*?)</${zone}>`));
       assert.ok(bloc && !/<h[1-6][\s>]/.test(bloc), `${loc} : titre dans <${zone}>`);
     }
+    // Titres dans l'ordre : pas de h3 sans h2 avant, etc.
+    const niveaux = [...html.slice(html.indexOf('<main'), html.indexOf('</main>')).matchAll(/<h([1-6])[\s>]/g)].map(m => Number(m[1]));
+    assert.equal(niveaux[0], 1, `${loc} : le H1 d’abord`);
+    assert.ok(niveaux.every((n, i) => !i || n <= niveaux[i - 1] + 1), `${loc} : niveau de titre sauté (${niveaux.join(' ')})`);
     if (chemin) assert.match(html, /<nav class="wrap fil"[^>]*><ol><li><a href="\/">/, `${loc} : fil d’Ariane`);
   }
 });

@@ -18,7 +18,7 @@ import { creerJournal, MOIS, nomMois } from './journal.js';
 import { chercherLogo } from './logo.js';
 import { FICHIER_PARTENAIRES, MAX_PARTENAIRES, IMAGE_PARTENAIRE, documentInitial as partenairesInitial, fabriquerPartenaire, partenairesPublics } from './partenaires.js';
 import { FICHIER_ALBUMS, MAX_ALBUMS, documentInitial as albumsInitial, fabriquerAlbum, albumsManuels } from './albums.js';
-import { FICHIER_EVENEMENTS, documentInitial, albumsDesFetes, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, associationPubliques, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
+import { FICHIER_EVENEMENTS, documentInitial, albumsDesFetes, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, associationPubliques, estPublic, fichiersDocuments, DOC_PREFIXE, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
 
 const FICHIER_ETAT = 'espace/etat.json';
 const FICHIER_BOITE = 'espace/boite.json';
@@ -698,6 +698,31 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     } });
   }
 
+  /* Document joint à un événement : public si la fête l'est, sinon réservé à ceux qui voient l'événement (bureau, bénévoles) */
+  async function lireDocumentEvenement(request, id) {
+    if (!PIECE_ID.test(id)) return erreur('introuvable');
+    const adresse = DOC_PREFIXE + id;
+    const liste = (await lireEvenements()).liste;
+    const e = liste.find(x => (x.documents || []).some(d => d[1] === adresse));
+    if (!e) return erreur('introuvable');
+    const publique = estPublic(e);
+    if (!publique) {
+      const s = await session(request);
+      if (!s || !s.membre) return reponse(401, { erreur: 'session' });
+      if (!privesPour([e], s.role).length) return erreur('interdit');
+    }
+    const p = await stockage.lireOctets(`pieces/${id.replace(/-([a-z]+)$/, '.$1')}`);
+    if (!p) return erreur('introuvable');
+    const ext = id.split('-').pop();
+    const type = PIECES[ext].type || TYPES_BUREAU[ext];
+    const enLigne = ['jpg', 'png', 'pdf'].includes(ext);
+    const nom = e.documents.find(d => d[1] === adresse)[0].replace(/[^\w .()-]+/g, '').trim() || 'document';
+    return new Response(p.octets, { status: 200, headers: {
+      'Content-Type': type, 'Cache-Control': publique ? 'public, max-age=300' : 'private, max-age=300', 'X-Content-Type-Options': 'nosniff',
+      'Content-Disposition': `${enLigne ? 'inline' : 'attachment'}; filename="${nom}.${ext}"`, 'Content-Security-Policy': "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
+    } });
+  }
+
   async function photo(request, id) {
     const s = await session(request);
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
@@ -749,22 +774,25 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     let fait = null;
     let champ = null;
     const aEffacer = [];   // images devenues inutiles
+    const aEffacerDocs = [];   // documents joints devenus inutiles
     const r = await modifier(FICHIER_EVENEMENTS, documentInitial, async doc => {
       acteur = { id: s.membre, prenom: s.compte.prenom, role: 'bureau', fonction: s.compte.fonction };
       const k = typeof b.id === 'string' ? doc.liste.findIndex(x => x.id === b.id) : -1;
       if (action === 'creer') {
         if (doc.liste.length >= MAX_EVENEMENTS) return { erreur: 'plein' };
-        const f = fabriquerFiche(b.donnees);
+        const f = fabriquerFiche(b.donnees, null, verifierPiece);
         if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
         f.fiche.id = identifiantLibre(f.fiche.titre, f.fiche.date, doc.liste);
         doc.liste.push(f.fiche);
         fait = { action: 'evenement.creer', cible: { type: 'evenement', id: f.fiche.id, nom: f.fiche.titre }, detail: `prévue le ${f.fiche.date.split('-').reverse().join('/')}${f.fiche.visibilite ? (f.fiche.visibilite === 'association' ? ' (rubrique Association du site)' : ` (privé : ${f.fiche.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'})`) : ''}` };
       } else if (action === 'modifier') {
         if (k < 0) return { erreur: 'introuvable' };
-        const f = fabriquerFiche(b.donnees, doc.liste[k]);
+        const f = fabriquerFiche(b.donnees, doc.liste[k], verifierPiece);
         if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
         const champs = champsModifies(doc.liste[k], f.fiche);
         if (doc.liste[k].image && doc.liste[k].image !== f.fiche.image) aEffacer.push(doc.liste[k].image);
+        const gardes = fichiersDocuments(f.fiche);
+        aEffacerDocs.push(...fichiersDocuments(doc.liste[k]).filter(i => !gardes.includes(i)));
         doc.liste[k] = f.fiche;
         fait = { action: 'evenement.modifier', cible: { type: 'evenement', id: f.fiche.id, nom: f.fiche.titre }, detail: champs.length ? `modifié : ${champs.join(', ')}` : 'aucun changement' };
       } else {
@@ -773,6 +801,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
         if (present && b.avecPlanning !== true) return { erreur: 'planning' };
         const [sup] = doc.liste.splice(k, 1);
         if (sup.image) aEffacer.push(sup.image);
+        aEffacerDocs.push(...fichiersDocuments(sup));
         fait = { action: 'evenement.supprimer', cible: { type: 'evenement', id: sup.id, nom: sup.titre }, detail: `prévue le ${sup.date.split('-').reverse().join('/')}` };
       }
       doc.liste.sort((x, y) => x.date.localeCompare(y.date));
@@ -784,6 +813,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (r.erreur) return reponse(STATUTS[r.erreur] || 400, { erreur: r.erreur, ...(champ ? { champ } : {}) });
     await journal.noter({ qui: acteur, ...fait });
     if (aEffacer.length) { try { await stockage.supprimer(aEffacer.map(i => `evenements/${i}.jpg`)); } catch (e) { /* une image orpheline est sans conséquence */ } }
+    if (aEffacerDocs.length) { try { await stockage.supprimer(aEffacerDocs.map(i => `pieces/${i.replace(/-([a-z]+)$/, '.$1')}`)); } catch (e) { /* un fichier orphelin est sans conséquence */ } }
     if (action === 'supprimer' && b.avecPlanning === true) {
       // Le planning des bénévoles disparaît avec la fête (ce que la personne a confirmé)
       const p = await modifier(FICHIER_ETAT, etatInitial, e => (e.orga[b.id] ? OPERATIONS['manifestation-supprimer'](e, { eid: b.id }) : {}));
@@ -947,6 +977,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
       if ((pp = chemin.match(/^photo\/([\w-]+)$/)) && methode === 'GET') return await photoPublique(pp[1]);
       if (chemin === 'espace/photos' && methode === 'POST') return await decisionPhotos(request);
       if (chemin === 'espace/piece' && methode === 'POST') return await envoyerPiece(request);
+      let dv;
+      if ((dv = chemin.match(/^evenement-document\/([\w-]+)$/)) && methode === 'GET') return await lireDocumentEvenement(request, dv[1]);
       let pc;
       if ((pc = chemin.match(/^espace\/piece\/([\w-]+)$/)) && methode === 'GET') return await lirePiece(request, pc[1]);
       if (chemin === 'espace/photos-album' && methode === 'POST') return await albumPhotos(request);

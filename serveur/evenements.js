@@ -24,6 +24,9 @@ export const ILLUSTRATIONS = ['cartes', 'rando', 'boules', 'guitare', 'lampions'
 export const COULEURS = ['terre', 'vert', 'creme'];
 export const MAX_EVENEMENTS = 80;
 export const MAX_DOCUMENTS = 5;
+// Un document envoyé depuis l'ordinateur est servi à cette adresse (voir lireDocumentEvenement dans app.js)
+export const DOC_PREFIXE = '/api/evenement-document/';
+export const fichiersDocuments = e => ((e && e.documents) || []).map(x => x[1]).filter(u => u.startsWith(DOC_PREFIXE)).map(u => u.slice(DOC_PREFIXE.length));
 export const IMAGE_ID = /^[\w-]{8,40}$/;
 
 /* Qui voit une fête : « public » (le site, par défaut quand rien n'est indiqué), « association » (la rubrique
@@ -99,7 +102,7 @@ export function identifiantLibre(titre, date, liste) {
 
 /* Valide les champs saisis et renvoie la fiche, ou { erreur, champ }.
    existante : la fiche en cours de modification (garde son identifiant et les champs non saisis). */
-export function fabriquerFiche(d, existante = null) {
+export function fabriquerFiche(d, existante = null, verifierPiece = () => false) {
   const ko = champ => ({ erreur: 'invalide', champ });
   if (!d || typeof d !== 'object') return ko('donnees');
   // Visibilité : celle qu'on indique, sinon celle de la fiche modifiée, sinon le site public
@@ -149,6 +152,17 @@ export function fabriquerFiche(d, existante = null) {
       for (const l of d.documents) {
         if (!Array.isArray(l)) return ko('documents');
         const nom = texte(l[0], 1, 60);
+        // Fichier envoyé à l'instant (pièce signée par le serveur) ou déjà joint à cette fiche : on garde seulement son adresse
+        if (l[2] && typeof l[2] === 'object') {
+          if (!nom || !verifierPiece(l[2])) return ko('documents');
+          documents.push([nom, DOC_PREFIXE + l[2].id]);
+          continue;
+        }
+        if (typeof l[1] === 'string' && l[1].startsWith(DOC_PREFIXE)) {
+          if (!nom || !existante || !(existante.documents || []).some(x => x[1] === l[1])) return ko('documents');
+          documents.push([nom, l[1]]);
+          continue;
+        }
         const adresse = lienHttps(l[1]);
         if (adresse.erreur) return ko('documents');
         if (!nom && !adresse.valeur) continue;

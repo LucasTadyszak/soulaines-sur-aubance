@@ -1070,14 +1070,66 @@ function lireDeroule(f) {
     return x.hm ? [h, x.t, x.jour || null, x.hm] : [h, x.t];
   });
 }
-// Documents et liens : lignes [nom, adresse] ; une ligne vide est ignorée
+// Documents et liens : lignes [nom, adresse] (lien ou fichier déjà joint) ou [nom, '', pièce] (fichier envoyé à l'instant)
 function lireDocuments(f) {
-  return $$('#ev-documents .ligne-doc', f).map(l => [$('.doc-nom', l).value.trim(), $('.doc-url', l).value.trim()]).filter(([n, u]) => n || u);
+  return $$('#ev-documents .ligne-doc', f).map(l => {
+    const nom = $('.doc-nom', l).value.trim();
+    if (l.dataset.piece) return [nom, '', JSON.parse(l.dataset.piece)];
+    if (l.dataset.fichier) return [nom, l.dataset.url];
+    return [nom, $('.doc-url', l).value.trim()];
+  }).filter(([n, u, p]) => n || u || p);
 }
-const documentsValides = docs => docs.length <= 5 && docs.every(([n, u]) => n && /^https:\/\/[^\s/]+/.test(u) && u.length <= 300);
+const documentsValides = docs => docs.length <= 5 && docs.every(([n, u, p]) => n && (p || u.startsWith('/api/evenement-document/') || (/^https:\/\/[^\s/]+/.test(u) && u.length <= 300)));
 function majAjoutDocument(f) {
-  $('[data-action="doc-ajouter"]', f).hidden = $$('#ev-documents .ligne-doc', f).length >= 5;
+  const plein = $$('#ev-documents .ligne-doc', f).length >= 5;
+  $('[data-action="doc-ajouter"]', f).hidden = plein;
+  $('#ev-doc-depot', f).hidden = plein;
 }
+// Dépose un ou plusieurs fichiers (glisser-déposer ou « Choisir un fichier ») : chacun est envoyé, puis devient une ligne du formulaire
+async function deposerDocuments(f, fichiers) {
+  const zone = $('#ev-doc-depot', f);
+  const err = $('#ev-doc-depot-err', f);
+  const dire = t => { err.textContent = t; err.hidden = !t; };
+  const taille = o => o < 1024 * 1024 ? `${Math.max(1, Math.round(o / 1024))} Ko` : `${(o / 1048576).toFixed(1).replace('.', ',')} Mo`;
+  dire('');
+  const liste = $('#ev-documents .doc-editeur', f);
+  for (const fichier of fichiers) {
+    if ($$('#ev-documents .ligne-doc', f).length >= 5) { dire('5 documents au plus : retirez-en un pour en ajouter.'); break; }
+    if (fichier.size > 5 * 1024 * 1024) { dire(`« ${fichier.name} » dépasse 5 Mo.`); continue; }
+    const corps = new FormData();
+    corps.append('fichier', fichier, fichier.name);
+    zone.setAttribute('aria-busy', 'true');
+    const up = await appelApi('POST', '/api/espace/piece', corps);
+    zone.removeAttribute('aria-busy');
+    if (up.statut === 401) { sessionExpiree(); return; }
+    if (!up.ok) { dire(up.erreur === 'type' ? `« ${fichier.name} » : ce type de fichier n’est pas accepté (PDF, photo JPEG ou PNG, Word, Excel, LibreOffice).` : up.erreur === 'taille' ? `« ${fichier.name} » dépasse 5 Mo.` : MESSAGES_ERREUR.reseau); continue; }
+    liste.insertAdjacentHTML('beforeend', ligneDoc([fichier.name.replace(/\.[^.]+$/, '').slice(0, 60), '', up.donnees.piece, `${fichier.name} · ${taille(fichier.size)}`]));
+    majAjoutDocument(f);
+  }
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'ev-doc-fichier') return;
+  const f = ev.target.closest('form');
+  if (f) deposerDocuments(f, [...ev.target.files]).then(() => { ev.target.value = ''; });
+});
+['dragenter', 'dragover'].forEach(nom => document.addEventListener(nom, ev => {
+  const d = ev.target.closest && ev.target.closest('#ev-doc-depot');
+  if (!d) return;
+  ev.preventDefault();
+  d.classList.add('depot--survol');
+}));
+document.addEventListener('dragleave', ev => {
+  const d = ev.target.closest && ev.target.closest('#ev-doc-depot');
+  if (d && !d.contains(ev.relatedTarget)) d.classList.remove('depot--survol');
+});
+document.addEventListener('drop', ev => {
+  const d = ev.target.closest && ev.target.closest('#ev-doc-depot');
+  if (!d) return;
+  ev.preventDefault();
+  d.classList.remove('depot--survol');
+  const f = d.closest('form');
+  if (f && ev.dataTransfer.files.length) deposerDocuments(f, [...ev.dataTransfer.files]);
+});
 function ajouterDocument(f) {
   const liste = $('#ev-documents .doc-editeur', f);
   liste.insertAdjacentHTML('beforeend', ligneDoc());

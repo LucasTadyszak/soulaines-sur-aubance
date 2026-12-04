@@ -1616,18 +1616,29 @@ const champDeroule = (lignes, libelle = 'Déroulé') => `<div class="champ champ
     <ol class="deroule-editeur">${lignes.map(ligneDeroule).join('')}</ol>
     <button class="btn btn--contour btn--petit" type="button" data-action="deroule-ajouter">${ICO.plus} Ajouter un moment</button></div>
   <p class="erreur" id="ev-deroule-err" hidden>Chaque moment a besoin d’une heure et d’une description : remplissez-les ou retirez la ligne.</p></div>`;
-// Documents et liens : une ligne par document (libellé + adresse https), à ajouter ou retirer
-const ligneDoc = ([nom = '', url = ''] = []) => `<li class="ligne-doc">
+// Documents et liens : une ligne par document, soit un lien (nom + adresse https), soit un fichier déposé (nom seulement)
+const DOC_PREFIXE = '/api/evenement-document/';
+const ligneDoc = ([nom = '', url = '', piece = null, etiquette = ''] = []) => {
+  const fichier = !!piece || url.startsWith(DOC_PREFIXE);
+  const type = (piece ? piece.id : url).split('-').pop().toUpperCase();
+  return `<li class="ligne-doc${fichier ? ' ligne-doc--fichier' : ''}"${fichier ? ` data-fichier="1" data-url="${val(piece ? '' : url)}" data-piece="${val(piece ? JSON.stringify(piece) : '')}"` : ''}>
   <div class="champ ld-texte"><label>Nom du document<input type="text" class="doc-nom" value="${val(nom)}" maxlength="60" placeholder="Programme (PDF)"></label></div>
-  <div class="champ ld-texte"><label>Adresse du document<input type="url" class="doc-url" value="${val(url)}" maxlength="300" placeholder="https://" inputmode="url" autocomplete="off"></label></div>
+  ${fichier
+    ? `<div class="champ ld-texte doc-fichier"><span class="doc-fichier__lib">Fichier joint</span><span class="doc-fichier__nom">${ICO.externe} ${echapper(etiquette || `Document ${type}`)}</span></div>`
+    : `<div class="champ ld-texte"><label>Adresse du document<input type="url" class="doc-url" value="${val(url)}" maxlength="300" placeholder="https://" inputmode="url" autocomplete="off"></label></div>`}
   <button class="btn-icone ld-suppr" type="button" data-action="doc-retirer">${ICO.corbeille}<span class="sr-only">Retirer ce document</span></button>
 </li>`;
+};
 const champDocuments = (docs = []) => `<div class="champ champ--deroule champ--docs"><span class="etiquette" id="ev-documents-titre">Documents et liens <span class="facultatif">(facultatif)</span></span>
-  <p class="aide">PDF, affiche, compte rendu… : collez l’adresse du fichier (Google Drive, site de l’association…). Elle doit commencer par https://</p>
   <div id="ev-documents" tabindex="-1" role="group" aria-labelledby="ev-documents-titre" aria-describedby="ev-documents-err">
-    <ol class="deroule-editeur doc-editeur">${docs.map(ligneDoc).join('')}</ol>
-    <button class="btn btn--contour btn--petit" type="button" data-action="doc-ajouter"${docs.length >= 5 ? ' hidden' : ''}>${ICO.plus} Ajouter un document</button></div>
-  <p class="erreur" id="ev-documents-err" hidden>Chaque document a besoin d’un nom et d’une adresse commençant par https:// : remplissez-les ou retirez la ligne.</p></div>`;
+    <div class="depot depot--doc" id="ev-doc-depot"${docs.length >= 5 ? ' hidden' : ''}>
+      <div class="depot__texte"><p class="depot__titre">Glissez un document ici</p><span class="meta">PDF, photo, Word, Excel, LibreOffice : 5 Mo au plus</span></div>
+      <label class="btn btn--contour btn--petit depot__choix"><input type="file" id="ev-doc-fichier" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,.pptx,.odt,.ods,.odp" multiple class="sr-only"> ${ICO.plus} Choisir un fichier</label>
+    </div>
+    <p class="erreur" id="ev-doc-depot-err" role="alert" hidden></p>
+    <ol class="deroule-editeur doc-editeur">${docs.map(d => ligneDoc(d)).join('')}</ol>
+    <button class="btn btn--contour btn--petit" type="button" data-action="doc-ajouter"${docs.length >= 5 ? ' hidden' : ''}>${ICO.plus} Ajouter un lien</button></div>
+  <p class="erreur" id="ev-documents-err" hidden>Chaque document a besoin d’un nom (et, pour un lien, d’une adresse commençant par https://) : remplissez-les ou retirez la ligne.</p></div>`;
 // Documents d'une fiche, affichés (site public ou espace) : liens vers des adresses https
 const blocDocuments = e => e.documents && e.documents.length ? `<h2 class="titre-bloc espace-haut-l">Documents</h2>
       <ul class="docs espace-haut">${e.documents.map(([nom, url]) => `<li><a class="lien-ico" href="${echapper(url)}" target="_blank" rel="noopener">${ICO.externe} ${echapper(nom)}<span class="sr-only"> (nouvel onglet)</span></a></li>`).join('')}</ul>` : '';

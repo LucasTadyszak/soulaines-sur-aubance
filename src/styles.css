@@ -1265,6 +1265,12 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
 .ligne-doc input { min-width: 0; min-height: 46px; font-size: 1rem; padding: 8px 12px; font-weight: 400; }
 .ligne-doc .champ:first-child { grid-area: nom; } .ligne-doc .champ:nth-child(2) { grid-area: url; } .ligne-doc .ld-suppr { grid-area: suppr; justify-self: end; }
 @media (min-width: 640px) { .ligne-doc { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 48px; grid-template-areas: "nom url suppr"; } }
+.depot.depot--doc { grid-template-columns: 1fr; justify-items: center; text-align: center; margin: 0 0 12px; }
+.depot.depot--doc .depot__texte { justify-items: center; }
+.depot.depot--doc[hidden] { display: none; }
+.doc-fichier { display: grid; gap: 6px; align-content: end; min-height: 46px; }
+.doc-fichier__lib { font-size: .875rem; font-weight: 600; }
+.doc-fichier__nom { display: flex; align-items: center; gap: 8px; min-height: 46px; font-size: .9375rem; color: var(--gris); overflow-wrap: anywhere; }
 .docs { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 
 /* Illustration d'une fête : image envoyée par le bureau, zone de dépôt et aperçu */

@@ -217,6 +217,8 @@ les fêtes du stockage : une fête créée ou modifiée est aussitôt visible, y
   domaine, mettre la nouvelle adresse dans `SITE_URL` et faire rediriger l'ancienne de façon **permanente**
   (*Settings → Domains* → *Redirect to*, code 308), puis déclarer le plan du site dans la
   [Search Console](https://search.google.com/search-console).
+- **Validation de la Search Console** : `public/google9c1e7fe67c1540f3.html`, publié à la racine du site.
+  **Ne pas le supprimer** : Google vérifie régulièrement sa présence, et le site perdrait sa validation.
 
 ## Où sont gardées les données
 

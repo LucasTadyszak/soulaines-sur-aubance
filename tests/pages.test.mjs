@@ -245,3 +245,10 @@ test('stockage : non relié, les pages s’affichent avec content/ ; en panne, e
     console.error = erreur;
   }
 });
+
+test('Search Console : le fichier de validation de Google est publié tel quel (ne jamais le supprimer)', () => {
+  // Google vérifie régulièrement sa présence : sans lui, le site perd sa validation dans la Search Console
+  const f = new URL('../public/google9c1e7fe67c1540f3.html', import.meta.url);
+  assert.equal(fs.readFileSync(f, 'utf8'), 'google-site-verification: google9c1e7fe67c1540f3.html');
+  assert.ok(!/Disallow: \/(\n|$)/.test(robotsTxt({ siteUrl: SITE, production: true })), 'robots.txt le laisse lire');
+});

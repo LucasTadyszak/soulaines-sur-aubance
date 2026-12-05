@@ -1791,6 +1791,10 @@ label.avancement::after { content: ''; position: absolute; right: 10px; top: 50%
 .champ-euros { position: relative; display: flex; align-items: center; max-width: 220px; }
 .champ-euros input { width: 100%; padding-right: 40px; }
 .champ-euros span { position: absolute; right: 16px; font-weight: 600; color: var(--gris); pointer-events: none; }
+/* Adresse d'une page : le début (site/evenement/) devant le champ, qui passe dessous sur téléphone */
+.champ-prefixe { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.champ-prefixe span { color: var(--gris); font-size: .9em; overflow-wrap: anywhere; }
+.champ-prefixe input { flex: 1 1 14rem; min-width: 0; }
 
 /* Planning : événements à venir qui n'ont pas encore de planning (bureau) */
 .orga__liste-titre { margin: 18px 4px 8px; font-size: .8125rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--gris); }

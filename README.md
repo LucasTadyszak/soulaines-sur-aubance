@@ -197,6 +197,12 @@ les fêtes du stockage : une fête créée ou modifiée est aussitôt visible, y
 - **Titres et descriptions** propres à chaque page (`metaDe` dans `src/shell.js`) : les mots-clés d'abord,
   80 caractères au plus pour le titre, 150 à 160 pour la description. Pour une fête : son nom et sa date, puis
   la catégorie, l'heure, le lieu et le début de la description.
+- **Réglage à la main, fête par fête** (*Événements* → la fête → rubrique *4. Référencement*, fêtes du village
+  seulement) : le bureau peut écrire le titre (70 caractères au plus, gardé tel quel) et la description
+  (160 au plus) ; laissés vides, ils sont calculés comme ci-dessus (l'exemple s'affiche en gris dans le champ).
+  On y change aussi l'**adresse de la page** (`/evenement/…`) : l'ancienne reste réservée et redirige de façon
+  permanente (308) vers la nouvelle, de même que l'album (`/album/ancienne-AAAA`) ; le planning et les photos
+  envoyées suivent. Champs `seoTitre`, `seoDescription` et `anciennes` de la fiche (`serveur/evenements.js`).
 - **Données structurées** (JSON-LD, le format recommandé par Google) : `Organization` et `WebSite` sur
   l'accueil, `Event` (dates, lieu, tarif, ouverture des réservations) sur chaque fiche, `BreadcrumbList` avec
   le fil d'Ariane visible.

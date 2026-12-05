@@ -310,19 +310,40 @@ function decalageParis(date, heure = '12:00') {
 }
 const dateHeure = (date, heure) => (heure ? `${date}T${heure}:00${decalageParis(date, heure)}` : date);
 
+/* Le lieu d'une fête pour les moteurs : « Salle Henri Cortequisse située au 4, rue de l’Aubance »
+   donne la salle d'un côté et la rue de l'autre ; sans numéro et rue reconnus, le lieu reste entier */
+const VOIE = /\b\d+\s*(?:bis|ter)?\s*,?\s*(?:rue|route|place|chemin|allée|avenue|impasse|boulevard|square|quai|cours)\s.*$/i;
+function lieuStructure(lieu = '') {
+  const texte = String(lieu).trim();
+  const voie = texte.match(VOIE);
+  const nom = voie ? texte.slice(0, voie.index).replace(/(?:\s+situé(?:e|s|es)?)?(?:\s+(?:au|aux|à la|à l’|à l'|à|en))?[\s,–-]*$/i, '').trim() : '';
+  return {
+    '@type': 'Place', name: nom || texte,
+    address: { '@type': 'PostalAddress', ...(voie ? { streetAddress: voie[0].trim() } : {}), addressLocality: VILLE, postalCode: '49610', addressCountry: 'FR' },
+  };
+}
+
 function donneesStructurees(chemin) {
   const base = SITE_URL;
   if (!base) return null;   // sans adresse publique, pas d'adresses complètes à donner
   const url = c => `${base}${c ? `/${c}` : '/'}`;
   const noeuds = [];
-  if (chemin === '') {
+  const organisation = { '@id': `${base}/#organisation` };
+  // Qui publie le site : sur l'accueil et sur les pages qui présentent l'association (« Le comité », « Nous contacter »)
+  if (['', 'le-comite', 'contact'].includes(chemin)) {
     noeuds.push({
-      '@type': 'Organization', '@id': `${base}/#organisation`, name: NOM_SITE, url: url(''), logo: `${base}${LOGO}`,
+      '@type': 'Organization', ...organisation, name: NOM_SITE, url: url(''), logo: `${base}${LOGO}`,
+      description: `Association de bénévoles qui organise les fêtes et les animations de ${VILLE} et crée du lien entre les générations.`,
       email: CONTACT.email,
       address: { '@type': 'PostalAddress', streetAddress: CONTACT.adresse, postalCode: CONTACT.ville.slice(0, 5), addressLocality: CONTACT.ville.slice(6), addressCountry: 'FR' },
-      sameAs: [CONTACT.facebook, CONTACT.instagram],
-    }, { '@type': 'WebSite', '@id': `${base}/#site`, name: NOM_SITE, url: url(''), inLanguage: 'fr-FR', publisher: { '@id': `${base}/#organisation` } });
+      areaServed: { '@type': 'City', name: VILLE },
+      contactPoint: { '@type': 'ContactPoint', contactType: 'renseignements', email: CONTACT.email, url: url('contact'), availableLanguage: 'fr' },
+      sameAs: [CONTACT.facebook, CONTACT.instagram].filter(Boolean),
+    });
   }
+  if (chemin === '') noeuds.push({ '@type': 'WebSite', '@id': `${base}/#site`, name: NOM_SITE, url: url(''), inLanguage: 'fr-FR', publisher: organisation });
+  const typePage = { 'le-comite': 'AboutPage', contact: 'ContactPage' }[chemin];
+  if (typePage) noeuds.push({ '@type': typePage, url: url(chemin), name: metaDe(chemin).titre, inLanguage: 'fr-FR', about: organisation });
   let m;
   if ((m = chemin.match(/^evenement\/([\w-]+)$/))) {
     const e = evt(m[1]);
@@ -333,8 +354,8 @@ function donneesStructurees(chemin) {
       '@type': 'Event', name: e.titre, description: resumeTexte(e.resume, true), url: url(chemin),
       startDate: dateHeure(e.date, e.debut), endDate: dateHeure(e.dateFin || e.date, e.fin),
       eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-      location: { '@type': 'Place', name: e.lieu, address: { '@type': 'PostalAddress', addressLocality: VILLE, postalCode: '49610', addressCountry: 'FR' } },
-      organizer: { '@type': 'Organization', name: NOM_SITE, url: url('') },
+      location: lieuStructure(e.lieu),
+      organizer: { '@type': 'Organization', ...organisation, name: NOM_SITE, url: url('') },
       image: [e.image ? `${base}/api/evenement-image/${e.image}` : `${base}/og.png`],
       offers: {
         '@type': 'Offer', price: prix, priceCurrency: 'EUR', url: url(chemin),

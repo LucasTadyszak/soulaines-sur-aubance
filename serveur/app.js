@@ -810,6 +810,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     // Ancienne adresse d'une fiche (ou de son album) : redirection permanente vers l'adresse actuelle
     const nouvelle = donnees && adresseActuelle(route, donnees.evenements, donnees.albums);
     if (nouvelle) {
+      // Vercel ajoute à la réécriture le segment de l'adresse (« ?id=… », voir vercel.json) : il ne doit pas suivre la redirection
+      if (params.get('id') === route.split('/').pop()) params.delete('id');
       const q = params.toString();
       return new Response(null, { status: 308, headers: { Location: `/${nouvelle}${q ? `?${q}` : ''}`, ...cacheCdn('max-age=60') } });
     }

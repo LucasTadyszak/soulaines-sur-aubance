@@ -867,6 +867,9 @@ test('fêtes : titre et description de la page écrits à la main, nouvelle adre
   const r1 = await page('evenement/la-petit-vadrouille');
   assert.equal(r1.statut, 308);
   assert.equal(r1.entetes.get('location'), '/evenement/la-petite-vadrouille');
+  // Comme sur Vercel, qui ajoute « id » à la réécriture : il ne suit pas la redirection, les autres paramètres si
+  const r3 = await api.appel('GET', 'app?_page=evenement/la-petit-vadrouille&id=la-petit-vadrouille&utm_source=affiche');
+  assert.equal(r3.entetes.get('location'), '/evenement/la-petite-vadrouille?utm_source=affiche');
   const r2 = await page('album/la-petit-vadrouille-2026');
   assert.equal(r2.statut, 308);
   assert.equal(r2.entetes.get('location'), '/album/la-petite-vadrouille-2026');

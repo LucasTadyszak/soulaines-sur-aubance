@@ -1168,7 +1168,8 @@ function lireFormEvenement(f) {
     titre: v('titre'), categorie: v('categorie'), type: v('type'), lieu: v('lieu'), date: v('date'), dateFin: v('dateFin') || null, debut: v('debut'), fin: v('fin'), resume: v('resume'), illu: v('illu'), image: v('image') || null,
     gratuit, prix: gratuit ? undefined : prixEuros(v('prix')), tarifs: lignes('tarifs'), helloasso: nettoyerLienHelloAsso(v('helloasso')) || null,
     statut: statut ? statut.value : 'ouvert', ouverture: v('ouverture') || null, ouvertureHeure: v('ouvertureHeure') || null,
-    pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'), lien: v('lien') || null, documents: lireDocuments(f), ...(f.dataset.couleur ? { couleur: f.dataset.couleur } : {}),
+    pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'),
+    ...($('#ev-adresse', f) ? { adresse: v('adresse').replace(/-+/g, '-').replace(/^-|-$/g, ''), seoTitre: v('seoTitre'), seoDescription: v('seoDescription') } : {}), lien: v('lien') || null, documents: lireDocuments(f), ...(f.dataset.couleur ? { couleur: f.dataset.couleur } : {}),
     deroule: lireDeroule(f),
   };
 }
@@ -1177,7 +1178,7 @@ function lireFormEvenement(f) {
 function verifierEvenement(f, donnees, ids = null) {
   const creation = !f.dataset.id;
   const prive = donnees.visibilite === 'benevoles' || donnees.visibilite === 'bureau' || donnees.visibilite === 'association';
-  const public_ = k => !prive || !['pourQui', 'acces', 'prix', 'tarifs', 'helloasso', 'ouverture', 'ouvertureHeure'].includes(k);
+  const public_ = k => !prive || !['pourQui', 'acces', 'prix', 'tarifs', 'helloasso', 'ouverture', 'ouvertureHeure', 'adresse', 'seoTitre', 'seoDescription'].includes(k);
   const regles = [
     ...['titre', 'lieu', 'resume', 'debut'].map(k => [k, !donnees[k]]),
     ...['pourQui', 'acces'].map(k => [k, !donnees[k]]),
@@ -1192,6 +1193,9 @@ function verifierEvenement(f, donnees, ids = null) {
     ['documents', donnees.visibilite !== 'association' && !documentsValides(donnees.documents)],
     ['tarifs', donnees.tarifs.length > 8 || donnees.tarifs.some(t => t.length > 120)],
     ['deroule', donnees.deroule.some(([h, t]) => !h || !t)],
+    ['adresse', donnees.adresse !== undefined && (donnees.adresse.length < 3 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(donnees.adresse))],
+    ['seoTitre', (donnees.seoTitre || '').length > SEO_MAX.seoTitre],
+    ['seoDescription', (donnees.seoDescription || '').length > SEO_MAX.seoDescription],
   ].filter(([k]) => public_(k) && (!ids || ids.includes(k)));
   return regles.filter(([k, ko]) => marquer($(`#ev-${k}`, f), $(`#ev-${k}-err`, f), ko) && ko).map(([k]) => k);
 }
@@ -1226,8 +1230,10 @@ async function enregistrerEvenement(f) {
     toast(`« ${donnees.titre} » est créé : ${ou}. Préparez maintenant son planning.`);
     return;
   }
+  // Nouvelle adresse : son planning l'a suivie sur le serveur, on le relit
+  if (id && r.donnees.id && r.donnees.id !== id) await chargerEtat();
   aller('#/benevoles/evenements');
-  toast(id ? `« ${donnees.titre} » est enregistré : ${ou}.` : `« ${donnees.titre} » est créé : ${ou}.`);
+  toast(id ? `« ${donnees.titre} » est enregistré : ${ou}.${r.donnees.id && r.donnees.id !== id ? ` Nouvelle adresse : /evenement/${r.donnees.id}` : ''}` : `« ${donnees.titre} » est créé : ${ou}.`);
 }
 function confirmerSuppressionEvenement(id) {
   const e = evtTous(id);

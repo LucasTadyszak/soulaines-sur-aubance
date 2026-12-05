@@ -18,7 +18,7 @@ import { creerJournal, MOIS, nomMois } from './journal.js';
 import { chercherLogo } from './logo.js';
 import { FICHIER_PARTENAIRES, MAX_PARTENAIRES, IMAGE_PARTENAIRE, documentInitial as partenairesInitial, fabriquerPartenaire, partenairesPublics } from './partenaires.js';
 import { FICHIER_ALBUMS, MAX_ALBUMS, documentInitial as albumsInitial, fabriquerAlbum, albumsManuels } from './albums.js';
-import { FICHIER_EVENEMENTS, documentInitial, albumsDesFetes, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, associationPubliques, estPublic, fichiersDocuments, DOC_PREFIXE, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
+import { FICHIER_EVENEMENTS, documentInitial, albumsDesFetes, fabriquerFiche, identifiantLibre, adresseLibre, formeAdresse, MAX_ANCIENNES, champsModifies, publiques, privesPour, associationPubliques, estPublic, fichiersDocuments, DOC_PREFIXE, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
 import { creerRendu, adresseDuSite, enProduction } from './site.js';
 
 const FICHIER_ETAT = 'espace/etat.json';
@@ -760,6 +760,23 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   const production = enProduction(env);
   let rendu = null;   // créé à la première page : lecture des sources une fois par instance
 
+  // « evenement/la-petit-vadrouille » → « evenement/la-petite-vadrouille » (et l'album « …-2027 » de même) ; null si rien à rediriger
+  function adresseActuelle(route, evenements = [], albums = []) {
+    const m = /^(evenement|album)\/([\w-]+)$/.exec(route);
+    if (!m) return null;
+    const [, type, id] = m;
+    const parAncienne = x => evenements.find(e => (e.anciennes || []).includes(x));
+    if (type === 'evenement') {
+      if (evenements.some(e => e.id === id)) return null;
+      const e = parAncienne(id);
+      return e ? `evenement/${e.id}` : null;
+    }
+    const a = /^(.+)-(\d{4})$/.exec(id);
+    if (!a || albums.some(x => x.id === id) || evenements.some(e => e.id === a[1])) return null;
+    const e = parAncienne(a[1]);
+    return e ? `album/${e.id}-${a[2]}` : null;
+  }
+
   async function pagePublique(request, url, route) {
     const methode = request.method.toUpperCase();
     if (methode !== 'GET' && methode !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
@@ -790,6 +807,12 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     const params = new URLSearchParams(url.search);
     params.delete('_page');
     params.delete('path');
+    // Ancienne adresse d'une fiche (ou de son album) : redirection permanente vers l'adresse actuelle
+    const nouvelle = donnees && adresseActuelle(route, donnees.evenements, donnees.albums);
+    if (nouvelle) {
+      const q = params.toString();
+      return new Response(null, { status: 308, headers: { Location: `/${nouvelle}${q ? `?${q}` : ''}`, ...cacheCdn('max-age=60') } });
+    }
     const r = rendu.page(PAGES_SERVEUR.test(route) ? route : '404', { donnees, params: params.toString(), maintenant: maintenant() });
     const statut = indisponible ? 503 : r.statut;
     const h = { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' };
@@ -822,6 +845,20 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     return new Response(p.octets, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' } });
   }
 
+  /* Une fiche change d'adresse : son planning et les photos envoyées pour ses albums (« adresse-année ») la suivent */
+  async function suivreAdresse({ avant, apres }) {
+    await modifier(FICHIER_ETAT, etatInitial, e => {
+      if (e.orga[avant] && !e.orga[apres]) { e.orga[apres] = e.orga[avant]; delete e.orga[avant]; }
+      if (e.brouillons && e.brouillons[avant]) { e.brouillons[apres] = true; delete e.brouillons[avant]; }
+      return {};
+    });
+    const album = new RegExp(`^${avant}-(\\d{4})$`);
+    await modifier(FICHIER_BOITE, boiteVide, boite => {
+      for (const l of boite.photos) { const m = album.exec(l.fete || ''); if (m) l.fete = `${apres}-${m[1]}`; }
+      return {};
+    });
+  }
+
   async function evenementOperation(request, action) {
     const s = await session(request);
     if (!s || !s.membre) return reponse(401, { erreur: 'session' });
@@ -834,6 +871,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     let champ = null;
     const aEffacer = [];   // images devenues inutiles
     const aEffacerDocs = [];   // documents joints devenus inutiles
+    let renomme = null;   // { avant, apres } : l'adresse de la fiche a changé
     const r = await modifier(FICHIER_EVENEMENTS, documentInitial, async doc => {
       acteur = { id: s.membre, prenom: s.compte.prenom, role: 'bureau', fonction: s.compte.fonction };
       const k = typeof b.id === 'string' ? doc.liste.findIndex(x => x.id === b.id) : -1;
@@ -849,7 +887,17 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
         if (k < 0) return { erreur: 'introuvable' };
         const f = fabriquerFiche(b.donnees, doc.liste[k], verifierPiece);
         if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
+        /* Nouvelle adresse (/evenement/…) : l'ancienne est gardée et redirige vers la nouvelle (voir pagePublique) */
+        const voulue = typeof b.donnees.adresse === 'string' ? formeAdresse(b.donnees.adresse) : '';
+        if (voulue && voulue !== doc.liste[k].id) {
+          if (!adresseLibre(voulue, doc.liste, doc.liste[k])) { champ = 'adresse'; return { erreur: 'invalide' }; }
+          const avant = doc.liste[k].id;
+          f.fiche.anciennes = [avant, ...(f.fiche.anciennes || []).filter(x => x !== voulue && x !== avant)].slice(0, MAX_ANCIENNES);
+          f.fiche.id = voulue;
+          renomme = { avant, apres: voulue };
+        }
         const champs = champsModifies(doc.liste[k], f.fiche);
+        if (renomme) champs.unshift('adresse');
         if (champs.length) f.fiche.maj = instant; else if (doc.liste[k].maj) f.fiche.maj = doc.liste[k].maj;
         if (doc.liste[k].image && doc.liste[k].image !== f.fiche.image) aEffacer.push(doc.liste[k].image);
         const gardes = fichiersDocuments(f.fiche);
@@ -875,6 +923,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     await journal.noter({ qui: acteur, ...fait });
     if (aEffacer.length) { try { await stockage.supprimer(aEffacer.map(i => `evenements/${i}.jpg`)); } catch (e) { /* une image orpheline est sans conséquence */ } }
     if (aEffacerDocs.length) { try { await stockage.supprimer(aEffacerDocs.map(i => `pieces/${i.replace(/-([a-z]+)$/, '.$1')}`)); } catch (e) { /* un fichier orphelin est sans conséquence */ } }
+    if (renomme) await suivreAdresse(renomme);
     if (action === 'supprimer' && b.avecPlanning === true) {
       // Le planning des bénévoles disparaît avec la fête (ce que la personne a confirmé)
       const p = await modifier(FICHIER_ETAT, etatInitial, e => (e.orga[b.id] ? OPERATIONS['manifestation-supprimer'](e, { eid: b.id }) : {}));

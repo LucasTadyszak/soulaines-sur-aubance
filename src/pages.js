@@ -289,7 +289,7 @@ function pageAccueil() {
   <section class="bandeau">
     ${BANDEAU ? `<img class="bandeau__photo" src="${BANDEAU}"${BANDEAU_SRCSET ? ` srcset="${BANDEAU_SRCSET}" sizes="(max-width: 719px) 140vw, 100vw"` : ''} alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="2296" height="1534" fetchpriority="high">` : ''}
     <div class="wrap bandeau__contenu"><div class="bandeau__bulle">
-      <h1 class="bandeau__titre" id="titre-page" tabindex="-1"><span class="bandeau__sur">${NOM_SITE}</span> Des moments de partage,<br> <span class="bandeau__accent">des souvenirs à créer !</span></h1>
+      <h1 class="bandeau__titre" id="titre-page" tabindex="-1">Des moments de partage,<br> <span class="bandeau__accent">des souvenirs à créer !</span></h1>
     </div></div>
   </section>
 
@@ -427,9 +427,12 @@ function pageEvenement(id) {
       </dl>
       ${e.deroule && e.deroule.length ? `<h2 class="titre-bloc espace-haut-l">Le déroulé</h2>
       <ol class="deroule espace-haut">${e.deroule.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>` : ''}
-      ${blocDocuments(e)}
     </div>
-    <aside class="cote" aria-label="Venir et aider">
+    <aside class="cote" aria-label="Documents, venir et aider">
+      ${e.documents && e.documents.length ? `<div class="panneau-doux panneau-doux--petit">
+        <h2 class="titre-panneau"><b>Documents</b></h2>
+        <ul class="docs">${e.documents.map(([nom, url]) => `<li><a class="lien-ico" href="${echapper(url)}" target="_blank" rel="noopener">${ICO.externe} ${echapper(nom)}<span class="sr-only"> (nouvel onglet)</span></a></li>`).join('')}</ul>
+      </div>` : ''}
       <div class="panneau-doux panneau-doux--petit">
         <p><b>Un coup de main ?</b> ${e.benevoles}</p>
         <a class="lien-ico" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je propose mon aide</a>

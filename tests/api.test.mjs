@@ -27,7 +27,7 @@ function nouveau(extra = {}) {
     const set = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
     let donnees = null;
     const type = r.headers.get('content-type') || '';
-    if (type.includes('json')) donnees = await r.json(); else if (type.startsWith('image/')) donnees = Buffer.from(await r.arrayBuffer());
+    if (type.includes('json')) donnees = await r.json(); else if (type.startsWith('text/html')) donnees = await r.text(); else if (type.startsWith('image/')) donnees = Buffer.from(await r.arrayBuffer());
     return { statut: r.status, donnees, cookie: set.length ? set[0].split(';')[0] : null, entetes: r.headers, set };
   };
   return { appel, dossier, horloge };
@@ -818,6 +818,80 @@ test('fêtes : le bureau crée, modifie et supprime ; le site public suit', asyn
   // on peut supprimer une fête du fichier de départ
   assert.equal((await api.appel('POST', 'espace/evenement/supprimer', { corps: { id: 'ranconte' }, cookie: pres })).statut, 200);
   assert.ok(!(await publics()).evenements.some(e => e.id === 'ranconte'));
+});
+
+test('fêtes : titre et description de la page écrits à la main, nouvelle adresse avec redirection de l’ancienne', async () => {
+  const api = nouveau();
+  const pres = await presidente(api);
+  const page = chemin => api.appel('GET', `app?_page=${encodeURIComponent(chemin)}`);
+  // Une faute dans le nom à la création : l'adresse la garde
+  const fiche = (extra = {}) => ficheType({ titre: 'La Petit Vadrouille', categorie: 'Randonnée', date: '2026-11-01', debut: '09:00', fin: '12:00', gratuit: true, ...extra });
+  const c = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fiche() }, cookie: pres });
+  assert.equal(c.donnees.id, 'la-petit-vadrouille');
+  await api.appel('POST', 'espace/manifestation', { corps: { fete: 'la-petit-vadrouille', modele: 'vide', etapes: [{ titre: 'Balisage', date: '2026-11-01', acces: 'tous', places: 3 }] }, cookie: pres });
+  const f = new FormData();
+  Object.entries({ lot: 'lot-vadrouille-1', n: '1', sur: '1', nom: 'Paul', email: 'paul@exemple.fr', fete: 'la-petit-vadrouille-2026', site: '' }).forEach(([k, v]) => f.append(k, v));
+  f.append('fichier', new Blob([JPEG], { type: 'image/jpeg' }), 'p.jpg');
+  assert.equal((await api.appel('POST', 'photos', { formData: f })).statut, 200);
+
+  // Sans titre ni description écrits : calculés depuis la fiche
+  const auto = await page('evenement/la-petit-vadrouille');
+  assert.match(auto.donnees, /<title>La Petit Vadrouille, 1er novembre 2026 – /);
+  assert.match(auto.donnees, /<meta name="description" content="Randonnée le /);
+
+  // Validations
+  const mal = (extra, champ) => api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'la-petit-vadrouille', donnees: fiche(extra) }, cookie: pres }).then(r => { assert.equal(r.statut, 400, champ); assert.equal(r.donnees.champ, champ); });
+  await mal({ seoTitre: 'x'.repeat(71) }, 'seoTitre');
+  await mal({ seoDescription: 'x'.repeat(161) }, 'seoDescription');
+  await mal({ adresse: 'vagabond' }, 'adresse');
+  await mal({ adresse: 'ab' }, 'adresse');
+
+  const titre = 'La Petite Vadrouille : randonnée à Soulaines';
+  const description = 'Deux boucles balisées de 5 et 12 km au départ de la salle des fêtes, ravitaillement à mi-parcours. Gratuit, ouvert à tous.';
+  const m = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'la-petit-vadrouille', donnees: fiche({ titre: 'La Petite Vadrouille', adresse: 'La Petite Vadrouille', seoTitre: ` ${titre} `, seoDescription: description }) }, cookie: pres });
+  assert.equal(m.statut, 200);
+  assert.equal(m.donnees.id, 'la-petite-vadrouille');
+  const e = m.donnees.evenements.find(x => x.id === 'la-petite-vadrouille');
+  assert.deepEqual(e.anciennes, ['la-petit-vadrouille']);
+  assert.equal(e.seoTitre, titre);
+  assert.ok(!m.donnees.evenements.some(x => x.id === 'la-petit-vadrouille'));
+
+  // La page : le titre tel quel (sans le nom du comité), la description écrite
+  const p = await page('evenement/la-petite-vadrouille');
+  assert.equal(p.statut, 200);
+  assert.ok(p.donnees.includes(`<title>${titre}</title>`));
+  assert.ok(p.donnees.includes(`<meta name="description" content="${description}">`));
+  assert.ok(p.donnees.includes(`<meta property="og:title" content="${titre}">`));
+
+  // L'ancienne adresse et l'ancien album redirigent pour de bon
+  const r1 = await page('evenement/la-petit-vadrouille');
+  assert.equal(r1.statut, 308);
+  assert.equal(r1.entetes.get('location'), '/evenement/la-petite-vadrouille');
+  const r2 = await page('album/la-petit-vadrouille-2026');
+  assert.equal(r2.statut, 308);
+  assert.equal(r2.entetes.get('location'), '/album/la-petite-vadrouille-2026');
+  assert.equal((await page('evenement/inconnue')).statut, 404);
+
+  // Le planning et les photos envoyées suivent la nouvelle adresse
+  const etat = (await api.appel('GET', 'espace/etat', { cookie: pres })).donnees.etat;
+  assert.equal(etat.orga['la-petit-vadrouille'], undefined);
+  assert.equal(etat.orga['la-petite-vadrouille'].length, 1);
+  const boite = JSON.parse(fs.readFileSync(path.join(api.dossier, 'espace', 'boite.json'), 'utf8'));
+  assert.equal(boite.photos.find(l => l.id === 'lot-vadrouille-1').fete, 'la-petite-vadrouille-2026');
+
+  // L'ancienne adresse reste réservée : une nouvelle fête du même nom ne la reprend pas
+  const c2 = await api.appel('POST', 'espace/evenement/creer', { corps: { donnees: fiche({ date: '2027-11-01' }) }, cookie: pres });
+  assert.equal(c2.donnees.id, 'la-petit-vadrouille-2');
+
+  // Sans précision, titre et description gardés ; vides, retour au calcul automatique
+  const garde = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'la-petite-vadrouille', donnees: fiche({ titre: 'La Petite Vadrouille' }) }, cookie: pres });
+  assert.equal(garde.donnees.evenements.find(x => x.id === 'la-petite-vadrouille').seoDescription, description);
+  const vide = await api.appel('POST', 'espace/evenement/modifier', { corps: { id: 'la-petite-vadrouille', donnees: fiche({ titre: 'La Petite Vadrouille', adresse: 'la-petite-vadrouille', seoTitre: '', seoDescription: '' }) }, cookie: pres });
+  const v = vide.donnees.evenements.find(x => x.id === 'la-petite-vadrouille');
+  assert.equal(v.seoTitre, undefined);
+  assert.equal(v.seoDescription, undefined);
+  assert.deepEqual(v.anciennes, ['la-petit-vadrouille'], 'la redirection reste');
+  assert.match((await page('evenement/la-petite-vadrouille')).donnees, /<title>La Petite Vadrouille, 1er novembre 2026 – /);
 });
 
 const fichePrivee = (extra = {}) => ({

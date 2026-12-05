@@ -70,6 +70,16 @@ test('pages publiques : complètes sans JavaScript, avec les fêtes du stockage,
   assert.ok(accueil.html.includes('Concours de belote'), 'les fêtes du stockage sont dans la page');
   assert.ok(!accueil.html.includes('arrivent bientôt'), 'plus de page vide pour les moteurs');
   assert.deepEqual(donneesStructurees(accueil.html).map(n => n['@type']), ['Organization', 'WebSite']);
+  const [asso] = donneesStructurees(accueil.html);
+  assert.equal(asso.areaServed.name, 'Soulaines-sur-Aubance');
+  assert.equal(asso.contactPoint.url, `${SITE}/contact`);
+  // L'association est aussi décrite sur les pages qui la présentent
+  for (const [chemin, type] of [['le-comite', 'AboutPage'], ['contact', 'ContactPage']]) {
+    const noeuds = donneesStructurees((await s.page(chemin)).html);
+    assert.deepEqual(noeuds.map(n => n['@type']), ['Organization', type, 'BreadcrumbList'], chemin);
+    assert.deepEqual(noeuds[1].about, { '@id': `${SITE}/#organisation` });
+    assert.equal(noeuds[1].url, `${SITE}/${chemin}`);
+  }
   // Les données qui ont servi à écrire la page, pour le premier affichage du script : jamais d'e-mail, jamais d'événement privé
   const d = donneesPage(accueil.html);
   assert.equal(d.evenements.length, 6);
@@ -81,7 +91,7 @@ test('pages publiques : complètes sans JavaScript, avec les fêtes du stockage,
 
   const fete = await s.page('evenement/belote');
   assert.equal(fete.statut, 200);
-  assert.equal(titreDe(fete.html), 'Concours de belote, 23 janvier 2027 – Comité des Fêtes de Soulaines-sur-Aubance');
+  assert.equal(titreDe(fete.html), 'Concours de belote, 23 janvier 2027 – Soulaines-sur-Aubance', 'trop long avec le nom du comité : le village suffit');
   assert.match(descriptionDe(fete.html), /^Concours de cartes le samedi 23 janvier 2027 à 14 h, Salle des fêtes, Soulaines-sur-Aubance\. /);
   assert.equal(canonique(fete.html), `${SITE}/evenement/belote`);
   assert.match(fete.html, /<h1[^>]*>Concours de belote<\/h1>/);
@@ -89,6 +99,8 @@ test('pages publiques : complètes sans JavaScript, avec les fêtes du stockage,
   assert.equal(evt['@type'], 'Event');
   assert.equal(evt.startDate, '2027-01-23T14:00:00+01:00', 'heure de Paris, en hiver');
   assert.equal(evt.location.address.addressLocality, 'Soulaines-sur-Aubance');
+  assert.equal(evt.location.name, 'Salle des fêtes', 'sans rue, le lieu reste entier');
+  assert.equal(evt.organizer['@id'], `${SITE}/#organisation`, 'l’organisateur est l’association décrite sur l’accueil');
   assert.equal(evt.offers.price, '10');
   assert.equal(fil['@type'], 'BreadcrumbList');
   assert.deepEqual(fil.itemListElement.map(i => [i.name, i.item]), [['Comité des Fêtes de Soulaines-sur-Aubance', `${SITE}/`], ['Réservations', `${SITE}/reservations`], ['Concours de belote', undefined]]);
@@ -123,6 +135,12 @@ test('pages publiques : une fête créée par le bureau a aussitôt sa page ; un
   const m = await s.api('POST', 'espace/evenement/modifier', { corps: { id: c.donnees.id, donnees: fiche({ titre: 'Crêpes & cidre', categorie: 'repas', lieu: 'Dans la cour de l’école' }) }, cookie: pres });
   assert.equal(m.statut, 200);
   assert.match(descriptionDe((await s.page(`evenement/${c.donnees.id}`)).html), /^Repas le samedi 20 février 2027 à 19 h, dans la cour de l’école, Soulaines-sur-Aubance\. /);
+  // Lieu avec un numéro et une rue : la salle d'un côté, la rue de l'autre dans les données structurées
+  const avecRue = await s.api('POST', 'espace/evenement/modifier', { corps: { id: c.donnees.id, donnees: fiche({ titre: 'Crêpes & cidre', lieu: 'Salle Henri Cortequisse située au 4, rue de l’Aubance' }) }, cookie: pres });
+  assert.equal(avecRue.statut, 200);
+  const lieu = donneesStructurees((await s.page(`evenement/${c.donnees.id}`)).html)[0].location;
+  assert.equal(lieu.name, 'Salle Henri Cortequisse');
+  assert.deepEqual(lieu.address, { '@type': 'PostalAddress', streetAddress: '4, rue de l’Aubance', addressLocality: 'Soulaines-sur-Aubance', postalCode: '49610', addressCountry: 'FR' });
 
   const prive = await s.api('POST', 'espace/evenement/creer', { corps: { donnees: { visibilite: 'benevoles', titre: 'Réunion de préparation', date: '2027-02-10', debut: '18:30', fin: '20:00', lieu: 'Mairie', resume: 'On prépare la soirée crêpes.', deroule: [] } }, cookie: pres });
   assert.equal(prive.statut, 200);
@@ -165,7 +183,7 @@ test('plan du site : pages publiques, fêtes publiques et albums qui ont des pho
   assert.equal(new Set(locs).size, locs.length, 'sans doublon');
 });
 
-test('chaque page du plan du site : un seul H1, titre de 80 caractères au plus, description de 160 au plus, canonique', async () => {
+test('chaque page du plan du site : un seul H1, titre de 70 caractères au plus, description de 160 au plus, canonique', async () => {
   const s = site();
   const fixes = creerRendu({ siteUrl: SITE, production: true });   // mentions légales, accessibilité : construites d'avance
   const locs = [...(await s.page('sitemap.xml')).html.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
@@ -177,7 +195,7 @@ test('chaque page du plan du site : un seul H1, titre de 80 caractères au plus,
     assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${loc} : un seul H1`);
     const t = titreDe(html);
     const d = descriptionDe(html);
-    assert.ok(t.length <= 80, `${loc} : titre trop long (${t.length})`);
+    assert.ok(t.length <= 70, `${loc} : titre trop long (${t.length})`);
     assert.ok(d.length >= 100 && d.length <= 160, `${loc} : description de ${d.length} caractères`);
     assert.ok(!titres.has(t), `${loc} : titre en double`);
     titres.add(t);
@@ -244,4 +262,11 @@ test('stockage : non relié, les pages s’affichent avec content/ ; en panne, e
   } finally {
     console.error = erreur;
   }
+});
+
+test('Search Console : le fichier de validation de Google est publié tel quel (ne jamais le supprimer)', () => {
+  // Google vérifie régulièrement sa présence : sans lui, le site perd sa validation dans la Search Console
+  const f = new URL('../public/google9c1e7fe67c1540f3.html', import.meta.url);
+  assert.equal(fs.readFileSync(f, 'utf8'), 'google-site-verification: google9c1e7fe67c1540f3.html');
+  assert.ok(!/Disallow: \/(\n|$)/.test(robotsTxt({ siteUrl: SITE, production: true })), 'robots.txt le laisse lire');
 });

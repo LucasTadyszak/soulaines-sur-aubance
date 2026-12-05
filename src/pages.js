@@ -295,7 +295,7 @@ function pageAccueil() {
   <section class="hero" aria-labelledby="titre-page">
     ${BANDEAU ? `<img class="hero__photo" src="${BANDEAU}"${BANDEAU_SRCSET ? ` srcset="${BANDEAU_SRCSET}" sizes="100vw"` : ''} alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="2296" height="1534" fetchpriority="high">` : ''}
     <div class="hero__plaque"><div class="hero__grille">
-      <h1 class="hero__titre" id="titre-page" tabindex="-1"><span class="hero__sur">${NOM_SITE}</span> <span class="ligne">Des moments de partage,</span> <span class="ligne">des souvenirs à créer.</span></h1>
+      <h1 class="hero__titre" id="titre-page" tabindex="-1"><span class="ligne">Des moments de partage,</span> <span class="ligne">des souvenirs à créer.</span></h1>
       <div class="hero__suite">
         <p class="hero__intro">Fêtes de village, repas, concours et balades&nbsp;: des bénévoles les préparent toute l’année, pour tous les habitants.</p>
         <div class="boutons">
@@ -2007,6 +2007,30 @@ const champImage = (image = '') => `<div class="champ champ--image" data-public>
   <p class="erreur" id="ev-image-err" hidden>Cette image n’a pas pu être lue ou envoyée : essayez-en une autre.</p></div>`;
 
 const aLignes = l => (l || []).join('\n');
+/* Référencement d'une fête du village : adresse de sa page, titre et description pour les moteurs de recherche.
+   Laissés vides, le titre et la description sont calculés depuis la fiche (exemple affiché dans le champ). */
+const SEO_MAX = { seoTitre: 70, seoDescription: 160 };
+const compteSeo = (cle, valeur) => `${String(valeur || '').length} / ${SEO_MAX[cle]} caractères`;
+function champsReferencement(e) {
+  const auto = metaAutoEvenement(e);
+  const base = `${SITE_URL || (typeof location === 'undefined' ? '' : location.origin)}/evenement/`;
+  return `<fieldset class="groupe" data-public${estPrive(e) ? ' hidden' : ''}><legend class="legende h-moyen">4. Référencement <span class="facultatif">(facultatif)</span></legend>
+        <p class="aide">Ce que montrent Google et les aperçus de partage. Laissés vides, le titre et la description sont écrits à partir du nom, de la date, de la catégorie et de la description de l’événement (en gris dans les champs).</p>
+        <div class="champ"><label for="ev-adresse">Adresse de la page</label>
+          <div class="champ-prefixe"><span aria-hidden="true">${val(base)}</span><input id="ev-adresse" type="text" value="${val(e.id)}" maxlength="60" autocomplete="off" spellcheck="false" aria-describedby="ev-adresse-aide ev-adresse-err"></div>
+          <p class="aide" id="ev-adresse-aide">Lettres sans accent, chiffres et tirets. Si vous la changez, l’ancienne adresse mène toujours à la page (liens déjà partagés, Google).</p>
+          <p class="erreur" id="ev-adresse-err" hidden>Adresse invalide ou déjà prise : 3 à 60 caractères, lettres, chiffres et tirets.</p></div>
+        <div class="champ"><label for="ev-seoTitre">Titre de la page</label>
+          <input id="ev-seoTitre" type="text" value="${val(e.seoTitre || '')}" maxlength="${SEO_MAX.seoTitre}" autocomplete="off" placeholder="${val(auto.titreComplet)}" aria-describedby="ev-seoTitre-aide ev-seoTitre-err">
+          <p class="aide" id="ev-seoTitre-aide"><span data-compte="seoTitre">${compteSeo('seoTitre', e.seoTitre)}</span> · les mots-clés d’abord ; gardé tel quel, sans le nom du comité ajouté.</p>
+          <p class="erreur" id="ev-seoTitre-err" hidden>${SEO_MAX.seoTitre} caractères au plus.</p></div>
+        <div class="champ"><label for="ev-seoDescription">Description de la page</label>
+          <textarea id="ev-seoDescription" rows="3" maxlength="${SEO_MAX.seoDescription}" placeholder="${val(auto.description)}" aria-describedby="ev-seoDescription-aide ev-seoDescription-err">${val(e.seoDescription || '')}</textarea>
+          <p class="aide" id="ev-seoDescription-aide"><span data-compte="seoDescription">${compteSeo('seoDescription', e.seoDescription)}</span> · idéalement 150 à 160.</p>
+          <p class="erreur" id="ev-seoDescription-err" hidden>${SEO_MAX.seoDescription} caractères au plus.</p></div>
+      </fieldset>`;
+}
+
 function pageEvenementForm(id) {
   if (!API_ACTIVE) return null;
   const moi = moiConnecte();
@@ -2075,6 +2099,7 @@ function pageEvenementForm(id) {
           ${champ('acces', 'Accès', { max: 120 })}
         </div>
       </fieldset>
+      ${champsReferencement(e)}
       <p class="erreur erreur-envoi" id="ev-err" role="alert" hidden></p>
       <div class="boutons">
         <button class="btn" type="submit">${ICO.ok} Enregistrer</button>

@@ -214,6 +214,18 @@ function couper(texte, max) {
   return `${(espace > max / 2 ? debut.slice(0, espace) : debut).replace(/[\s,;:.–-]+$/, '')}…`;
 }
 
+/* Titre et description calculés pour la fiche d'une fête : son nom et sa date, puis la catégorie, l'heure, le lieu
+   et le début de la description. Servent quand le bureau n'en a pas écrit (et d'exemple dans le formulaire). */
+function metaAutoEvenement(e) {
+  // « Concours de cartes le samedi 23 janvier 2027 à 14 h, Salle des fêtes, Soulaines-sur-Aubance. » puis le résumé
+  const quoi = e.categorie && e.categorie !== 'Événement' ? `${cap(e.categorie)} le ${dateLongue(e.date)}` : cap(dateLongue(e.date));
+  // « Dans les rues du bourg » se lit au milieu de la phrase : « … à 15 h, dans les rues du bourg, Soulaines-sur-Aubance. »
+  const lieu = String(e.lieu || '').replace(/^(Dans|Sur|Sous|Au|Aux|En|Devant|Derrière|Autour|Près|Chez|Entre|Départ|Rendez-vous)\b/, x => x.toLowerCase());
+  const ou = /soulaines/i.test(lieu) ? lieu : `${lieu}, ${VILLE}`;
+  const titre = `${e.titre}${/[!?…]$/.test(e.titre) ? ' –' : ','} ${dateCourte(e.date)} ${d(e.date).getFullYear()}`;
+  return { titre, titreComplet: titreComplet(titre), description: couper(`${quoi}${e.heure ? ` à ${e.heure}` : ''}, ${ou}. ${resumeTexte(e.resume)}`, 160) };
+}
+
 function metaDe(chemin) {
   const annee = (prochainsEvenements()[0] ? d(prochainsEvenements()[0].date) : AUJOURDHUI).getFullYear();
   const privee = PAGES_PRIVEES.test(chemin);
@@ -221,14 +233,10 @@ function metaDe(chemin) {
   if ((m = chemin.match(/^evenement\/([\w-]+)$/))) {
     const e = evt(m[1]);
     if (e) {
-      // « Concours de cartes le samedi 23 janvier 2027 à 14 h, Salle des fêtes, Soulaines-sur-Aubance. » puis le résumé
-      const quoi = e.categorie && e.categorie !== 'Événement' ? `${cap(e.categorie)} le ${dateLongue(e.date)}` : cap(dateLongue(e.date));
-      // « Dans les rues du bourg » se lit au milieu de la phrase : « … à 15 h, dans les rues du bourg, Soulaines-sur-Aubance. »
-      const lieu = String(e.lieu || '').replace(/^(Dans|Sur|Sous|Au|Aux|En|Devant|Derrière|Autour|Près|Chez|Entre|Départ|Rendez-vous)\b/, x => x.toLowerCase());
-      const ou = /soulaines/i.test(lieu) ? lieu : `${lieu}, ${VILLE}`;
+      const auto = metaAutoEvenement(e);
+      // Titre et description écrits à la main par le bureau (rubrique « Référencement » de la fiche) : ils l'emportent
       return {
-        titre: `${e.titre}${/[!?…]$/.test(e.titre) ? ' –' : ','} ${dateCourte(e.date)} ${d(e.date).getFullYear()}`,
-        description: couper(`${quoi}${e.heure ? ` à ${e.heure}` : ''}, ${ou}. ${resumeTexte(e.resume)}`, 160),
+        titre: e.seoTitre || auto.titre, titreExact: !!e.seoTitre, description: e.seoDescription || auto.description,
         image: e.image ? `/api/evenement-image/${e.image}` : null, imageAlt: e.titre, privee,
       };
     }
@@ -267,9 +275,10 @@ function metaDe(chemin) {
   return { titre: 'Page introuvable', description: 'Cette page n’existe pas ou n’existe plus.', privee: true };
 }
 
-// Le nom du site après le titre de la page s'il tient dans les 80 caractères ; sinon, au moins le nom du village
-function titreComplet(titre) {
-  if (titre.includes(NOM_SITE)) return titre;
+// Le nom du site après le titre de la page s'il tient dans les 80 caractères ; sinon, au moins le nom du village.
+// Un titre écrit à la main par le bureau (exact) est gardé tel quel.
+function titreComplet(titre, exact = false) {
+  if (exact || titre.includes(NOM_SITE)) return titre;
   if (titre.length + NOM_SITE.length + 3 <= 80) return `${titre} – ${NOM_SITE}`;
   if (!titre.includes(VILLE) && titre.length + VILLE.length + 3 <= 80) return `${titre} – ${VILLE}`;
   return titre;

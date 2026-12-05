@@ -176,7 +176,7 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
   const m = metaDe(chemin);
   let t = m.titre;
   if (chemin.startsWith('benevoles') && page.titre) t = page.titre;
-  document.title = ESPACE ? (t === 'Espace bénévoles' ? `Espace bénévoles – ${NOM_SITE}` : `${t} – Espace bénévoles`) : titreComplet(t);
+  document.title = ESPACE ? (t === 'Espace bénévoles' ? `Espace bénévoles – ${NOM_SITE}` : `${t} – Espace bénévoles`) : titreComplet(t, t === m.titre && m.titreExact);
   majMeta(chemin, m);
 
   $$('[data-nav]').forEach(a => {
@@ -775,6 +775,10 @@ document.addEventListener('change', ev => {
 // Nombre de places : mis à jour pendant la saisie (pas à la sortie du champ, qui déplacerait les boutons sous le pointeur)
 document.addEventListener('input', ev => {
   const t = ev.target;
+  // Référencement d'une fête : nombre de caractères du titre et de la description
+  if (t.id === 'ev-seoTitre' || t.id === 'ev-seoDescription') { const c = $(`[data-compte="${t.id.slice(3)}"]`); if (c) c.textContent = compteSeo(t.id.slice(3), t.value); }
+  // Adresse : écrite comme une adresse au fil de la frappe (« La Petite » → « la-petite »)
+  if (t.id === 'ev-adresse') { const p = t.selectionStart; const x = t.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9-]+/g, '-'); if (x !== t.value) { t.value = x; t.setSelectionRange(p, p); } }
   if (t.id === 'fe-places' && EDITION) { EDITION.places = Math.max(1, Math.min(30, Number(t.value) || 1)); majInscrits(); }
 });
 

@@ -73,20 +73,20 @@ function enteteHtml() {
       </a>
     </div>`;
   }
-  /* Sur ordinateur : le logo, le nom et le slogan, puis la ligne du menu (seule à rester en haut au défilement) */
+  /* Le nom du comité, les rubriques (sans « Accueil » : le nom y mène), puis l'espace bénévoles et l'action principale */
   return `<div class="wrap entete-site__barre">
-        <a class="marque marque--fete" href="#/">
-          <img src="${LOGO}" alt="" width="84" height="84">
-          <span><span class="marque__nom">Comité des Fêtes</span><span class="marque__lieu">de Soulaines-sur-Aubance</span></span>
+        <a class="marque" href="#/">
+          <img src="${LOGO}" alt="" width="40" height="40">
+          <span><span class="marque__nom">Comité des Fêtes</span><span class="marque__lieu">Soulaines-sur-Aubance</span></span>
           <span class="sr-only">, accueil</span>
         </a>
-        <p class="slogan" aria-hidden="true">Ensemble, faisons vivre notre village !</p>
+        <nav class="nav-site" aria-label="Principale"><ul>${NAV.filter(([k]) => k !== 'accueil').map(([k, h, l]) => `<li><a href="${h}" data-nav="${k}">${k === 'contact' ? 'Contact' : l}</a></li>`).join('')}</ul></nav>
+        <div class="entete-site__actions">
+          <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">Espace bénévoles</a>
+          <a class="btn btn--petit entete-site__cta" href="#/contact?sujet=benevole&ancre=t-form">Devenir bénévole</a>
+        </div>
         <button class="btn-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="menu">${ICO.menu} Menu</button>
-      </div>
-      <div class="entete-site__nav"><div class="wrap">
-        <nav class="nav-site" aria-label="Principale"><ul>${NAV.map(([k, h, l]) => `<li><a href="${h}" data-nav="${k}">${l}</a></li>`).join('')}</ul></nav>
-        <a class="lien-coulisses" href="#/benevoles" data-nav="benevoles">${ICO.cadenas}<span>Espace bénévoles</span></a>
-      </div></div>`;
+      </div>`;
 }
 
 function menuHtml() {
@@ -116,22 +116,27 @@ function piedHtml() {
     </div>
     <div class="wrap"><p class="pied__bas">© ${annee} ${NOM_SITE}</p></div>`;
   }
+  const lien = (h, l, ext) => `<li><a href="${h}"${ext ? ' target="_blank" rel="noopener"' : ''}>${l}${ext ? '<span class="sr-only"> (nouvelle fenêtre)</span>' : ''}</a></li>`;
   return `<div class="wrap pied__grille">
         <div class="pied__marque">
-          <img src="${LOGO}" alt="Logo du Comité des Fêtes de Soulaines-sur-Aubance" width="84" height="84">
-          <p><strong>Comité des Fêtes</strong>Soulaines-sur-Aubance</p>
+          <img src="${LOGO}" alt="Logo du Comité des Fêtes de Soulaines-sur-Aubance" width="56" height="56">
+          <p><strong>Comité des Fêtes</strong>de Soulaines-sur-Aubance</p>
+          <address class="pied__adresse">${CONTACT.adresse}<br>${CONTACT.ville}<br><a href="mailto:${CONTACT.email}">${CONTACT.email}</a></address>
         </div>
-        <div class="pied__col pied__col--contact"><p class="pied__titre">Nous joindre</p><ul class="pied__icones">
-          <li><a href="mailto:${CONTACT.email}">${ICO.email}<span class="pied__libelle">${CONTACT.email}</span></a></li></ul></div>
-        <div class="pied__col pied__col--contact"><p class="pied__titre">Nous suivre</p><ul class="pied__icones">
-          <li><a href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook}<span class="pied__libelle">Facebook</span></a></li>
-          <li><a href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram}<span class="pied__libelle">Instagram</span></a></li></ul></div>
-        <div class="pied__col pied__col--site"><p class="pied__titre">Le site</p><ul class="pied__liens">
-          <li><a href="#/benevoles">${ICO.cadenas} Espace bénévoles</a></li>
-          <li><a href="#/accessibilite">Accessibilité</a></li>
-          <li><a href="#/mentions-legales">Mentions légales</a></li></ul></div>
+        <div class="pied__col"><p class="pied__titre">Les fêtes</p><ul class="pied__liens">
+          ${lien(versReservations()[0], AGENDA_RESERVE ? 'Réservations' : 'Agenda')}${lien('#/retour-en-images', 'Retour en images')}${lien('#/partager-mes-photos', 'Partager mes photos')}${lien(LIEN_LETTRE, 'La lettre du comité')}</ul></div>
+        <div class="pied__col"><p class="pied__titre">Participer</p><ul class="pied__liens">
+          ${lien('#/contact?sujet=benevole&ancre=t-form', 'Devenir bénévole')}${lien('#/benevoles', 'Espace bénévoles')}${lien('#/le-comite', 'Le comité')}${lien('#/contact', 'Nous contacter')}</ul></div>
+        <div class="pied__col"><p class="pied__titre">Le site</p><ul class="pied__liens">
+          ${lien('#/accessibilite', 'Accessibilité')}${lien('#/mentions-legales', 'Mentions légales')}${lien('#/contact?sujet=photo&ancre=t-form', 'Retirer une photo')}</ul></div>
       </div>
-      <div class="wrap"><p class="pied__bas">© ${annee} ${NOM_SITE}</p></div>`;
+      <div class="wrap pied__bas">
+        <p>© ${annee} ${NOM_SITE}. Site tenu par les bénévoles du comité.</p>
+        <ul class="pied__reseaux">
+          <li><a href="${CONTACT.facebook}" target="_blank" rel="noopener">${ICO.facebook}<span class="sr-only">Facebook (nouvelle fenêtre)</span></a></li>
+          <li><a href="${CONTACT.instagram}" target="_blank" rel="noopener">${ICO.instagram}<span class="sr-only">Instagram (nouvelle fenêtre)</span></a></li>
+        </ul>
+      </div>`;
 }
 
 /* ---------- Une page : HTML, section du menu, titre ---------- */
@@ -148,7 +153,6 @@ function pageDe(chemin, params) {
   const arg = m[1] !== undefined ? m[1] : params;
   let html = fn(arg, params);
   if (html === null || html === undefined) return introuvable();
-  if (section === 'accueil' && !chemin) html += bandeLettre();   // la lettre du comité : seulement sur l'accueil
   return { html, section, titre, inconnue: false };
 }
 

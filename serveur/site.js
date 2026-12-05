@@ -36,7 +36,7 @@ export const enProduction = env => !env.VERCEL_ENV || env.VERCEL_ENV === 'produc
 /* ---------- Sources ---------- */
 export const SOURCES = ['illus.js', 'pages.js', 'shell.js', 'outils.js', 'saisies.js', 'assistant.js', 'espace.js', 'app.js'];
 const SOURCES_PAGES = ['illus.js', 'pages.js', 'shell.js'];   // de quoi écrire une page, sans rien toucher au navigateur
-export const POLICES = ['inter-latin-opsz-normal', 'caveat-brush-latin'];
+export const POLICES = ['host-grotesk-latin-wght-normal'];
 export const lireSource = nom => lireFichier(`src/${nom}`, 'utf8');
 export const gabarit = () => lireFichier('src/index.html', 'utf8');
 export const remplir = (page, valeurs) => Object.entries(valeurs).reduce((p, [k, v]) => p.replace(`<!--__${k}__-->`, () => v), page);

@@ -189,71 +189,7 @@ function plan() {
   </svg>`;
 }
 
-// Dessin de la lettre : enveloppe ouverte, lettre qui dépasse, cœur et étincelles
-function illuLettre() {
-  const etincelle = (x, y, t) => `<path class="i1" transform="translate(${x} ${y}) scale(${t})" d="M0-10L2.4-2.4 10 0 2.4 2.4 0 10-2.4 2.4-10 0-2.4-2.4Z"/>`;
-  return `<svg class="illu" viewBox="0 0 200 160" aria-hidden="true" focusable="false">
-    <path class="i1" opacity=".7" d="M40 70L100 30L160 70Z"/>
-    <rect x="62" y="24" width="76" height="72" rx="6" fill="#FFFFFF"/>
-    <path d="M76 42h48M76 54h48M76 66h30" stroke="#C9D3E6" stroke-width="5" stroke-linecap="round"/>
-    <path class="i1" d="M40 70L100 108L160 70V128a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8Z"/>
-    <path d="M42 134L88 100M158 134L112 100" stroke="rgba(0,0,0,.14)" stroke-width="4" stroke-linecap="round"/>
-    <path class="i2" transform="translate(100 104) scale(.85)" d="${COEUR}"/>
-    ${etincelle(28, 34, 1)}${etincelle(176, 46, .8)}${etincelle(160, 16, .55)}${etincelle(22, 116, .5)}
-  </svg>`;
-}
-
-function bandeLettre() {
-  return `<section class="bloc bloc--fete ne-pas-imprimer" id="lettre" aria-labelledby="t-lettre">
-    <div class="wrap"><div class="lettre lettre--fete">
-      <div class="lettre__illu fond-fete fond-fete--3">${illuLettre()}</div>
-      <div class="lettre__corps">
-        <p class="une__etiquette">Restez informés</p>
-        <h2 class="titre-bloc" id="t-lettre">La lettre du comité</h2>
-        <p class="lettre__chapo">Les dates des événements et l’ouverture des réservations, directement dans votre boîte mail.</p>
-        <form class="formulaire" data-form="lettre" novalidate>
-          <div class="champ">
-            <label for="lettre-email">Votre e-mail</label>
-            <div class="champ-pilule">
-              <input id="lettre-email" name="email" type="email" autocomplete="email" required placeholder="prenom.nom@exemple.fr" aria-describedby="lettre-err">
-              <button class="btn" type="submit">${ICO.lettre} Je m’abonne</button>
-            </div>
-            <p class="erreur" id="lettre-err" hidden>Vérifiez l’adresse : il manque peut-être le @ ou le point.</p>
-            ${piegeHtml()}
-          </div>
-          <p class="message-ok" role="status" hidden>${ICO.ok}<span>C’est noté : la prochaine lettre arrivera à <b data-email></b>.</span></p>
-        </form>
-        <p class="lettre__note">${ICO.cadenas}<span>Votre adresse ne sert qu’à la lettre, et nous la retirons sur simple demande.</span></p>
-      </div>
-    </div></div>
-  </section>`;
-}
-
 /* ---------- Accueil ---------- */
-// Prochaine fête : grande image colorée avec son drapeau de date, puis titre, infos pratiques et réservation
-function vedette(e) {
-  const st = statutEvt(e);
-  const x = d(e.date);
-  return `<article class="une" aria-labelledby="une-titre">
-    <a class="une__img fond-fete fond-fete--1" href="#/evenement/${e.id}" tabindex="-1" aria-hidden="true">${illuEvt(e, 'illu--vivant')}
-      <span class="drapeau drapeau--grand"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span></a>
-    <div class="une__corps">
-      <p class="une__sur"><span class="une__etiquette">Prochain événement</span>${st ? ` <span class="statut">${st}</span>` : ''}</p>
-      <h2 class="une__titre" id="une-titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h2>
-      ${e.resume ? `<div class="une__resume riche">${resumeHtml(e.resume)}</div>` : ''}
-      <ul class="une__infos">
-        <li>${ICO.date}<span>${cap(dateLongue(e.date))}</span></li>
-        ${e.heure ? `<li>${ICO.heure}<span>${e.heure}</span></li>` : ''}
-        ${e.lieu ? `<li>${ICO.lieu}<span>${e.lieu}</span></li>` : ''}
-      </ul>
-      <div class="une__actions">
-        ${boutonResa(e)}
-        <button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>
-      </div>
-    </div>
-  </article>`;
-}
-
 function aucuneDate() {
   return `<p class="vide-titre">Les prochaines dates arrivent bientôt…</p>`;
 }
@@ -261,67 +197,155 @@ function aucuneDate() {
 // Mois sur le drapeau des cartes : en entier quand il est court
 const MOIS_DRAPEAU = ['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
-// Carte d'un prochain événement : image colorée, drapeau de date, titre, genre, bouton
-function carteEvt(e, k) {
-  const x = d(e.date);
-  const bientot = statutDe(e) === 'bientot';
-  return `<li class="evt-carte">
-    <a class="evt-carte__img fond-fete fond-fete--${k % 5}" href="#/evenement/${e.id}" tabindex="-1" aria-hidden="true">${illuEvt(e)}
-      <span class="drapeau"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span></a>
-    <h3 class="evt-carte__titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h3>
-    <p class="evt-carte__genre">${e.categorie || e.lieu}</p>
-    ${bientot
-    ? `<a class="btn btn--petit btn--contour" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a>`
-    : `<a class="btn btn--petit" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a>`}
-  </li>`;
-}
-
 // Assemblée générale à venir : événement purement associatif, montré sur l'accueil et sur « Le comité »
 const assoAVenir = () => ASSOCIATION.filter(x => joursAvant(x.dateFin || x.date) >= 0).sort((a, b) => a.date.localeCompare(b.date) || a.debut.localeCompare(b.debut));
 const carteAsso = x => `<div class="ag carte-blanche">${tuile(x.date)}<div><p class="ag__titre">${x.titre}</p><p class="meta">${x.heure} / ${x.lieu}</p></div></div>`;
 
+/* Chiffres de l'accueil : tirés des données publiques, jamais d'exemple. La rubrique ne s'affiche que s'il y a de quoi
+   montrer au moins trois chiffres non nuls ; chaque chiffre garde sa petite courbe quand elle dit quelque chose. */
+function courbe(valeurs, libelle) {
+  if (valeurs.length < 2 || !valeurs.some(Boolean)) return '';
+  const max = Math.max(...valeurs, 1);
+  const pas = 96 / (valeurs.length - 1);
+  const pts = valeurs.map((v, i) => `${(i * pas).toFixed(1)},${(22 - (v / max) * 18).toFixed(1)}`).join(' ');
+  return `<svg class="chiffre__courbe" viewBox="-2 0 100 26" role="img" aria-label="${libelle}"><polyline points="${pts}"/></svg>`;
+}
+function chiffresAccueil() {
+  const prochains = prochainsEvenements();
+  const albums = albumsPublics();
+  const photos = albums.reduce((n, a) => n + photosAlbum(a.id).length, 0);
+  const debut = jourZero();
+  const parMois = Array.from({ length: 12 }, (_, i) => {
+    const m = new Date(debut.getFullYear(), debut.getMonth() + i, 1);
+    return prochains.filter(e => { const x = d(e.date); return x.getFullYear() === m.getFullYear() && x.getMonth() === m.getMonth(); }).length;
+  });
+  const annees = anneesAlbums().slice(0, 5).reverse();
+  const items = [
+    { n: prochains.length, l: prochains.length > 1 ? 'fêtes à venir' : 'fête à venir', c: courbe(parMois, 'Fêtes à venir, mois par mois sur douze mois'), t: 'sur les douze prochains mois' },
+    { n: albums.length, l: albums.length > 1 ? 'albums photo' : 'album photo', c: courbe(annees.map(an => albums.filter(x => x.annee === an).length), 'Albums par année'), t: annees.length > 1 ? `de ${annees[0]} à ${annees[annees.length - 1]}` : '' },
+    { n: photos, l: photos > 1 ? 'photos partagées' : 'photo partagée', c: '', t: 'envoyées par les habitants' },
+    { n: BUREAU.length, l: BUREAU.length > 1 ? 'membres du bureau' : 'membre du bureau', c: '', t: 'élus en assemblée générale' },
+    { n: PARTENAIRES.length, l: PARTENAIRES.length > 1 ? 'partenaires' : 'partenaire', c: '', t: 'commerces et artisans du coin' },
+  ].filter(x => x.n > 0).slice(0, 4);
+  if (items.length < 3) return '';
+  return `<section class="bloc accueil-chiffres" aria-labelledby="t-chiffres"><div class="wrap">
+    <h2 class="titre-section titre-section--centre" id="t-chiffres">Le comité en chiffres</h2>
+    <ul class="chiffres" style="--n:${items.length}">${items.map(x => `<li class="chiffre"><p class="chiffre__n">${x.n}</p><p class="chiffre__l">${x.l}</p>${x.c}${x.t ? `<p class="chiffre__t">${x.t}</p>` : ''}</li>`).join('')}</ul>
+  </div></section>`;
+}
+
+// Date courte, en tuile : le mois en vert au-dessus du jour
+const tuileDate = iso => { const x = d(iso); return `<span class="date-tuile" aria-hidden="true"><small>${MOIS_DRAPEAU[x.getMonth()]}</small>${jourTxt(x)}</span>`; };
+
+// Prochain rendez-vous sous les boutons du haut : la prochaine fête, sinon l'assemblée générale
+function rendezVous(e, asso) {
+  if (e) {
+    return `<p class="hero__rdv">${tuileDate(e.date)}<span>Prochain rendez-vous&nbsp;: <a href="#/evenement/${e.id}">${e.titre}</a><br>${cap(dateLongue(e.date))}${e.heure ? ` · ${e.heure}` : ''}${e.lieu ? ` · ${e.lieu}` : ''}</span></p>`;
+  }
+  if (asso) {
+    return `<p class="hero__rdv">${tuileDate(asso.date)}<span>Prochain rendez-vous&nbsp;: <b>${asso.titre}</b><br>${cap(dateLongue(asso.date))} · ${asso.heure} · ${asso.lieu}</span></p>`;
+  }
+  return '';
+}
+
+// Retour en images : les dernières photos publiées, une par album d'abord ; rien tant qu'il y en a moins de deux
+function photosAccueil() {
+  const albums = albumsPublics().slice().sort((a, b) => b.date.localeCompare(a.date));
+  const choix = [];
+  for (let tour = 0; choix.length < 4 && tour < 4; tour++) {
+    for (const a of albums) { const p = photosAlbum(a.id)[tour]; if (p && choix.length < 4) choix.push([a, p]); }
+  }
+  if (choix.length < 2) return '';
+  return `<section class="bloc" aria-labelledby="t-souvenirs"><div class="wrap">
+    <div class="entete-section"><h2 class="titre-section" id="t-souvenirs">Retour en images</h2><a class="lien-fleche" href="#/retour-en-images">Tous les albums</a></div>
+    <ul class="mosaique mosaique--${choix.length}">${choix.map(([a, p]) => `<li><a href="#/album/${a.id}">
+      <img src="/api/photo/${p.id}" alt="" loading="lazy" decoding="async">
+      <span class="mosaique__legende">${a.titre}<small>${p.auteur ? `Photo : ${p.auteur}` : dateMois(a.date)}</small></span></a></li>`).join('')}</ul>
+  </div></section>`;
+}
+
+// Le bureau : visages ronds (photo, sinon l'initiale), nom et fonction
+function bureauAccueil() {
+  if (!BUREAU.length) return '';
+  return `<section class="bloc" aria-labelledby="t-bureau-accueil"><div class="wrap">
+    <h2 class="titre-section titre-section--centre" id="t-bureau-accueil">Le bureau</h2>
+    <p class="sous-titre">Élus en assemblée générale, ils coordonnent les fêtes et les bénévoles.</p>
+    <ul class="visages">${BUREAU.map(m => `<li>
+      <span class="visage" aria-hidden="true">${m.photo ? `<img src="${m.photo}" alt="" loading="lazy" decoding="async">` : m.nom[0]}</span>
+      <span class="visages__nom">${m.nom}</span><span class="visages__role">${m.fonction}</span></li>`).join('')}</ul>
+  </div></section>`;
+}
+
+// Prochains événements : image encadrée, date, titre, lieu ; la réservation est sur la fiche
+function carteProchain(e, k) {
+  return `<li class="prochain-evt">
+    <a class="prochain-evt__img${e.image ? ' prochain-evt__img--photo' : ''}" href="#/evenement/${e.id}" tabindex="-1" aria-hidden="true">${illuEvt(e)}</a>
+    <p class="prochain-evt__meta"><time datetime="${e.date}">${cap(dateCourte(e.date))} ${d(e.date).getFullYear()}</time>${e.categorie ? ` · ${e.categorie}` : ''}</p>
+    <h3 class="prochain-evt__titre"><a href="#/evenement/${e.id}">${e.titre}</a></h3>
+    ${e.lieu ? `<p class="prochain-evt__lieu">${e.lieu}${e.heure ? `, ${e.heure}` : ''}</p>` : ''}
+    ${statutDe(e) === 'bientot' ? `<p class="prochain-evt__etat">Réservations bientôt ouvertes</p>` : ''}
+  </li>`;
+}
+
 function pageAccueil() {
   const asso = assoAVenir();
   const prochains = prochainsEvenements();
-  const albums = albumsPublics().filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
-  const suite = prochains.slice(1, 6);
+  const [lienFetes] = versReservations();
   return `
-  <section class="bandeau">
-    ${BANDEAU ? `<img class="bandeau__photo" src="${BANDEAU}"${BANDEAU_SRCSET ? ` srcset="${BANDEAU_SRCSET}" sizes="(max-width: 719px) 140vw, 100vw"` : ''} alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="2296" height="1534" fetchpriority="high">` : ''}
-    <div class="wrap bandeau__contenu"><div class="bandeau__bulle">
-      <h1 class="bandeau__titre" id="titre-page" tabindex="-1"><span class="bandeau__sur">${NOM_SITE}</span> Des moments de partage,<br> <span class="bandeau__accent">des souvenirs à créer !</span></h1>
+  <section class="hero" aria-labelledby="titre-page">
+    ${BANDEAU ? `<img class="hero__photo" src="${BANDEAU}"${BANDEAU_SRCSET ? ` srcset="${BANDEAU_SRCSET}" sizes="100vw"` : ''} alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="2296" height="1534" fetchpriority="high">` : ''}
+    <div class="hero__plaque"><div class="hero__grille">
+      <h1 class="hero__titre" id="titre-page" tabindex="-1"><span class="hero__sur">${NOM_SITE}</span> <span class="ligne">Des moments de partage,</span> <span class="ligne">des souvenirs à créer.</span></h1>
+      <div class="hero__suite">
+        <p class="hero__intro">Fêtes de village, repas, concours et balades&nbsp;: des bénévoles les préparent toute l’année, pour tous les habitants.</p>
+        <div class="boutons">
+          <a class="btn" href="${lienFetes}">Voir les prochaines fêtes</a>
+          <a class="btn btn--contour" href="#/contact?sujet=benevole&ancre=t-form">Devenir bénévole</a>
+        </div>
+        ${rendezVous(prochains[0], asso[0])}
+      </div>
     </div></div>
   </section>
 
-  <section class="bloc bloc--fete bloc--premier"><div class="wrap">${prochains[0] ? vedette(prochains[0]) : aucuneDate()}</div></section>
-
-  ${suite.length ? `<section class="bloc bloc--fete" aria-labelledby="t-prochains"><div class="wrap">
-    <h2 class="titre-orne" id="t-prochains">Prochains événements</h2>
-    <ul class="evts">${suite.map(carteEvt).join('')}</ul>
-    <p class="lien-suite"><a class="lien-ico" href="${versReservations()[0]}">Tous nos événements à venir ${ICO.suivant}</a></p>
-  </div></section>` : ''}
-
-  ${asso.length ? `<section class="bloc bloc--fete" aria-labelledby="t-asso-accueil"><div class="wrap">
-    <h2 class="titre-orne" id="t-asso-accueil">L’association</h2>
-    ${asso.map(carteAsso).join('')}
-    <p class="lien-suite"><a class="lien-ico" href="#/le-comite">Découvrir le comité ${ICO.suivant}</a></p>
-  </div></section>` : ''}
-
-  <section class="bloc bloc--fete" aria-labelledby="t-aide"><div class="wrap"><div class="coupdemain panneau-doux panneau-fete">
-    <div class="flux">
-      <h2 class="titre-bloc" id="t-aide">Envie de donner un coup de main ?</h2>
-      <p class="chapo">Même deux heures, ça compte.</p>
-      <div class="boutons">
-        <a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je deviens bénévole</a>
-      </div>
+  <section class="bloc accueil-apropos" aria-labelledby="t-apropos"><div class="wrap apropos">
+    <h2 class="titre-section" id="t-apropos">Une association faite par et pour le village</h2>
+    <div class="apropos__texte">
+      <p>Porté par des bénévoles, le Comité des Fêtes de Soulaines-sur-Aubance crée du lien entre toutes les générations. Chaque rendez-vous, du concours de belote à la fête de l’été, est une occasion de se retrouver entre voisins, anciens et nouveaux habitants.</p>
+      <p>Les tarifs restent doux et beaucoup de choses sont gratuites. Nous travaillons avec les producteurs, les artistes et les commerçants d’ici, et chaque coup de main compte&nbsp;: deux heures au montage d’un stand font déjà la différence.</p>
+      <a class="lien-fleche" href="#/le-comite">Découvrir le comité</a>
     </div>
-    <div class="coupdemain__illu">${illu('foule', 'illu--vivant')}</div>
-  </div></div></section>
+  </div></section>
 
-  ${albums.length ? `<section class="bloc bloc--fete" aria-labelledby="t-souvenirs"><div class="wrap">
-    <div class="entete-bloc"><h2 class="titre-bloc" id="t-souvenirs">Retour en images</h2><a class="lien-ico" href="#/retour-en-images">Tous les albums</a></div>
-    <ul class="albums albums--fete">${albums.map(carteAlbum).join('')}</ul>
-  </div></section>` : ''}`;
+  ${chiffresAccueil()}
+  ${photosAccueil()}
+  ${bureauAccueil()}
+
+  ${prochains.length ? `<section class="bloc" aria-labelledby="t-prochains"><div class="wrap">
+    <div class="entete-section"><h2 class="titre-section" id="t-prochains">Prochains événements</h2><a class="lien-fleche" href="${lienFetes}">Tous les événements</a></div>
+    <ul class="prochains">${prochains.slice(0, 3).map(carteProchain).join('')}</ul>
+  </div></section>` : ''}
+
+  <section class="bloc accueil-fin ne-pas-imprimer" id="lettre" aria-labelledby="t-aide"><div class="wrap fin">
+    <div class="fin__texte">
+      <h2 class="titre-section" id="t-aide">Envie de donner un coup de main&nbsp;?</h2>
+      <p class="fin__intro">Même deux heures, ça compte. Dites-nous ce qui vous plaît, on vous trouve une place.</p>
+      <div class="boutons"><a class="btn" href="#/contact?sujet=benevole&ancre=t-form">Je deviens bénévole</a><a class="btn btn--contour" href="#/le-comite">Rencontrer le comité</a></div>
+      <form class="formulaire fin__lettre" data-form="lettre" novalidate>
+        <div class="champ">
+          <label for="lettre-email">Ou recevez la lettre du comité&nbsp;: les dates et l’ouverture des réservations</label>
+          <div class="champ-pilule">
+            <input id="lettre-email" name="email" type="email" autocomplete="email" required placeholder="prenom.nom@exemple.fr" aria-describedby="lettre-err lettre-note">
+            <button class="btn btn--petit" type="submit">Je m’abonne</button>
+          </div>
+          <p class="erreur" id="lettre-err" hidden>Vérifiez l’adresse : il manque peut-être le @ ou le point.</p>
+          ${piegeHtml()}
+        </div>
+        <p class="message-ok" role="status" hidden>${ICO.ok}<span>C’est noté : la prochaine lettre arrivera à <b data-email></b>.</span></p>
+        <p class="lettre__note" id="lettre-note">Votre adresse ne sert qu’à la lettre, et nous la retirons sur simple demande.</p>
+      </form>
+    </div>
+    <div class="fin__photo"><img src="/benevoles.webp" alt="Des bénévoles du comité, en t-shirt « Bénévole », accueillent le public à leur stand" width="695" height="520" loading="lazy" decoding="async"></div>
+  </div></section>`;
 }
 
 /* ---------- Agenda ---------- */

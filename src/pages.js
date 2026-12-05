@@ -289,7 +289,7 @@ function pageAccueil() {
   <section class="bandeau">
     ${BANDEAU ? `<img class="bandeau__photo" src="${BANDEAU}"${BANDEAU_SRCSET ? ` srcset="${BANDEAU_SRCSET}" sizes="(max-width: 719px) 140vw, 100vw"` : ''} alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="2296" height="1534" fetchpriority="high">` : ''}
     <div class="wrap bandeau__contenu"><div class="bandeau__bulle">
-      <h1 class="bandeau__titre" id="titre-page" tabindex="-1"><span class="bandeau__sur">${NOM_SITE}</span> Des moments de partage,<br> <span class="bandeau__accent">des souvenirs à créer !</span></h1>
+      <h1 class="bandeau__titre" id="titre-page" tabindex="-1">Des moments de partage,<br> <span class="bandeau__accent">des souvenirs à créer !</span></h1>
     </div></div>
   </section>
 

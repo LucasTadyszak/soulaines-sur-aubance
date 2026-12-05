@@ -218,7 +218,7 @@ export function creerRendu({ siteUrl = '', production = true } = {}) {
       const chemin = p.inconnue ? '404' : ROUTE;
       const m = metaDe(chemin);
       return {
-        inconnue: !!p.inconnue, section: p.section, html: finaliser(p.html), meta: m, titre: titreComplet(m.titre),
+        inconnue: !!p.inconnue, section: p.section, html: finaliser(p.html), meta: m, titre: titreComplet(m.titre, m.titreExact),
         ld: p.inconnue || CHARGEMENT ? null : donneesStructurees(chemin), entete: finaliser(enteteHtml()), pied: finaliser(piedHtml()),
       };
     })()`);

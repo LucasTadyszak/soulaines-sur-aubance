@@ -93,10 +93,25 @@ function afficheDe(titre) {
   return [mots.slice(0, m).join(' '), mots.slice(m).join(' ')];
 }
 
+/* Adresse d'une fiche (/evenement/<adresse>) choisie à la main : minuscules, chiffres et tirets, 3 à 60 caractères.
+   Une adresse déjà prise, ou ancienne adresse d'une autre fiche (elle y redirige), est refusée. */
+export const ADRESSE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const MAX_ANCIENNES = 10;
+export function adresseLibre(adresse, liste, soi = null) {
+  if (typeof adresse !== 'string' || adresse.length < 3 || adresse.length > 60 || !ADRESSE.test(adresse)) return false;
+  return !liste.some(e => e !== soi && (e.id === adresse || (e.anciennes || []).includes(adresse)));
+}
+// L'adresse saisie, ramenée à sa forme d'adresse : « La Petite Vadrouille » → « la-petite-vadrouille »
+export const formeAdresse = t => sansAccent(String(t ?? '')).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+// Titre et description pour les moteurs de recherche, écrits à la main (facultatifs : sinon, calculés depuis la fiche)
+export const SEO_TITRE_MAX = 70;
+export const SEO_DESCRIPTION_MAX = 160;
+
 export function identifiantLibre(titre, date, liste) {
   const base = sansAccent(titre).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'fete';
   let id = base;
-  for (let n = 2; liste.some(e => e.id === id); n++) id = `${base}-${n}`;
+  for (let n = 2; liste.some(e => e.id === id || (e.anciennes || []).includes(id)); n++) id = `${base}-${n}`;
   return id;
 }
 
@@ -174,8 +189,20 @@ export function fabriquerFiche(d, existante = null, verifierPiece = () => false)
   // Public : l'appel aux bénévoles. Privé : les personnes attendues (même champ, même taille)
   let benevoles = prive ? '' : 'Un coup de main est le bienvenu.';
   if (d.benevoles !== undefined && d.benevoles !== null && d.benevoles !== '') { benevoles = texte(d.benevoles, 1, 160); if (!benevoles) return ko('benevoles'); }
+  /* Référencement (fête du village) : titre et description écrits à la main. Sans précision, ceux de la fiche ;
+     vide : retour au calcul automatique (voir metaDe dans src/shell.js). */
+  const seo = {};
+  for (const [cle, max] of [['seoTitre', SEO_TITRE_MAX], ['seoDescription', SEO_DESCRIPTION_MAX]]) {
+    if (prive) continue;
+    if (d[cle] === undefined) { if (existante && existante[cle]) seo[cle] = existante[cle]; continue; }
+    if (d[cle] === null || (typeof d[cle] === 'string' && !d[cle].trim())) continue;
+    const x = texte(d[cle], 1, max);
+    if (!x) return ko(cle);
+    seo[cle] = x;
+  }
   const base = {
     id: existante ? existante.id : null,
+    ...(existante && Array.isArray(existante.anciennes) && existante.anciennes.length ? { anciennes: existante.anciennes } : {}),
     ...(prive ? { visibilite } : {}),
     categorie, titre, affiche: existante && existante.titre === titre && existante.affiche ? existante.affiche : afficheDe(titre),
     date: d.date, ...(dateFin ? { dateFin } : {}), debut: d.debut, fin: d.fin, heure: heureLisible(d.debut), lieu,
@@ -241,7 +268,7 @@ export function fabriquerFiche(d, existante = null, verifierPiece = () => false)
       ...base, type, gratuit, prix, prixDetail, tarifs,
       cta: gratuit ? 'Je participe' : 'Je réserve ma place',
       statut, ...(ouverture ? { ouverture } : {}), ...(ouvertureHeure ? { ouvertureHeure } : {}),
-      couleur, illu, ...(image ? { image } : {}), pourQui, acces, helloasso: ha.valeur,
+      couleur, illu, ...(image ? { image } : {}), pourQui, acces, helloasso: ha.valeur, ...seo,
     },
   };
 }

@@ -132,6 +132,12 @@ function boutonResa(e, petit = false) {
   return `<div class="resa-ligne">${prixBloc(e)}<a class="btn${taille}" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
 }
 
+// Documents à consulter avant de s'inscrire (règlement, programme…) : liens vers les pièces jointes de la fiche
+function docsAvantResa(e, classe = '') {
+  if (!e || !e.documents || !e.documents.length) return '';
+  return `<ul class="docs-avant ${classe}" aria-label="À lire avant de vous inscrire">${e.documents.map(([nom, url]) => `<li><a class="lien-ico" href="${echapper(url)}" target="_blank" rel="noopener">${ICO.externe} ${echapper(nom)}<span class="sr-only"> (nouvel onglet)</span></a></li>`).join('')}</ul>`;
+}
+
 // Fil d'Ariane des pages publiques (voir filDe, src/shell.js) : la page en cours est écrite sans lien
 function filHtml(fil) {
   if (!fil) return '';
@@ -246,6 +252,7 @@ function vedette(e) {
         ${e.heure ? `<li>${ICO.heure}<span>${e.heure}</span></li>` : ''}
         ${e.lieu ? `<li>${ICO.lieu}<span>${e.lieu}</span></li>` : ''}
       </ul>
+      ${docsAvantResa(e)}
       <div class="une__actions">
         ${boutonResa(e)}
         <button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>
@@ -406,6 +413,7 @@ function pageEvenement(id) {
           </div>
         </div>
         <div class="affiche__resume riche">${resumeHtml(e.resume)}</div>
+        ${passee ? '' : docsAvantResa(e)}
         <div class="affiche__actions">
           ${action}
           ${passee ? '' : `<button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>`}
@@ -429,10 +437,10 @@ function pageEvenement(id) {
       <ol class="deroule espace-haut">${e.deroule.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>` : ''}
     </div>
     <aside class="cote" aria-label="Documents, venir et aider">
-      ${e.documents && e.documents.length ? `<div class="panneau-doux panneau-doux--petit">
+      ${passee ? (e.documents && e.documents.length ? `<div class="panneau-doux panneau-doux--petit">
         <h2 class="titre-panneau"><b>Documents</b></h2>
         <ul class="docs">${e.documents.map(([nom, url]) => `<li><a class="lien-ico" href="${echapper(url)}" target="_blank" rel="noopener">${ICO.externe} ${echapper(nom)}<span class="sr-only"> (nouvel onglet)</span></a></li>`).join('')}</ul>
-      </div>` : ''}
+      </div>` : '') : ''}
       <div class="panneau-doux panneau-doux--petit">
         <p><b>Un coup de main ?</b> ${e.benevoles}</p>
         <a class="lien-ico" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je propose mon aide</a>
@@ -583,7 +591,7 @@ function pageReserver(id) {
   return `
   ${entete({ titre: s ? e.titre : 'Réserver', retour })}
   <section class="bloc bloc--serre"><div class="wrap resa">
-    <div class="resa__recap">${recapBillet(e)}</div>
+    <div class="resa__recap">${recapBillet(e)}${s ? '' : docsAvantResa(e, 'docs-avant--cadre')}</div>
     ${cadre}
     <div class="resa__aide">
       ${ligne ? `<ul class="garanties">

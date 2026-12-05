@@ -92,8 +92,9 @@ test('pages publiques : complètes sans JavaScript, avec les fêtes du stockage,
   assert.equal(evt.offers.price, '10');
   assert.equal(fil['@type'], 'BreadcrumbList');
   assert.deepEqual(fil.itemListElement.map(i => [i.name, i.item]), [['Comité des Fêtes de Soulaines-sur-Aubance', `${SITE}/`], ['Réservations', `${SITE}/reservations`], ['Concours de belote', undefined]]);
-  // Fil d'Ariane visible : l'accueil pointe vers « / », la page en cours n'est pas un lien
-  assert.match(fete.html, /<nav class="wrap fil" aria-label="Fil d’Ariane"><ol><li><a href="\/">Comité des Fêtes<\/a><\/li><li><a href="\/reservations">Réservations<\/a><\/li><li><span aria-current="page">Concours de belote<\/span><\/li><\/ol><\/nav>/);
+  // À l'écran, le fil d'Ariane se réduit à un lien vers la page parente
+  assert.match(fete.html, /<nav class="wrap" aria-label="Retour"><a class="lien-retour" href="\/reservations">[\s\S]*?Réservations<\/a><\/nav>/);
+  assert.doesNotMatch(fete.html, /aria-label="Fil d’Ariane"/);
   const ete = donneesStructurees((await s.page('evenement/guinguette')).html)[0];
   assert.equal(ete.startDate.slice(-6), '+02:00', 'heure d’été');
   assert.equal(ete.offers.availability, 'https://schema.org/PreOrder', 'réservations pas encore ouvertes');
@@ -192,7 +193,8 @@ test('chaque page du plan du site : un seul H1, titre de 80 caractères au plus,
     const niveaux = [...html.slice(html.indexOf('<main'), html.indexOf('</main>')).matchAll(/<h([1-6])[\s>]/g)].map(m => Number(m[1]));
     assert.equal(niveaux[0], 1, `${loc} : le H1 d’abord`);
     assert.ok(niveaux.every((n, i) => !i || n <= niveaux[i - 1] + 1), `${loc} : niveau de titre sauté (${niveaux.join(' ')})`);
-    if (chemin) assert.match(html, /<nav class="wrap fil"[^>]*><ol><li><a href="\/">/, `${loc} : fil d’Ariane`);
+    // Pages principales : pas de fil d'Ariane à l'écran (le menu indique la page en cours)
+    assert.doesNotMatch(html, /aria-label="Fil d’Ariane"/, `${loc} : fil d’Ariane`);
   }
 });
 

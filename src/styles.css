@@ -229,8 +229,8 @@ main { overflow-x: clip; }
 .fil li { display: inline-flex; align-items: center; min-width: 0; }
 .fil li + li::before { content: '›'; margin: 0 8px; color: var(--gris); }
 .fil a { display: inline-flex; align-items: center; min-height: 36px; font-weight: 500; color: var(--vert); }
-.fil + .entete-page { padding-top: 8px; }
-@media (min-width: 720px) { .fil + .entete-page { padding-top: 20px; } }
+.fil + .entete-page, nav[aria-label="Retour"] + .entete-page { padding-top: 8px; }
+@media (min-width: 720px) { .fil + .entete-page, nav[aria-label="Retour"] + .entete-page { padding-top: 20px; } }
 .chevron { display: grid; place-items: center; color: var(--bord-champ); }
 .chevron .ico { width: 18px; height: 18px; stroke-width: 2.2; }
 
@@ -517,17 +517,29 @@ fieldset.groupe legend { padding: 0; margin-bottom: 8px; }
 @media (min-width: 1024px) { .affiche { padding: 48px 56px; } }
 .fiche { display: grid; gap: 40px; }
 @media (min-width: 1024px) { .fiche { grid-template-columns: minmax(0, 1fr) 360px; gap: 64px; align-items: start; } }
-.infos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-.infos > div { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 2px 12px; align-content: start; padding: 16px 18px; background: var(--carte); border: 1px solid var(--bord-carte); border-radius: var(--r); box-shadow: var(--carte-ombre); }
-.infos .ico { grid-row: span 2; margin-top: 1px; color: var(--vert); }
+/* Infos pratiques : une seule liste, une ligne par information, séparées par un filet */
+.infos { display: grid; padding: 4px 20px; background: var(--carte); border: 1px solid var(--bord-carte); border-radius: var(--r); box-shadow: var(--carte-ombre); }
+.infos > div { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 12px; align-items: start; padding: 14px 0; }
+.infos > div + div { border-top: 1px solid var(--trait-doux); }
+.infos .ico { grid-row: span 2; width: 20px; height: 20px; margin-top: 2px; color: var(--vert); }
 .infos dt { font-size: .875rem; font-weight: 500; color: var(--gris); }
-.infos dd { margin: 0; font-weight: 600; color: var(--nuit); line-height: 1.4; }
-.deroule { display: grid; border-left: 2px solid var(--trait-doux); margin-left: 6px; }
-.deroule li { position: relative; display: grid; gap: 2px; padding: 0 0 18px 24px; }
-.deroule li::before { content: ""; position: absolute; left: -7px; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--vert); box-shadow: 0 0 0 4px var(--papier); }
-.deroule b { font-size: 1.0625rem; font-weight: 700; color: var(--nuit); font-variant-numeric: tabular-nums; }
+.infos dd { margin: 0; font-weight: 600; color: var(--nuit); line-height: 1.45; }
+.infos dd .lien-ico { min-height: 36px; font-size: 1rem; }
+@media (min-width: 560px) {
+  .infos { padding: 4px 28px; }
+  .infos > div { grid-template-columns: 22px 120px minmax(0, 1fr); padding: 16px 0; }
+  .infos .ico { grid-row: auto; }
+  .infos dt { font-size: 1rem; line-height: 1.45; }
+}
+/* Déroulé : l'heure à gauche, le moment à droite */
+.deroule { display: grid; }
+.deroule li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 16px; padding: 12px 0; }
+.deroule li + li { border-top: 1px solid var(--trait-doux); }
+.deroule b { font-size: 1.0625rem; font-weight: 700; color: var(--vert-nuit); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cote { display: grid; gap: 14px; justify-items: start; }
 @media (min-width: 1024px) { .cote { position: sticky; top: calc(var(--entete-h) + 28px); } }
+/* fiche d'une fête : l'encart s'aligne sur le haut du cadre « En pratique », sous son titre */
+@media (min-width: 1024px) { .fiche:has(> div > .titre-bloc:first-child) > .cote { margin-top: calc(clamp(1.75rem, 4.5vw, 2.375rem) * 1.05 + 24px); } }
 .cote__carte { width: 100%; border-radius: var(--r); overflow: hidden; box-shadow: var(--carte-ombre); border: 1px solid var(--bord-carte); }
 .carte-plan { display: block; width: 100%; height: auto; background: var(--doux); }
 .barre-resa {
@@ -660,12 +672,11 @@ body.avec-barre { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .visionneuse :focus-visible { outline-color: #fff; }
 
 /* ---------- Le comité ---------- */
-.valeurs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-@media (min-width: 720px) { .valeurs { grid-template-columns: 1fr 1fr; gap: 16px; } }
-@media (min-width: 1024px) { .valeurs { grid-template-columns: repeat(4, 1fr); } }
-.valeur { display: grid; gap: 4px; align-content: start; padding: 20px; background: var(--carte); border: 1px solid var(--bord-carte); border-radius: var(--r); box-shadow: var(--carte-ombre); }
-.valeur .icone-tuile { margin-bottom: 10px; }
-.valeur h3 { font-size: 1.1875rem; letter-spacing: -.018em; }
+/* Ce qui nous tient à cœur : quatre phrases courtes sous un trait, sans cartes ni pictogrammes */
+.valeurs { display: grid; gap: 24px 20px; grid-template-columns: 1fr 1fr; }
+@media (min-width: 1024px) { .valeurs { grid-template-columns: repeat(4, 1fr); gap: 32px; } }
+.valeur { display: grid; gap: 4px; align-content: start; padding-top: 14px; border-top: 3px solid var(--vert); }
+.valeur h3 { font-size: 1.125rem; letter-spacing: -.018em; color: var(--vert-nuit); }
 .valeur p { color: var(--gris); font-size: 1rem; }
 .bureau { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 14px; }
 @media (min-width: 1024px) { .bureau { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px 24px; } .portrait__visage { max-width: 140px; } }

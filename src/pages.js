@@ -132,10 +132,13 @@ function boutonResa(e, petit = false) {
   return `<div class="resa-ligne">${prixBloc(e)}<a class="btn${taille}" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
 }
 
-// Fil d'Ariane des pages publiques (voir filDe, src/shell.js) : la page en cours est écrite sans lien
+// Fil d'Ariane des pages publiques (voir filDe, src/shell.js) : il reste dans les données structurées pour les
+// moteurs de recherche ; à l'écran, le menu suffit pour les pages principales, et les pages de second niveau
+// (fiche d'une fête, album) ont un simple lien vers la page parente
 function filHtml(fil) {
-  if (!fil) return '';
-  return `<nav class="wrap fil" aria-label="Fil d’Ariane"><ol>${fil.map(([h, nom]) => `<li>${h ? `<a href="${h}">${nom}</a>` : `<span aria-current="page">${nom}</span>`}</li>`).join('')}</ol></nav>`;
+  if (!fil || fil.length < 3) return '';
+  const [h, nom] = fil[fil.length - 2];
+  return `<nav class="wrap" aria-label="Retour"><a class="lien-retour" href="${h}">${ICO.retour} ${nom}</a></nav>`;
 }
 
 function entete({ titre, chapo, fil, retour, actions, illuNom, extra = '' }) {
@@ -415,13 +418,13 @@ function pageEvenement(id) {
     </article>
   </div></section>
 
-  <section class="bloc bloc--serre"><div class="wrap fiche">
+  <section class="bloc bloc--serre sans-haut"><div class="wrap fiche">
     <div>
-      <h2 class="sr-only">En bref</h2>
+      <h2 class="titre-bloc espace-bas">En pratique</h2>
       <dl class="infos">
         <div>${ICO.date}<dt>Quand</dt><dd>${quand}</dd></div>
         <div>${ICO.lieu}<dt>Où</dt><dd>${e.lieu}<br><a class="lien-ico" href="${urlItineraire(e.lieu)}" target="_blank" rel="noopener">Itinéraire<span class="sr-only"> (nouvel onglet)</span></a></dd></div>
-        <div>${ICO.euro}<dt>Tarif</dt><dd>${e.tarifs.join('<br>')}</dd></div>
+        <div>${ICO.euro}<dt>Tarif</dt><dd>${e.tarifs.map(t => String(t).replace(/\s*[;,]\s*$/, '')).join('<br>')}</dd></div>
         <div>${ICO.public}<dt>Pour qui</dt><dd>${e.pourQui}</dd></div>
         <div>${ICO.acces}<dt>Accès</dt><dd>${e.acces}</dd></div>
       </dl>
@@ -739,10 +742,10 @@ function pageComite() {
   <section class="bloc bloc--serre" aria-labelledby="t-valeurs"><div class="wrap">
     <h2 class="sr-only" id="t-valeurs">Ce qui nous tient à cœur</h2>
     <ul class="valeurs">
-      <li class="valeur">${icone('foule')}<h3>Se retrouver</h3><p>Entre voisins, anciens et nouveaux.</p></li>
-      <li class="valeur">${icone('boules')}<h3>Pour tous les âges</h3><p>Des tarifs doux, beaucoup de gratuit.</p></li>
-      <li class="valeur">${icone('rando')}<h3>Avec les gens d’ici</h3><p>Producteurs et artistes du coin.</p></li>
-      <li class="valeur">${icone('lampions')}<h3>Donner un coup de main</h3><p>Deux heures comptent déjà.</p></li>
+      <li class="valeur"><h3>Se retrouver</h3><p>Entre voisins, anciens et nouveaux.</p></li>
+      <li class="valeur"><h3>Pour tous les âges</h3><p>Des tarifs doux, beaucoup de gratuit.</p></li>
+      <li class="valeur"><h3>Avec les gens d’ici</h3><p>Producteurs et artistes du coin.</p></li>
+      <li class="valeur"><h3>Donner un coup de main</h3><p>Deux heures comptent déjà.</p></li>
     </ul>
   </div></section>
   ${BUREAU.length ? `<section class="bloc bloc--creme" aria-labelledby="t-bureau"><div class="wrap">
@@ -754,6 +757,7 @@ function pageComite() {
   <section class="bloc" aria-labelledby="t-benevoles"><div class="wrap deux-col">
     <div class="flux">
       <h2 class="titre-bloc" id="t-benevoles">Les bénévoles</h2>
+      <p class="chapo">Installer, servir, accueillir, ranger : chacun donne le temps qu’il peut, une fête ou toute l’année.</p>
       <p><a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je deviens bénévole</a></p>
     </div>
     <div class="groupe-photo"><img src="/benevoles.webp" alt="Des bénévoles du Comité des Fêtes en t-shirt « Bénévole » accueillent le public à leur stand" width="695" height="520" loading="lazy" decoding="async"></div>

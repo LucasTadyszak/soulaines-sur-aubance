@@ -216,7 +216,8 @@ function metaAutoEvenement(e) {
   // « Concours de cartes le samedi 23 janvier 2027 à 14 h, Salle des fêtes, Soulaines-sur-Aubance. » puis le résumé
   const quoi = e.categorie && e.categorie !== 'Événement' ? `${cap(e.categorie)} le ${dateLongue(e.date)}` : cap(dateLongue(e.date));
   // « Dans les rues du bourg » se lit au milieu de la phrase : « … à 15 h, dans les rues du bourg, Soulaines-sur-Aubance. »
-  const lieu = String(e.lieu || '').replace(/^(Dans|Sur|Sous|Au|Aux|En|Devant|Derrière|Autour|Près|Chez|Entre|Départ|Rendez-vous)\b/, x => x.toLowerCase());
+  // La salle sans sa rue (« Salle Henri Cortequisse ») : la place gagnée revient à la présentation de la fête
+  const lieu = lieuStructure(e.lieu).name.replace(/^(Dans|Sur|Sous|Au|Aux|En|Devant|Derrière|Autour|Près|Chez|Entre|Départ|Rendez-vous)\b/, x => x.toLowerCase());
   const ou = /soulaines/i.test(lieu) ? lieu : `${lieu}, ${VILLE}`;
   const titre = `${e.titre}${/[!?…]$/.test(e.titre) ? ' –' : ','} ${dateCourte(e.date)} ${d(e.date).getFullYear()}`;
   return { titre, titreComplet: titreComplet(titre), description: couper(`${quoi}${e.heure ? ` à ${e.heure}` : ''}, ${ou}. ${resumeTexte(e.resume)}`, 160) };
@@ -255,13 +256,13 @@ function metaDe(chemin) {
     if (e) return { titre: `Réserver : ${e.titre}`, description: `Réservation en ligne : ${e.titre}.`, privee: true };
   }
   const fixes = {
-    '': { titre: `${NOM_SITE}, événements et animations du village`, description: 'Concours de belote, randonnée, pétanque, guinguette, balade contée : le Comité des Fêtes de Soulaines-sur-Aubance anime le village. Dates, réservations, photos.' },
+    '': { titre: `${NOM_SITE} : agenda des fêtes ${annee}`, description: 'Concours de belote, randonnée, pétanque, guinguette, balade contée : le Comité des Fêtes de Soulaines-sur-Aubance anime le village. Dates, réservations, photos.' },
     agenda: { titre: `Agenda ${annee}`, description: 'Tous les événements de l’année à Soulaines-sur-Aubance avec le Comité des Fêtes : dates, horaires, lieux, tarifs et réservations, mois par mois.' },
     reservations: { titre: 'Réservations et billetterie', description: 'Réservez vos places pour les événements du Comité des Fêtes de Soulaines-sur-Aubance, ou soutenez-le par un don : paiement en ligne sécurisé avec HelloAsso.' },
     'retour-en-images': { titre: 'Photos des fêtes du village', description: 'Les photos des fêtes de Soulaines-sur-Aubance, année après année : concours, randonnées, guinguettes et balades contées. Vous y étiez ? Partagez les vôtres.' },
     'partager-mes-photos': { titre: 'Partagez vos photos des fêtes', description: 'Vous étiez à une fête du Comité des Fêtes de Soulaines-sur-Aubance ? Envoyez vos photos en quelques clics : le bureau les regarde avant de les publier.' },
-    'le-comite': { titre: 'Le bureau et les bénévoles', description: 'Le Comité des Fêtes de Soulaines-sur-Aubance, une association de bénévoles qui fait vivre le village et réunit les générations : son bureau, ses bénévoles.' },
-    contact: { titre: 'Nous contacter, devenir bénévole', description: 'Écrivez au Comité des Fêtes de Soulaines-sur-Aubance : une question, une idée d’événement, devenir bénévole ou partenaire. Par e-mail, courrier ou formulaire.' },
+    'le-comite': { titre: 'Le Comité des Fêtes, ses bénévoles', description: 'Le Comité des Fêtes de Soulaines-sur-Aubance, une association de bénévoles qui fait vivre le village et réunit les générations : son bureau, ses bénévoles.' },
+    contact: { titre: 'Contacter le Comité des Fêtes', description: 'Écrivez au Comité des Fêtes de Soulaines-sur-Aubance : une question, une idée d’événement, devenir bénévole ou partenaire. Par e-mail, courrier ou formulaire.' },
     'mentions-legales': { titre: 'Mentions légales', description: 'Mentions légales du site du Comité des Fêtes de Soulaines-sur-Aubance : éditeur, hébergeur, billetterie en ligne et protection de vos données personnelles.' },
     accessibilite: { titre: 'Accessibilité du site', description: 'Accessibilité du site du Comité des Fêtes de Soulaines-sur-Aubance : ce qui est prévu pour que chacun puisse l’utiliser, et comment nous signaler un souci.' },
     benevoles: { titre: 'Espace bénévoles', description: 'Espace réservé aux bénévoles du Comité des Fêtes : missions et planning des fêtes.' },
@@ -271,12 +272,14 @@ function metaDe(chemin) {
   return { titre: 'Page introuvable', description: 'Cette page n’existe pas ou n’existe plus.', privee: true };
 }
 
-// Le nom du site après le titre de la page s'il tient dans les 80 caractères ; sinon, au moins le nom du village.
-// Un titre écrit à la main par le bureau (exact) est gardé tel quel.
+// Le nom du site après le titre de la page s'il tient dans les 65 caractères que Google affiche à peu près ;
+// sinon, au moins le nom du village (Google montre de toute façon le nom du site au-dessus du résultat),
+// jusqu'à 70 caractères comme un titre écrit à la main. Un titre écrit par le bureau (exact) est gardé tel quel.
+const TITRE_MAX = 65;
 function titreComplet(titre, exact = false) {
   if (exact || titre.includes(NOM_SITE)) return titre;
-  if (titre.length + NOM_SITE.length + 3 <= 80) return `${titre} – ${NOM_SITE}`;
-  if (!titre.includes(VILLE) && titre.length + VILLE.length + 3 <= 80) return `${titre} – ${VILLE}`;
+  if (titre.length + NOM_SITE.length + 3 <= TITRE_MAX) return `${titre} – ${NOM_SITE}`;
+  if (!titre.includes(VILLE) && titre.length + VILLE.length + 3 <= 70) return `${titre} – ${VILLE}`;
   return titre;
 }
 
@@ -316,7 +319,7 @@ const VOIE = /\b\d+\s*(?:bis|ter)?\s*,?\s*(?:rue|route|place|chemin|allée|avenu
 function lieuStructure(lieu = '') {
   const texte = String(lieu).trim();
   const voie = texte.match(VOIE);
-  const nom = voie ? texte.slice(0, voie.index).replace(/(?:\s+situé(?:e|s|es)?)?(?:\s+(?:au|aux|à la|à l’|à l'|à|en))?[\s,–-]*$/i, '').trim() : '';
+  const nom = voie ? texte.slice(0, voie.index).replace(/[\s,–-]*(?:\s*situé(?:e|s|es)?)?(?:\s+(?:au|aux|à la|à l’|à l'|à|en))?[\s,–-]*$/i, '').trim() : '';
   return {
     '@type': 'Place', name: nom || texte,
     address: { '@type': 'PostalAddress', ...(voie ? { streetAddress: voie[0].trim() } : {}), addressLocality: VILLE, postalCode: '49610', addressCountry: 'FR' },

@@ -91,7 +91,7 @@ test('pages publiques : complètes sans JavaScript, avec les fêtes du stockage,
 
   const fete = await s.page('evenement/belote');
   assert.equal(fete.statut, 200);
-  assert.equal(titreDe(fete.html), 'Concours de belote, 23 janvier 2027 – Comité des Fêtes de Soulaines-sur-Aubance');
+  assert.equal(titreDe(fete.html), 'Concours de belote, 23 janvier 2027 – Soulaines-sur-Aubance', 'trop long avec le nom du comité : le village suffit');
   assert.match(descriptionDe(fete.html), /^Concours de cartes le samedi 23 janvier 2027 à 14 h, Salle des fêtes, Soulaines-sur-Aubance\. /);
   assert.equal(canonique(fete.html), `${SITE}/evenement/belote`);
   assert.match(fete.html, /<h1[^>]*>Concours de belote<\/h1>/);
@@ -183,7 +183,7 @@ test('plan du site : pages publiques, fêtes publiques et albums qui ont des pho
   assert.equal(new Set(locs).size, locs.length, 'sans doublon');
 });
 
-test('chaque page du plan du site : un seul H1, titre de 80 caractères au plus, description de 160 au plus, canonique', async () => {
+test('chaque page du plan du site : un seul H1, titre de 70 caractères au plus, description de 160 au plus, canonique', async () => {
   const s = site();
   const fixes = creerRendu({ siteUrl: SITE, production: true });   // mentions légales, accessibilité : construites d'avance
   const locs = [...(await s.page('sitemap.xml')).html.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
@@ -195,7 +195,7 @@ test('chaque page du plan du site : un seul H1, titre de 80 caractères au plus,
     assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${loc} : un seul H1`);
     const t = titreDe(html);
     const d = descriptionDe(html);
-    assert.ok(t.length <= 80, `${loc} : titre trop long (${t.length})`);
+    assert.ok(t.length <= 70, `${loc} : titre trop long (${t.length})`);
     assert.ok(d.length >= 100 && d.length <= 160, `${loc} : description de ${d.length} caractères`);
     assert.ok(!titres.has(t), `${loc} : titre en double`);
     titres.add(t);

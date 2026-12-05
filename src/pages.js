@@ -107,10 +107,10 @@ const piegeHtml = () => (API_ACTIVE ? '<div class="piege" aria-hidden="true"><la
 
 /* ---------- Composants ---------- */
 
-// Date façon icône de l'app Calendrier : le mois en rouge, le jour en grand (décoratif : la date est aussi écrite en toutes lettres)
+// Date : le jour en grand, le mois dessous, comme sur les drapeaux des cartes (décoratif : la date est aussi écrite en toutes lettres)
 function tuile(iso, grande = false) {
   const x = d(iso);
-  return `<span class="tuile${grande ? ' tuile--grande' : ''}" aria-hidden="true"><span class="tuile__mois">${MOIS_TUILE[x.getMonth()]}</span><span class="tuile__jour">${x.getDate()}</span></span>`;
+  return `<span class="tuile${grande ? ' tuile--grande' : ''}" aria-hidden="true"><span class="tuile__jour">${x.getDate()}</span><span class="tuile__mois">${MOIS_TUILE[x.getMonth()]}</span></span>`;
 }
 
 // Petit carré coloré qui porte le dessin d'une fête
@@ -289,7 +289,7 @@ function pageAccueil() {
   <section class="bandeau">
     ${BANDEAU ? `<img class="bandeau__photo" src="${BANDEAU}"${BANDEAU_SRCSET ? ` srcset="${BANDEAU_SRCSET}" sizes="(max-width: 719px) 140vw, 100vw"` : ''} alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="2296" height="1534" fetchpriority="high">` : ''}
     <div class="wrap bandeau__contenu"><div class="bandeau__bulle">
-      <h1 class="bandeau__titre" id="titre-page" tabindex="-1"><span class="bandeau__sur">${NOM_SITE}</span> Des moments de partage,<br> <span class="bandeau__accent">des souvenirs à créer !</span></h1>
+      <h1 class="bandeau__titre" id="titre-page" tabindex="-1"><span class="bandeau__sur">${NOM_SITE}</span> Ensemble, faisons vivre<br> <span class="bandeau__accent">notre village !</span></h1>
     </div></div>
   </section>
 

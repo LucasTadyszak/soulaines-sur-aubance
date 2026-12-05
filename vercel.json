@@ -22,16 +22,28 @@
       "destination": "/api/app?path=:path*"
     },
     {
-      "source": "/benevoles/:path*",
-      "destination": "/benevoles"
+      "source": "/",
+      "destination": "/api/app?_page=/"
+    },
+    {
+      "source": "/:page(reservations|retour-en-images|partager-mes-photos|le-comite|contact)",
+      "destination": "/api/app?_page=:page"
     },
     {
       "source": "/evenement/:id",
-      "destination": "/app"
+      "destination": "/api/app?_page=evenement/:id"
     },
     {
       "source": "/album/:id",
-      "destination": "/app"
+      "destination": "/api/app?_page=album/:id"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/app?_page=sitemap.xml"
+    },
+    {
+      "source": "/benevoles/:path*",
+      "destination": "/benevoles"
     },
     {
       "source": "/reserver/:id",
@@ -95,6 +107,15 @@
       ]
     },
     {
+      "source": "/(benevoles|benevoles/.*|reserver/.*|app)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
       "source": "/robots.txt",
       "headers": [
         {
@@ -116,7 +137,7 @@
   "functions": {
     "api/app.js": {
       "maxDuration": 15,
-      "includeFiles": "content/**"
+      "includeFiles": "{content,src}/**"
     }
   }
 }

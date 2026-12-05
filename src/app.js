@@ -9,11 +9,22 @@ function animationsPermises() {
   return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/* ---------- En-tête, menu et pied de page ---------- */
+/* ---------- En-tête, menu et pied de page ----------
+   Pages reçues du serveur : l'en-tête et le pied y sont déjà. Le menu des téléphones est toujours écrit ici :
+   la navigation n'apparaît qu'une fois dans le code de la page reçue. */
 function coquille() {
-  $('#entete').innerHTML = finaliser(enteteHtml());
-  $('#menu').innerHTML = finaliser(menuHtml());
-  $('#pied').innerHTML = finaliser(piedHtml());
+  if (!$('#entete').childElementCount) $('#entete').innerHTML = finaliser(enteteHtml());
+  if (!$('#menu').childElementCount) $('#menu').innerHTML = finaliser(menuHtml());
+  if (!$('#pied').childElementCount) $('#pied').innerHTML = finaliser(piedHtml());
+}
+
+/* Page écrite par le serveur : les données qui ont servi à l'écrire sont dans la page (fêtes, albums, photos…).
+   Le premier affichage les reprend, il est donc identique à la page reçue ; elles sont ensuite relues
+   auprès du back-end en arrière-plan, comme sur toute page, et la page se met à jour si elles ont changé. */
+function hydrater() {
+  const el = document.getElementById('donnees-page');
+  if (!el || !API_ACTIVE) return;
+  try { appliquerDonnees(JSON.parse(el.textContent)); } catch (e) { /* données illisibles : le script les redemande au back-end */ }
 }
 
 /* ---------- Navigation ----------
@@ -70,7 +81,10 @@ const obsOnglets = 'ResizeObserver' in window
   ? new ResizeObserver(([e]) => document.body.style.setProperty('--onglets-h', `${Math.ceil(e.target.getBoundingClientRect().height)}px`))
   : null;
 
-/* ---------- Titre, description et indexation (site) ---------- */
+/* ---------- Titre, description et indexation (site) ----------
+   Comme la page écrite par le serveur (serveur/site.js) : lien canonique seulement sur une page indexable,
+   jamais d'indexation sur une page privée ou introuvable, ni sur un aperçu (publication hors production). */
+const APERCU = document.documentElement.dataset.apercu === '1';
 function majMeta(chemin, m) {
   if (!URLS_CHEMIN) return;
   const balise = (selecteur, creer) => {
@@ -79,9 +93,12 @@ function majMeta(chemin, m) {
     return e;
   };
   balise('meta[name="description"]', () => Object.assign(document.createElement('meta'), { name: 'description' })).content = m.description;
-  balise('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' })).href = `${SITE_URL || location.origin}${chemin ? `/${chemin}` : '/'}`;
+  const indexable = !m.privee && !APERCU;
+  const canonique = document.head.querySelector('link[rel="canonical"]');
+  if (indexable && SITE_URL) balise('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' })).href = `${SITE_URL}${chemin ? `/${chemin}` : '/'}`;
+  else if (canonique) canonique.remove();
   const robots = document.head.querySelector('meta[name="robots"]');
-  if (m.privee) balise('meta[name="robots"]', () => Object.assign(document.createElement('meta'), { name: 'robots' })).content = 'noindex';
+  if (!indexable) balise('meta[name="robots"]', () => Object.assign(document.createElement('meta'), { name: 'robots' })).content = 'noindex';
   else if (robots) robots.remove();
 }
 
@@ -666,6 +683,8 @@ document.addEventListener('click', ev => {
     case 'compte-retirer': ouvrirRetrait(id); break;
     case 'deroule-ajouter': ajouterLigneDeroule(el.closest('form')); break;
     case 'deroule-retirer': retirerLigneDeroule(el); break;
+    case 'doc-ajouter': ajouterDocument(el.closest('form')); break;
+    case 'doc-retirer': retirerDocument(el); break;
     case 'image-retirer': retirerImage(el.closest('form')); break;
     case 'as-retour': assistantPrecedent(el.closest('form')); break;
     case 'album-creer': ouvrirAlbum(); break;
@@ -792,5 +811,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rafr
 
 /* ---------- Démarrage ---------- */
 if (URLS_CHEMIN && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
-if (!$('#entete').childElementCount) coquille();
+coquille();
+hydrater();
 rendre({ premier: true });

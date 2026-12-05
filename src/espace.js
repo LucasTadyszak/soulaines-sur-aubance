@@ -20,13 +20,7 @@ let RETOUR_CONNEXION = null;       // site : page demandée avant la connexion, 
 
 /* ---------- Données partagées (remplacées sur place pour que les pages les voient) ---------- */
 const ORGA_ORIGINE = JSON.stringify(ORGA);
-// Tout texte saisi par quelqu'un (titres, prénoms…) est protégé à l'arrivée : les pages peuvent l'insérer telle quelle
-function proteger(v) {
-  if (typeof v === 'string') return echapper(v);
-  if (Array.isArray(v)) return v.map(proteger);
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, proteger(x)]));
-  return v;
-}
+// proteger() : voir src/shell.js (sert aussi aux pages écrites par le serveur)
 function appliquerEtat(e) {
   // Les événements privés ne sont pas protégés ici : ils servent aussi à remplir le formulaire de modification (voir appliquerEvenements)
   if (Array.isArray(e.prives)) PRIVES.splice(0, PRIVES.length, ...e.prives);
@@ -96,21 +90,8 @@ async function verifierBoite() {
   if (await chargerBoite() && ALERTES_BOITE.length && ROUTE === '#/benevoles') rendre({ garderScroll: true });
 }
 /* ---------- Site : les fêtes en vigueur et le bureau viennent du back-end (le bureau peut les modifier) ----------
-   Les pages construites à la publication servent de point de départ ; si le back-end répond autre chose, on met à jour sur place. */
-function appliquerEvenements(liste, bureau, prives, albums, association, partenaires) {
-  let change = false;
-  if (Array.isArray(partenaires) && JSON.stringify(partenaires) !== JSON.stringify(PARTENAIRES)) { PARTENAIRES.splice(0, PARTENAIRES.length, ...partenaires); change = true; }
-  if (Array.isArray(association) && JSON.stringify(association) !== JSON.stringify(ASSOCIATION)) { ASSOCIATION.splice(0, ASSOCIATION.length, ...association); change = true; }
-  if (Array.isArray(albums) && JSON.stringify(albums) !== JSON.stringify(ALBUMS)) { ALBUMS.splice(0, ALBUMS.length, ...albums); change = true; }
-  if (Array.isArray(prives) && JSON.stringify(prives) !== JSON.stringify(PRIVES)) { PRIVES.splice(0, PRIVES.length, ...prives); change = true; }
-  if (Array.isArray(liste) && JSON.stringify(liste) !== JSON.stringify(EVENEMENTS)) { EVENEMENTS.splice(0, EVENEMENTS.length, ...liste); change = true; }
-  // Le bureau affiché sur le site : les comptes validés (prénom + fonction). Sans compte validé, on garde la liste de content/site.json.
-  if (Array.isArray(bureau) && bureau.length) {
-    const comptes = bureau.filter(m => m && m.prenom).map(m => ({ nom: proteger(String(m.prenom)), fonction: proteger(String(m.fonction || 'Membre du bureau')), photo: /^av-[\w-]+$/.test(m.avatar || '') ? `/api/bureau-photo/${m.avatar}` : null }));
-    if (comptes.length && JSON.stringify(comptes) !== JSON.stringify(BUREAU)) { BUREAU.splice(0, BUREAU.length, ...comptes); change = true; }
-  }
-  return change;
-}
+   Les pages reçues servent de point de départ ; si le back-end répond autre chose, on met à jour sur place
+   (appliquerEvenements, appliquerPhotos : voir src/shell.js). */
 function chargerEvenements() {
   if (!API_ACTIVE) return Promise.resolve(false);
   if (!CHARGEMENT_EVENEMENTS) {
@@ -127,13 +108,7 @@ function chargerPhotos() {
   if (!CHARGEMENT_PHOTOS) {
     CHARGEMENT_PHOTOS = appelApi('GET', '/api/photos-publiees').then(r => {
       PHOTOS_LUES = true;
-      const albums = r.ok && r.donnees && r.donnees.albums && typeof r.donnees.albums === 'object' ? r.donnees.albums : {};
-      const propre = {};
-      Object.entries(albums).forEach(([a, l]) => { if (Array.isArray(l)) propre[a] = l.filter(p => p && /^[\w-]{1,80}$/.test(p.id)).map(p => ({ id: p.id, auteur: proteger(String(p.auteur || '')) })); });
-      if (JSON.stringify(propre) === JSON.stringify(PHOTOS_PUBLIEES)) return false;
-      Object.keys(PHOTOS_PUBLIEES).forEach(k => delete PHOTOS_PUBLIEES[k]);
-      Object.assign(PHOTOS_PUBLIEES, propre);
-      return true;
+      return appliquerPhotos(r.ok && r.donnees ? r.donnees.albums : null);
     });
   }
   return CHARGEMENT_PHOTOS;
@@ -1070,6 +1045,80 @@ function lireDeroule(f) {
     return x.hm ? [h, x.t, x.jour || null, x.hm] : [h, x.t];
   });
 }
+// Documents et liens : lignes [nom, adresse] (lien ou fichier déjà joint) ou [nom, '', pièce] (fichier envoyé à l'instant)
+function lireDocuments(f) {
+  return $$('#ev-documents .ligne-doc', f).map(l => {
+    const nom = $('.doc-nom', l).value.trim();
+    if (l.dataset.piece) return [nom, '', JSON.parse(l.dataset.piece)];
+    if (l.dataset.fichier) return [nom, l.dataset.url];
+    return [nom, $('.doc-url', l).value.trim()];
+  }).filter(([n, u, p]) => n || u || p);
+}
+const documentsValides = docs => docs.length <= 5 && docs.every(([n, u, p]) => n && (p || u.startsWith('/api/evenement-document/') || (/^https:\/\/[^\s/]+/.test(u) && u.length <= 300)));
+function majAjoutDocument(f) {
+  const plein = $$('#ev-documents .ligne-doc', f).length >= 5;
+  $('[data-action="doc-ajouter"]', f).hidden = plein;
+  $('#ev-doc-depot', f).hidden = plein;
+}
+// Dépose un ou plusieurs fichiers (glisser-déposer ou « Choisir un fichier ») : chacun est envoyé, puis devient une ligne du formulaire
+async function deposerDocuments(f, fichiers) {
+  const zone = $('#ev-doc-depot', f);
+  const err = $('#ev-doc-depot-err', f);
+  const dire = t => { err.textContent = t; err.hidden = !t; };
+  const taille = o => o < 1024 * 1024 ? `${Math.max(1, Math.round(o / 1024))} Ko` : `${(o / 1048576).toFixed(1).replace('.', ',')} Mo`;
+  dire('');
+  const liste = $('#ev-documents .doc-editeur', f);
+  for (const fichier of fichiers) {
+    if ($$('#ev-documents .ligne-doc', f).length >= 5) { dire('5 documents au plus : retirez-en un pour en ajouter.'); break; }
+    if (fichier.size > 5 * 1024 * 1024) { dire(`« ${fichier.name} » dépasse 5 Mo.`); continue; }
+    const corps = new FormData();
+    corps.append('fichier', fichier, fichier.name);
+    zone.setAttribute('aria-busy', 'true');
+    const up = await appelApi('POST', '/api/espace/piece', corps);
+    zone.removeAttribute('aria-busy');
+    if (up.statut === 401) { sessionExpiree(); return; }
+    if (!up.ok) { dire(up.erreur === 'type' ? `« ${fichier.name} » : ce type de fichier n’est pas accepté (PDF, photo JPEG ou PNG, Word, Excel, LibreOffice).` : up.erreur === 'taille' ? `« ${fichier.name} » dépasse 5 Mo.` : MESSAGES_ERREUR.reseau); continue; }
+    liste.insertAdjacentHTML('beforeend', ligneDoc([fichier.name.replace(/\.[^.]+$/, '').slice(0, 60), '', up.donnees.piece, `${fichier.name} · ${taille(fichier.size)}`]));
+    majAjoutDocument(f);
+  }
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'ev-doc-fichier') return;
+  const f = ev.target.closest('form');
+  if (f) deposerDocuments(f, [...ev.target.files]).then(() => { ev.target.value = ''; });
+});
+['dragenter', 'dragover'].forEach(nom => document.addEventListener(nom, ev => {
+  const d = ev.target.closest && ev.target.closest('#ev-doc-depot');
+  if (!d) return;
+  ev.preventDefault();
+  d.classList.add('depot--survol');
+}));
+document.addEventListener('dragleave', ev => {
+  const d = ev.target.closest && ev.target.closest('#ev-doc-depot');
+  if (d && !d.contains(ev.relatedTarget)) d.classList.remove('depot--survol');
+});
+document.addEventListener('drop', ev => {
+  const d = ev.target.closest && ev.target.closest('#ev-doc-depot');
+  if (!d) return;
+  ev.preventDefault();
+  d.classList.remove('depot--survol');
+  const f = d.closest('form');
+  if (f && ev.dataTransfer.files.length) deposerDocuments(f, [...ev.dataTransfer.files]);
+});
+function ajouterDocument(f) {
+  const liste = $('#ev-documents .doc-editeur', f);
+  liste.insertAdjacentHTML('beforeend', ligneDoc());
+  majAjoutDocument(f);
+  $$('.doc-nom', liste).pop().focus();
+}
+function retirerDocument(bouton) {
+  const f = bouton.closest('form');
+  const liste = bouton.closest('.doc-editeur');
+  bouton.closest('.ligne-doc').remove();
+  majAjoutDocument(f);
+  const ligne = $('.doc-nom', liste);
+  if (ligne) ligne.focus(); else $('[data-action="doc-ajouter"]', f).focus();
+}
 function remplirDeroule(f, lignes) {
   $('#ev-deroule .deroule-editeur', f).innerHTML = lignes.map(ligneDeroule).join('');
   majJoursDeroule(f);
@@ -1119,7 +1168,7 @@ function lireFormEvenement(f) {
     titre: v('titre'), categorie: v('categorie'), type: v('type'), lieu: v('lieu'), date: v('date'), dateFin: v('dateFin') || null, debut: v('debut'), fin: v('fin'), resume: v('resume'), illu: v('illu'), image: v('image') || null,
     gratuit, prix: gratuit ? undefined : prixEuros(v('prix')), tarifs: lignes('tarifs'), helloasso: nettoyerLienHelloAsso(v('helloasso')) || null,
     statut: statut ? statut.value : 'ouvert', ouverture: v('ouverture') || null, ouvertureHeure: v('ouvertureHeure') || null,
-    pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'), lien: v('lien') || null, ...(f.dataset.couleur ? { couleur: f.dataset.couleur } : {}),
+    pourQui: v('pourQui'), acces: v('acces'), benevoles: v('benevoles'), lien: v('lien') || null, documents: lireDocuments(f), ...(f.dataset.couleur ? { couleur: f.dataset.couleur } : {}),
     deroule: lireDeroule(f),
   };
 }
@@ -1140,6 +1189,7 @@ function verifierEvenement(f, donnees, ids = null) {
     ['ouvertureHeure', donnees.statut === 'bientot' && !!donnees.ouvertureHeure && donnees.ouverture === donnees.date && !!donnees.debut && donnees.ouvertureHeure >= donnees.debut],
     ['helloasso', !!donnees.helloasso && !/^https:\/\/(www\.)?helloasso\.com\//.test(donnees.helloasso)],
     ['lien', prive && !!donnees.lien && !/^https:\/\/[^\s/]+/.test(donnees.lien)],
+    ['documents', donnees.visibilite !== 'association' && !documentsValides(donnees.documents)],
     ['tarifs', donnees.tarifs.length > 8 || donnees.tarifs.some(t => t.length > 120)],
     ['deroule', donnees.deroule.some(([h, t]) => !h || !t)],
   ].filter(([k]) => public_(k) && (!ids || ids.includes(k)));

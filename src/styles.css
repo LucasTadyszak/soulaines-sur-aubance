@@ -1280,6 +1280,8 @@ a.manif-carte:hover { text-decoration: none; box-shadow: var(--ombre-l); }
 .doc-fichier__lib { font-size: .875rem; font-weight: 600; }
 .doc-fichier__nom { display: flex; align-items: center; gap: 8px; min-height: 46px; font-size: .9375rem; color: var(--gris); overflow-wrap: anywhere; }
 .docs { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.docs-avant { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 16px; padding: 0; list-style: none; font-weight: 600; }
+.docs-avant--cadre { margin: 16px 0 0; }
 
 /* Illustration d'une fête : image envoyée par le bureau, zone de dépôt et aperçu */
 .illu-perso { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r); background: var(--doux); }

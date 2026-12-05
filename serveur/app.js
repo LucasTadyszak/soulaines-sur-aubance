@@ -19,6 +19,7 @@ import { chercherLogo } from './logo.js';
 import { FICHIER_PARTENAIRES, MAX_PARTENAIRES, IMAGE_PARTENAIRE, documentInitial as partenairesInitial, fabriquerPartenaire, partenairesPublics } from './partenaires.js';
 import { FICHIER_ALBUMS, MAX_ALBUMS, documentInitial as albumsInitial, fabriquerAlbum, albumsManuels } from './albums.js';
 import { FICHIER_EVENEMENTS, documentInitial, albumsDesFetes, fabriquerFiche, identifiantLibre, champsModifies, publiques, privesPour, associationPubliques, estPublic, fichiersDocuments, DOC_PREFIXE, MAX_EVENEMENTS, IMAGE_ID } from './evenements.js';
+import { creerRendu, adresseDuSite, enProduction } from './site.js';
 
 const FICHIER_ETAT = 'espace/etat.json';
 const FICHIER_BOITE = 'espace/boite.json';
@@ -32,7 +33,7 @@ const aleatoire = (n = 6) => Math.random().toString(36).slice(2, 2 + n).padEnd(n
 
 /* ---------- Réponses ---------- */
 function reponse(statut, corps, extra = {}) {
-  const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' });
   for (const [k, v] of Object.entries(extra.entetes || {})) h.append(k, v);
   for (const c of extra.cookies || []) h.append('Set-Cookie', c);
   return new Response(JSON.stringify(corps), { status: statut, headers: h });
@@ -626,13 +627,15 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   }
 
   // Public : les photos publiées (deux approbations), rangées par album, avec le nom de la personne qui les a prises
-  async function photosPubliees() {
-    const bo = await lireBoite();
+  function photosParAlbum(bo) {
     const albums = {};
     bo.photos.slice().reverse().forEach(l => l.photos.filter(photoPubliee).forEach(p => {
       (albums[l.fete] = albums[l.fete] || []).push({ id: p.id, auteur: l.nom });
     }));
-    return reponse(200, { albums });
+    return albums;
+  }
+  async function photosPubliees() {
+    return reponse(200, { albums: photosParAlbum(await lireBoite()) });
   }
   async function photoPublique(id) {
     if (!/^[\w-]{1,80}$/.test(id)) return erreur('invalide');
@@ -739,6 +742,62 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     const [doc, e, part, al] = await Promise.all([lireEvenements(), lireEtat(), lirePartenaires(), lireAlbums()]);
     return reponse(200, { evenements: publiques(doc.liste), association: associationPubliques(doc.liste), bureau: bureauPublic(e), partenaires: partenairesPublics(part.liste), albums: albumsDe(doc.liste, al.liste) });   // jamais les événements privés
   }
+  // Ce que montrent les pages publiques (les deux réponses ci-dessus réunies) : jamais d'événement privé, d'e-mail ni de photo en attente
+  async function donneesPubliques() {
+    const [doc, e, part, al, bo] = await Promise.all([lireEvenements(), lireEtat(), lirePartenaires(), lireAlbums(), lireBoite()]);
+    return {
+      evenements: publiques(doc.liste), association: associationPubliques(doc.liste), bureau: bureauPublic(e),
+      partenaires: partenairesPublics(part.liste), albums: albumsDe(doc.liste, al.liste), photos: photosParAlbum(bo),
+    };
+  }
+
+  /* ===================== Pages du site public, écrites à chaque visite =====================
+     L'accueil, les réservations, les fiches des événements, les albums… et le plan du site : la page complète,
+     avec les données du stockage, lisible sans JavaScript par les moteurs de recherche (voir serveur/site.js).
+     Vercel garde la réponse une minute, puis la renouvelle en arrière-plan. */
+  const PAGES_SERVEUR = /^(|reservations|retour-en-images|partager-mes-photos|le-comite|contact|evenement\/[\w-]+|album\/[\w-]+)$/;
+  const siteUrl = adresseDuSite(env);
+  const production = enProduction(env);
+  let rendu = null;   // créé à la première page : lecture des sources une fois par instance
+
+  async function pagePublique(request, url, route) {
+    const methode = request.method.toUpperCase();
+    if (methode !== 'GET' && methode !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+    if (!rendu) rendu = creerRendu({ siteUrl, production });
+    let donnees = null;
+    let indisponible = false;
+    try {
+      donnees = await donneesPubliques();
+    } catch (e) {
+      // Sans stockage relié (développement, aperçu) : les données de content/, comme une page publiée d'avance.
+      // Stockage injoignable : la page s'affiche quand même, mais répond 503 (les moteurs repasseront, sans rien retirer de leur index).
+      if (!(e instanceof NonConfigure)) {
+        indisponible = true;
+        console.error(JSON.stringify({ t: new Date().toISOString(), msg: 'page', route, erreur: 'stockage', detail: String((e && e.message) || e) }));
+      }
+    }
+    const cacheCdn = duree => ({ 'Cache-Control': 'public, max-age=0, must-revalidate', 'Vercel-CDN-Cache-Control': duree });
+    const indisponibleEntetes = { 'Cache-Control': 'no-store', 'Retry-After': '120' };
+    if (route === 'sitemap.xml') {
+      if (indisponible) return new Response(null, { status: 503, headers: indisponibleEntetes });
+      const base = siteUrl || `https://${request.headers.get('x-forwarded-host') || request.headers.get('host') || url.host}`;
+      const xml = rendu.planDuSite({ donnees, maintenant: maintenant(), base });
+      return new Response(methode === 'HEAD' ? null : xml, { status: 200, headers: {
+        'Content-Type': 'application/xml; charset=utf-8', 'X-Content-Type-Options': 'nosniff', ...cacheCdn('max-age=3600, stale-while-revalidate=86400'),
+        ...(production ? {} : { 'X-Robots-Tag': 'noindex' }),
+      } });
+    }
+    const params = new URLSearchParams(url.search);
+    params.delete('_page');
+    params.delete('path');
+    const r = rendu.page(PAGES_SERVEUR.test(route) ? route : '404', { donnees, params: params.toString(), maintenant: maintenant() });
+    const statut = indisponible ? 503 : r.statut;
+    const h = { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' };
+    if (statut === 503) Object.assign(h, indisponibleEntetes);
+    else Object.assign(h, cacheCdn(statut === 200 ? 'max-age=60, stale-while-revalidate=86400' : 'max-age=60'));
+    if ((statut === 200 && !r.indexable) || statut === 404) h['X-Robots-Tag'] = 'noindex';
+    return new Response(methode === 'HEAD' ? null : r.html, { status: statut, headers: h });
+  }
 
   // Illustration d'une fête : une image carrée, déjà réduite par le navigateur (JPEG), envoyée avant l'enregistrement de la fête
   async function evenementImage(request) {
@@ -783,6 +842,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
         const f = fabriquerFiche(b.donnees, null, verifierPiece);
         if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
         f.fiche.id = identifiantLibre(f.fiche.titre, f.fiche.date, doc.liste);
+        f.fiche.maj = instant;   // dernière modification (plan du site)
         doc.liste.push(f.fiche);
         fait = { action: 'evenement.creer', cible: { type: 'evenement', id: f.fiche.id, nom: f.fiche.titre }, detail: `prévue le ${f.fiche.date.split('-').reverse().join('/')}${f.fiche.visibilite ? (f.fiche.visibilite === 'association' ? ' (rubrique Association du site)' : ` (privé : ${f.fiche.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'})`) : ''}` };
       } else if (action === 'modifier') {
@@ -790,6 +850,7 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
         const f = fabriquerFiche(b.donnees, doc.liste[k], verifierPiece);
         if (f.erreur) { champ = f.champ; return { erreur: f.erreur }; }
         const champs = champsModifies(doc.liste[k], f.fiche);
+        if (champs.length) f.fiche.maj = instant; else if (doc.liste[k].maj) f.fiche.maj = doc.liste[k].maj;
         if (doc.liste[k].image && doc.liste[k].image !== f.fiche.image) aEffacer.push(doc.liste[k].image);
         const gardes = fichiersDocuments(f.fiche);
         aEffacerDocs.push(...fichiersDocuments(doc.liste[k]).filter(i => !gardes.includes(i)));
@@ -945,6 +1006,9 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
   async function gerer(request) {
     try {
       const url = new URL(request.url);
+      // Pages du site public (vercel.json : /, /reservations, /evenement/xxx… → /api/app?_page=…)
+      const page = url.searchParams.get('_page');
+      if (page !== null) return await pagePublique(request, url, page.replace(/^\/+|\/+$/g, ''));
       let chemin = url.searchParams.get('path');
       if (chemin === null) chemin = url.pathname.replace(/^\/api\/?/, '');
       chemin = chemin.replace(/^\/+|\/+$/g, '');
@@ -1033,7 +1097,8 @@ export function creerApp({ stockage, env = process.env, maintenant = () => Date.
     if (!journaux) return reponseFinale;
     try {
       const url = new URL(request.url);
-      const chemin = (url.searchParams.get('path') ?? url.pathname.replace(/^\/api\/?/, '')).replace(/^\/+|\/+$/g, '');
+      const page = url.searchParams.get('_page');
+      const chemin = page !== null ? `page:/${page}` : (url.searchParams.get('path') ?? url.pathname.replace(/^\/api\/?/, '')).replace(/^\/+|\/+$/g, '');
       const d = verifier(lireCookie(request, NOM_COOKIE), secret, maintenant());
       let erreurCode;
       if (reponseFinale.status >= 400) { try { erreurCode = (await reponseFinale.clone().json()).erreur; } catch (e) { /* sans corps */ } }

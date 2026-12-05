@@ -1,95 +1,27 @@
 /* Construit le site de production dans dist/ :
-   - chaque page est écrite en HTML complet (lisible sans JavaScript, bien référencée), puis le script prend la main ;
-   - scripts et styles minifiés, nommés d'après leur contenu (mise en cache durable) ;
-   - plan du site, robots.txt, manifeste, icônes, image de partage.
-   Usage : npm run build   (variables : SITE_URL, sinon VERCEL_PROJECT_PRODUCTION_URL) */
+   - scripts et styles minifiés, polices et images, nommés d'après leurs sources (mise en cache durable) ;
+   - les pages qui ne changent pas (mentions légales, accessibilité, page d'attente de l'espace bénévoles, 404…),
+     écrites en HTML complet. Les pages qui dépendent des fêtes, des albums et des photos (accueil, réservations,
+     fiches des événements…) sont écrites à chaque visite par la fonction (serveur/app.js), avec les mêmes outils
+     (serveur/site.js), ainsi que le plan du site ;
+   - robots.txt, manifeste, icônes, image de partage.
+   Usage : npm run build   (variables : SITE_URL, sinon VERCEL_PROJECT_PRODUCTION_URL ; VERCEL_ENV) */
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
-import vm from 'node:vm';
-import { chemin, POLICES, contenu, prelude, assembler, js, css, lireSource, gabarit, remplir } from './lib.mjs';
+import { chemin, contenu, assembler, js, css } from './lib.mjs';
+import { actifs, creerRendu, robotsTxt, adresseDuSite, enProduction } from '../serveur/site.js';
 
 const DIST = chemin('dist');
 const J = v => JSON.stringify(v);
-const empreinte = t => crypto.createHash('sha256').update(t).digest('hex').slice(0, 10);
-const attr = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-const echapperXml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/* ---------- Adresse du site ---------- */
-const siteUrl = (process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')).replace(/\/+$/, '');
+/* ---------- Adresse du site, aperçu ou production ---------- */
+const siteUrl = adresseDuSite(process.env);
+const production = enProduction(process.env);
 console.log(siteUrl ? `Adresse du site : ${siteUrl}` : 'Adresse du site inconnue : pas de lien canonique, de plan du site.');
+if (!production) console.log('Aperçu : pages en noindex, robots.txt fermé.');
 
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(path.join(DIST, 'assets'), { recursive: true });
-
-/* ---------- Fichiers nommés d'après leur contenu ---------- */
-function deposer(nom, ext, donnees) {
-  const fichier = `${nom}.${empreinte(donnees)}.${ext}`;
-  fs.writeFileSync(path.join(DIST, 'assets', fichier), donnees);
-  return `/assets/${fichier}`;
-}
-const polices = Object.fromEntries(POLICES.map(nom => [nom, deposer(nom, 'woff2', fs.readFileSync(chemin(`src/fonts/${nom}.woff2`)))]));
-const police = polices['inter-latin-opsz-normal'];
-const logo = deposer('logo-comite', 'webp', fs.readFileSync(chemin('src/assets/logo-comite.webp')));
-const village = deposer('village', 'webp', fs.readFileSync(chemin('src/assets/village.webp')));
-const bandeau = deposer('bandeau', 'webp', fs.readFileSync(chemin('src/assets/bandeau.webp')));
-
-/* ---------- Style et script ---------- */
-const feuille = deposer('site', 'css', css(polices, { minifier: true }));
-const cfg = { mode: 'production', urls: 'chemin', api: true, siteUrl, logo, village, bandeau };
-const script = deposer('app', 'js', js(assembler(cfg), { minifier: true }));
-
-/* ---------- Pré-rendu : les mêmes fonctions que dans le navigateur, exécutées à la construction ---------- */
-const bac = vm.createContext({ URLSearchParams, URL, console });
-vm.runInContext(prelude(cfg) + ['illus.js', 'pages.js', 'shell.js'].map(lireSource).join('\n'), bac, { filename: 'site.js' });
-const calculer = code => JSON.parse(vm.runInContext(`JSON.stringify(${code})`, bac));
-
-const entete = calculer('finaliser(enteteHtml())');
-const menu = calculer('finaliser(menuHtml())');
-const pied = calculer('finaliser(piedHtml())');
-const marquer = (html, section) => html.replaceAll(`data-nav="${section}"`, `data-nav="${section}" aria-current="page"`);
-
-function rendre(route) {
-  return calculer(`(() => {
-    const p = pageDe(${J(route)}, new URLSearchParams());
-    const m = metaDe(${J(route)});
-    return { html: finaliser(p.html), section: p.section, inconnue: p.inconnue, meta: m, titre: titreComplet(m.titre), ld: donneesStructurees(${J(route)}) };
-  })()`);
-}
-
-function pageHtml(route, { html, section, meta, titre, ld, indexer = !meta.privee }) {
-  const url = `${siteUrl}${route ? `/${route}` : '/'}`;
-  const tete = [
-    `<title>${attr(titre)}</title>`,
-    `<meta name="description" content="${attr(meta.description)}">`,
-    '<meta name="theme-color" content="#FFFFFF">',
-    indexer ? '' : '<meta name="robots" content="noindex">',
-    siteUrl && indexer ? `<link rel="canonical" href="${attr(url)}">` : '',
-    '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">',
-    '<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">',
-    '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
-    '<link rel="manifest" href="/manifest.webmanifest">',
-    '<meta property="og:type" content="website">',
-    '<meta property="og:locale" content="fr_FR">',
-    '<meta property="og:site_name" content="Comité des Fêtes de Soulaines-sur-Aubance">',
-    `<meta property="og:title" content="${attr(titre)}">`,
-    `<meta property="og:description" content="${attr(meta.description)}">`,
-    siteUrl ? `<meta property="og:url" content="${attr(url)}">` : '',
-    siteUrl ? `<meta property="og:image" content="${attr(`${siteUrl}/og.png`)}">` : '',
-    siteUrl ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : '',
-    siteUrl ? '<meta property="og:image:alt" content="Logo du Comité des Fêtes de Soulaines-sur-Aubance">' : '',
-    '<meta name="twitter:card" content="summary_large_image">',
-    `<link rel="preload" href="${police}" as="font" type="font/woff2" crossorigin>`,
-    `<link rel="preload" href="${polices['caveat-brush-latin']}" as="font" type="font/woff2" crossorigin>`,
-    `<link rel="stylesheet" href="${feuille}">`,
-    ld ? `<script type="application/ld+json">${J(ld).replaceAll('<', '\\u003c')}</script>` : '',
-  ].filter(Boolean).join('\n');
-  const page = remplir(gabarit(), {
-    TETE: tete, ENTETE: marquer(entete, section), MENU: marquer(menu, section), CONTENU: html, PIED: pied,
-    SCRIPTS: `<script src="${script}" defer></script>`,
-  });
-  return page.replace('<html lang="fr">', '<html lang="fr" data-pre="1">');
-}
 
 function ecrire(fichier, texte) {
   const f = path.join(DIST, fichier);
@@ -97,42 +29,45 @@ function ecrire(fichier, texte) {
   fs.writeFileSync(f, texte);
 }
 
-/* ---------- Les pages ---------- */
-const { site, evenements, albums } = contenu();
-const routes = [
-  '', 'reservations', 'retour-en-images', 'partager-mes-photos', 'le-comite', 'contact', 'mentions-legales', 'accessibilite',
-  ...evenements.map(e => `evenement/${e.id}`),
-  ...albums.map(a => `album/${a.id}`),
-  ...[...evenements.map(e => e.id), ...Object.keys(site.soutiens)].map(id => `reserver/${id}`),
-];
-const indexables = [];
-for (const route of routes) {
-  const r = rendre(route);
-  if (r.inconnue) throw new Error(`La page « ${route} » n'a pas pu être construite.`);
-  ecrire(route ? `${route}.html` : 'index.html', pageHtml(route, r));
-  if (!r.meta.privee) indexables.push(route);
+/* ---------- Fichiers nommés d'après leurs sources (voir serveur/site.js : actifs) ---------- */
+const a = actifs();
+for (const f of a.fichiers) fs.copyFileSync(chemin(f.source), path.join(DIST, f.url));
+ecrire(a.feuille, css(a.polices, { minifier: true }));
+ecrire(a.script, js(assembler(a.navigateur), { minifier: true }));
+
+/* ---------- Pages fixes ---------- */
+const rendu = creerRendu({ siteUrl, production });
+const { site, evenements } = contenu();
+const fixes = ['mentions-legales', 'accessibilite', ...[...evenements.map(e => e.id), ...Object.keys(site.soutiens)].map(id => `reserver/${id}`)];
+for (const route of fixes) {
+  const r = rendu.page(route);
+  if (r.statut !== 200) throw new Error(`La page « ${route} » n'a pas pu être construite.`);
+  ecrire(`${route}.html`, r.html);
 }
 
 // Espace bénévoles : une seule page de départ (chargement), le script fait le reste. Jamais indexée.
-const meta = calculer('metaDe("benevoles")');
-ecrire('benevoles.html', pageHtml('benevoles', { html: calculer('finaliser(pageChargement())'), section: 'benevoles', meta, titre: calculer('titreComplet(metaDe("benevoles").titre)'), ld: null, indexer: false }));
+ecrire('benevoles.html', rendu.page('benevoles', { chargement: { section: 'benevoles' } }).html);
 
-// Page de départ des fêtes créées par le bureau après cette publication : Vercel la sert pour /evenement/xxx et /reserver/xxx
-// qui n'ont pas de page construite ; le script cherche la fête auprès du back-end (voir vercel.json)
-ecrire('app.html', pageHtml('app', { html: calculer('finaliser(pageChargement())'), section: 'agenda', meta: { description: 'Événements et animations du village de Soulaines-sur-Aubance.', privee: true }, titre: 'Comité des Fêtes de Soulaines-sur-Aubance, événements et animations du village', ld: null, indexer: false }));
+// Page de départ des réservations des fêtes créées par le bureau après cette publication : Vercel la sert pour
+// /reserver/xxx qui n'a pas de page construite ; le script cherche la fête auprès du back-end (voir vercel.json)
+ecrire('app.html', rendu.page('app', { chargement: { section: 'reservations', meta: {
+  titre: 'Réservation en ligne – Comité des Fêtes de Soulaines-sur-Aubance', description: 'Réservation en ligne des événements du Comité des Fêtes de Soulaines-sur-Aubance.', privee: true,
+} } }).html);
 
 // Page introuvable : Vercel la sert, avec le code 404, pour toute adresse qui n'existe pas
-const introuvable = calculer('({ html: finaliser(pageIntrouvable()) })');
-ecrire('404.html', pageHtml('404', { html: introuvable.html, section: 'accueil', meta: { description: 'Cette page n’existe pas ou n’existe plus.', privee: true }, titre: `Page introuvable – Comité des Fêtes de Soulaines-sur-Aubance`, ld: null, indexer: false }));
+const introuvable = rendu.page('404');
+if (introuvable.statut !== 404) throw new Error('La page introuvable doit répondre 404.');
+ecrire('404.html', introuvable.html);
+
+// Pages écrites par la fonction : on vérifie dès maintenant qu'elles se construisent, pour ne jamais publier un site cassé
+for (const route of ['', 'reservations', 'retour-en-images', 'partager-mes-photos', 'le-comite', 'contact']) {
+  const r = rendu.page(route);
+  if (r.statut !== 200 || !r.html.includes('<h1')) throw new Error(`La page « ${route || 'accueil'} » ne se construit pas.`);
+}
+rendu.planDuSite();
 
 /* ---------- Référencement et installation ---------- */
-const aujourdhui = new Date().toISOString().slice(0, 10);
-if (siteUrl) {
-  const priorite = r => (r === '' ? '1.0' : /^(agenda|reservations)$/.test(r) ? '0.9' : r.startsWith('evenement/') ? '0.8' : '0.5');
-  ecrire('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexables.map(r =>
-    `  <url><loc>${echapperXml(`${siteUrl}${r ? `/${r}` : '/'}`)}</loc><lastmod>${aujourdhui}</lastmod><priority>${priorite(r)}</priority></url>`).join('\n')}\n</urlset>\n`);
-}
-ecrire('robots.txt', ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /benevoles', siteUrl ? `Sitemap: ${siteUrl}/sitemap.xml` : ''].filter(Boolean).join('\n') + '\n');
+ecrire('robots.txt', robotsTxt({ siteUrl, production }));
 ecrire('manifest.webmanifest', J({
   name: 'Comité des Fêtes de Soulaines-sur-Aubance', short_name: 'Comité des Fêtes', lang: 'fr', start_url: '/', scope: '/', display: 'standalone',
   background_color: '#F4FAF3', theme_color: '#FFFFFF',
@@ -143,4 +78,4 @@ ecrire('manifest.webmanifest', J({
 for (const f of fs.readdirSync(chemin('public'))) fs.copyFileSync(chemin('public', f), path.join(DIST, f));
 
 const taille = f => (fs.statSync(path.join(DIST, f)).size / 1024).toFixed(0);
-console.log(`dist/ : ${routes.length + 2} pages, script ${taille(script.slice(1))} Ko, style ${taille(feuille.slice(1))} Ko.`);
+console.log(`dist/ : ${fixes.length + 3} pages fixes, script ${taille(a.script)} Ko, style ${taille(a.feuille)} Ko.`);

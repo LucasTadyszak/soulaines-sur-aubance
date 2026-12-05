@@ -1,5 +1,6 @@
 /* Serveur local : sert dist/ comme Vercel le fait (adresses sans .html, page 404, réécritures et en-têtes
-   de vercel.json) et répond à /api/ avec le même code que le site en ligne, stockage dans .local-data/.
+   de vercel.json) et répond à /api/ et aux pages écrites à chaque visite (accueil, fiches des événements…)
+   avec le même code que le site en ligne, stockage dans .local-data/.
    Usage : npm run build puis npm start   (PORT=3000 par défaut) */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -53,14 +54,22 @@ function envoyer(res, statut, corps, type, extra = {}) {
   res.end(corps);
 }
 
-async function api(req, res, url) {
-  // Comme sur Vercel : /api/xxx devient /api/app?path=xxx
-  const reste = url.pathname.replace(/^\/api\/?/, '');
+// Motif d'une règle de vercel.json (« /evenement/:id », « /:page(a|b) », « /api/:path* ») : expression et noms des paramètres
+function motif(source) {
+  const noms = [];
+  const corps = source.replace(/:(\w+)(\([^)]*\))?(\*)?/g, (_, nom, groupe, etoile) => { noms.push(nom); return groupe || (etoile ? '(.*)' : '([^/]+)'); });
+  return { re: new RegExp(`^${corps}$`), noms };
+}
+
+async function api(req, res, url, destination = null) {
+  // Comme sur Vercel : /api/xxx devient /api/app?path=xxx ; une réécriture vers la fonction garde les paramètres de l'adresse
+  const cible = new URL(destination || '/api/app', `http://${req.headers.host}`);
   const params = new URLSearchParams(url.search);
-  params.set('path', reste);
+  for (const [k, v] of cible.searchParams) params.set(k, v);
+  if (!destination) params.set('path', url.pathname.replace(/^\/api\/?/, ''));
   const init = { method: req.method, headers: req.headers };
   if (!['GET', 'HEAD'].includes(req.method)) { init.body = Readable.toWeb(req); init.duplex = 'half'; }
-  const r = await gerer(new Request(`http://${req.headers.host}/api/app?${params}`, init));
+  const r = await gerer(new Request(`http://${req.headers.host}${cible.pathname}?${params}`, init));
   const entetes = {};
   r.headers.forEach((v, k) => { if (k !== 'set-cookie') entetes[k] = v; });
   const cookies = r.headers.getSetCookie();
@@ -83,11 +92,16 @@ http.createServer(async (req, res) => {
     // Redirections de vercel.json
     const redirection = (config.redirects || []).find(r => r.source === p);
     if (redirection) return envoyer(res, redirection.permanent ? 308 : 307, '', 'text/plain', { Location: redirection.destination + url.search });
-    // Réécritures de vercel.json (hors API)
+    // Réécritures de vercel.json (seulement s'il n'existe pas de fichier à cette adresse, comme sur Vercel)
     for (const r of config.rewrites || []) {
       if (r.source.startsWith('/api/')) continue;
-      const re = new RegExp(`^${r.source.replace(/:\w+\*/g, '.+').replace(/:\w+/g, '[^/]+')}$`);
-      if (re.test(p) && !fichier(p)) { p = r.destination; break; }
+      const { re, noms } = motif(r.source);
+      const m = p.match(re);
+      if (!m || fichier(p)) continue;
+      const destination = noms.reduce((d, nom, i) => d.replace(new RegExp(`:${nom}\\*?`), m[i + 1] || ''), r.destination);
+      if (destination.startsWith('/api/')) return await api(req, res, url, destination);
+      p = destination;
+      break;
     }
     const f = fichier(p === '/' ? '/index.html' : p);
     if (f) {

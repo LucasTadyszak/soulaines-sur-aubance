@@ -27,14 +27,15 @@ const evt = id => EVENEMENTS.find(e => e.id === id);
 const evtTous = id => evt(id) || PRIVES.find(e => e.id === id);
 const estPrive = e => !!e.visibilite && e.visibilite !== 'public';
 // Illustration d'une fête : l'image envoyée par le bureau, sinon le dessin du village
-const imagePerso = id => `<img class="illu-perso" src="/api/evenement-image/${echapper(id)}" alt="" loading="lazy" decoding="async">`;
+const imagePerso = (id, alt = '') => `<img class="illu-perso" src="/api/evenement-image/${echapper(id)}" alt="${alt}" loading="lazy" decoding="async">`;
 // Itinéraire vers le lieu affiché dans le bloc « Où » (la commune est ajoutée si elle n'y figure pas)
 const urlItineraire = lieu => {
   const l = String(lieu || '').trim();
   const dest = /soulaines/i.test(l) ? l : `${l}, Soulaines-sur-Aubance`;
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
 };
-const illuEvt = (e, cls = '') => (e.image ? imagePerso(e.image) : illu(e.illu, cls));
+// Dans des liens ou blocs masqués aux lecteurs d'écran (le titre est écrit à côté) : le texte alternatif sert aux moteurs d'images
+const illuEvt = (e, cls = '') => (e.image ? imagePerso(e.image, e.titre) : illu(e.illu, cls));
 const badgeVisibilite = e => (e.visibilite === 'association' ? ' <span class="badge badge--gris">Association</span>' : estPrive(e) ? ` <span class="badge badge--gris">Privé : ${e.visibilite === 'bureau' ? 'bureau' : 'bureau et bénévoles'}</span>` : '');
 const membre = id => MEMBRES.find(m => m.id === id);
 const prenomDe = id => (membre(id) || { prenom: 'Ancien bénévole' }).prenom;
@@ -131,9 +132,15 @@ function boutonResa(e, petit = false) {
   return `<div class="resa-ligne">${prixBloc(e)}<a class="btn${taille}" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a></div>`;
 }
 
-function entete({ titre, chapo, retour, actions, illuNom, extra = '' }) {
+// Fil d'Ariane des pages publiques (voir filDe, src/shell.js) : la page en cours est écrite sans lien
+function filHtml(fil) {
+  if (!fil) return '';
+  return `<nav class="wrap fil" aria-label="Fil d’Ariane"><ol>${fil.map(([h, nom]) => `<li>${h ? `<a href="${h}">${nom}</a>` : `<span aria-current="page">${nom}</span>`}</li>`).join('')}</ol></nav>`;
+}
+
+function entete({ titre, chapo, fil, retour, actions, illuNom, extra = '' }) {
   return `
-  ${retour ? `<div class="wrap"><a class="lien-retour" href="${retour[0]}">${ICO.retour} ${retour[1]}</a></div>` : ''}
+  ${fil ? filHtml(fil) : retour ? `<div class="wrap"><a class="lien-retour" href="${retour[0]}">${ICO.retour} ${retour[1]}</a></div>` : ''}
   <header class="entete-page">
     <div class="wrap entete-page__grille${illuNom ? ' entete-page__grille--illu' : ''}">
       <div>
@@ -280,9 +287,9 @@ function pageAccueil() {
   const suite = prochains.slice(1, 6);
   return `
   <section class="bandeau">
-    ${BANDEAU ? `<img class="bandeau__photo" src="${BANDEAU}" alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="2296" height="1534" fetchpriority="high">` : ''}
+    ${BANDEAU ? `<img class="bandeau__photo" src="${BANDEAU}"${BANDEAU_SRCSET ? ` srcset="${BANDEAU_SRCSET}" sizes="(max-width: 719px) 140vw, 100vw"` : ''} alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="2296" height="1534" fetchpriority="high">` : ''}
     <div class="wrap bandeau__contenu"><div class="bandeau__bulle">
-      <h1 class="bandeau__titre" id="titre-page" tabindex="-1"><span class="sr-only">Comité des Fêtes de Soulaines-sur-Aubance : </span>Des moments de partage,<br> <span class="bandeau__accent">des souvenirs à créer !</span></h1>
+      <h1 class="bandeau__titre" id="titre-page" tabindex="-1"><span class="bandeau__sur">${NOM_SITE}</span> Des moments de partage,<br> <span class="bandeau__accent">des souvenirs à créer !</span></h1>
     </div></div>
   </section>
 
@@ -359,6 +366,7 @@ function pageAgenda() {
   return `
   ${entete({
     titre: `Agenda ${annee}`,
+    fil: filDe('agenda'),
     actions: prochains.length ? `<button class="btn btn--contour btn--petit" type="button" data-action="imprimer-agenda">${ICO.imprimer} Imprimer</button>
       <button class="btn btn--contour btn--petit" type="button" data-action="agenda-tout">${ICO.agenda} Tout ajouter à mon agenda</button>` : '',
     extra: `<p class="impression-seule">Comité des Fêtes de Soulaines-sur-Aubance. Réservations en ligne sur HelloAsso.</p>`,
@@ -386,7 +394,7 @@ function pageEvenement(id) {
         ${album ? `<a class="btn btn--contour" href="#/album/${album.id}">${ICO.photo} Revoir les photos</a>` : `<a class="btn btn--contour" href="${versReservations()[0]}">${versReservations()[1]}</a>`}</div>`
     : boutonResa(e);
   return `
-  <div class="wrap"><a class="lien-retour" href="${AGENDA_RESERVE ? '#/reservations' : '#/agenda'}">${ICO.retour} ${AGENDA_RESERVE ? 'Réservations' : 'Agenda'}</a></div>
+  ${filHtml(filDe(`evenement/${e.id}`))}
   <section class="bloc bloc--serre sans-haut"><div class="wrap">
     <article class="affiche carte-blanche impression" aria-labelledby="titre-page">
       <div class="affiche__corps">
@@ -498,7 +506,7 @@ function pageReservations() {
   const prochains = prochainsEvenements();
   const enligne = MODE !== 'production' || [...prochains, ...Object.values(SOUTIENS)].some(e => e.helloasso);
   return `
-  ${entete({ titre: 'Réservations', chapo: enligne ? 'Paiement sécurisé avec HelloAsso.' : '' })}
+  ${entete({ titre: 'Réservations', fil: filDe('reservations'), chapo: enligne ? 'Paiement sécurisé avec HelloAsso.' : '' })}
   <section class="bloc bloc--serre" aria-labelledby="t-billets"><div class="wrap">
     <h2 class="sr-only" id="t-billets">Les événements à réserver</h2>
     ${prochains.length ? `<ul class="tickets">${prochains.map((e, k) => ticket(e, k)).join('')}</ul>` : aucuneDate()}
@@ -617,7 +625,7 @@ function pageSouvenirs() {
   const annees = anneesAlbums();
   const choisie = anneeAlbumsChoisie();
   return `
-  ${entete({ titre: 'Retour en images' })}
+  ${entete({ titre: 'Retour en images', fil: filDe('retour-en-images') })}
   <section class="bloc bloc--serre"><div class="wrap">
     ${annees.length ? `<div class="onglets" role="tablist" aria-label="Choisir l’année">
       ${annees.map(a => `<button class="onglet" type="button" role="tab" id="onglet-${a}" aria-selected="${a === choisie}" aria-controls="panneau-albums" tabindex="${a === choisie ? 0 : -1}" data-action="annee" data-annee="${a}">${a}</button>`).join('')}
@@ -642,8 +650,8 @@ function pageAlbum(id) {
     : vraies.length
     ? `<ul class="photos">${vraies.map((p, k) => `<li>
       <button class="vignette" type="button" data-action="voir" data-album="${a.id}" data-index="${k}">
-        <span class="sr-only">Agrandir la photo ${k + 1} sur ${vraies.length}${p.auteur ? `, de ${p.auteur}` : ''}</span>
-        <img class="vignette__img" src="/api/photo/${p.id}" alt="" loading="lazy" decoding="async">
+        <span class="sr-only">Agrandir : </span>
+        <img class="vignette__img" src="/api/photo/${p.id}" alt="${a.titre}, photo ${k + 1} sur ${vraies.length}${p.auteur ? `, de ${p.auteur}` : ''}" loading="lazy" decoding="async">
       </button></li>`).join('')}</ul>`
     : MODE === 'production'
       ? '<p class="vide-titre">Les photos de cet événement arrivent bientôt.</p>'
@@ -657,7 +665,7 @@ function pageAlbum(id) {
   ${entete({
     titre: a.titre,
     chapo: `${cap(dateCourte(a.date))} ${d(a.date).getFullYear()}${vraies.length || MODE !== 'production' ? ` / ${pluriel(vraies.length || a.photos, 'photo')}` : ''}`,
-    retour: ['#/retour-en-images', 'Retour en images'],
+    fil: filDe(`album/${a.id}`),
     extra: a.recit ? `<p class="recit">${a.recit}</p>` : '',
   })}
   <section class="bloc bloc--serre"><div class="wrap">
@@ -675,7 +683,7 @@ function pagePartager(params) {
   const recents = ALBUMS.filter(a => a.annee === derniere || a.manuel || a.id === demande).sort((a, b) => b.date.localeCompare(a.date));
   const choix = params.get('fete') || (recents.slice().sort((a, b) => b.date.localeCompare(a.date))[0] || {}).id;
   return `
-  ${entete({ titre: 'Vos photos', chapo: 'Le bureau les regarde avant de les publier.', retour: ['#/retour-en-images', 'Retour en images'] })}
+  ${entete({ titre: 'Vos photos', chapo: 'Le bureau les regarde avant de les publier.', fil: filDe('partager-mes-photos') })}
   <section class="bloc bloc--serre"><div class="wrap--etroit">
     <form class="formulaire carte-blanche carte-blanche--form" data-form="photos" novalidate>
       <div class="champ">
@@ -717,6 +725,7 @@ function pageComite() {
   const docs = DOCUMENTS.filter(x => x.url || MODE !== 'production');
   const asso = assoAVenir();
   return `
+  ${filHtml(filDe('le-comite'))}
   <header class="entete-page entete-page--photo">
     <div class="wrap intro-comite">
       <div>
@@ -778,7 +787,7 @@ function sectionPartenaires() {
 function pageContact(params) {
   const sujet = params.get('sujet') || 'info';
   return `
-  ${entete({ titre: 'Nous contacter' })}
+  ${entete({ titre: 'Nous contacter', fil: filDe('contact') })}
   <section class="bloc bloc--serre" aria-labelledby="t-joindre"><div class="wrap">
     <h2 class="sr-only" id="t-joindre">Nous joindre directement</h2>
     <ul class="joindre">
@@ -2054,12 +2063,21 @@ function pageEvenementForm(id) {
 
 /* ---------- Page introuvable, chargement ---------- */
 function pageIntrouvable() {
+  const prochains = ESPACE ? [] : prochainsEvenements().slice(0, 5);
+  const plan = [...NAV.map(([, h, l]) => [h, l]), ['#/partager-mes-photos', 'Partagez vos photos'], ['#/mentions-legales', 'Mentions légales'], ['#/accessibilite', 'Accessibilité']];
   return `<section class="bloc"><div class="wrap--etroit"><div class="vide carte-blanche">
     <span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span>
     <h1 class="titre-page" id="titre-page" tabindex="-1">Page introuvable</h1>
-    <p>Cette page n’existe pas ou n’existe plus.</p>
+    <p>Cette page n’existe pas ou n’existe plus : l’adresse a peut-être changé, ou l’événement a été retiré.</p>
     <div class="boutons"><a class="btn" href="#/">Retour à l’accueil</a><a class="btn btn--contour" href="${versReservations()[0]}">${versReservations()[1]}</a></div>
-  </div></div></section>`;
+  </div>
+  ${ESPACE ? '' : `<div class="plan-site">
+    <h2 class="titre-bloc">Plan du site</h2>
+    <ul class="plan-site__liste">${plan.map(([h, l]) => `<li><a href="${h}">${l}</a></li>`).join('')}</ul>
+    ${prochains.length ? `<h3 class="plan-site__titre">Prochains événements</h3>
+    <ul class="plan-site__liste">${prochains.map(e => `<li><a href="#/evenement/${e.id}">${e.titre}</a> <span class="meta">${cap(dateCourte(e.date))}</span></li>`).join('')}</ul>` : ''}
+  </div>`}
+  </div></section>`;
 }
 
 function pageChargement() {
@@ -2069,7 +2087,7 @@ function pageChargement() {
 /* ---------- Pages légales ---------- */
 function pageMentions() {
   return `
-  ${entete({ titre: 'Mentions légales', chapo: 'Qui édite ce site, qui l’héberge, et ce que devient ce que vous nous envoyez.' })}
+  ${entete({ titre: 'Mentions légales', fil: filDe('mentions-legales'), chapo: 'Qui édite ce site, qui l’héberge, et ce que devient ce que vous nous envoyez.' })}
   <section class="bloc bloc--serre"><div class="wrap--etroit texte-long">
     <h2>Éditeur du site</h2>
     <p>${NOM_SITE}, association de bénévoles <mark class="a-completer">régie par la loi du 1er juillet 1901 (à confirmer)</mark>.<br>${CONTACT.adresse}, ${CONTACT.ville}<br>E-mail : <a href="mailto:${CONTACT.email}">${CONTACT.email}</a><br><mark class="a-completer">Numéro RNA : W… · Numéro SIREN/SIRET : … (à renseigner)</mark><br><mark class="a-completer">Téléphone : … (à renseigner)</mark></p>
@@ -2096,7 +2114,7 @@ function pageMentions() {
 
 function pageAccessibilite() {
   return `
-  ${entete({ titre: 'Accessibilité', chapo: 'Ce site doit pouvoir être lu et utilisé par tous.' })}
+  ${entete({ titre: 'Accessibilité', fil: filDe('accessibilite'), chapo: 'Ce site doit pouvoir être lu et utilisé par tous.' })}
   <section class="bloc bloc--serre"><div class="wrap--etroit texte-long">
     <h2>Ce que nous avons prévu</h2>
     <ul>

@@ -20,13 +20,7 @@ let RETOUR_CONNEXION = null;       // site : page demandée avant la connexion, 
 
 /* ---------- Données partagées (remplacées sur place pour que les pages les voient) ---------- */
 const ORGA_ORIGINE = JSON.stringify(ORGA);
-// Tout texte saisi par quelqu'un (titres, prénoms…) est protégé à l'arrivée : les pages peuvent l'insérer telle quelle
-function proteger(v) {
-  if (typeof v === 'string') return echapper(v);
-  if (Array.isArray(v)) return v.map(proteger);
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, proteger(x)]));
-  return v;
-}
+// proteger() : voir src/shell.js (sert aussi aux pages écrites par le serveur)
 function appliquerEtat(e) {
   // Les événements privés ne sont pas protégés ici : ils servent aussi à remplir le formulaire de modification (voir appliquerEvenements)
   if (Array.isArray(e.prives)) PRIVES.splice(0, PRIVES.length, ...e.prives);
@@ -96,21 +90,8 @@ async function verifierBoite() {
   if (await chargerBoite() && ALERTES_BOITE.length && ROUTE === '#/benevoles') rendre({ garderScroll: true });
 }
 /* ---------- Site : les fêtes en vigueur et le bureau viennent du back-end (le bureau peut les modifier) ----------
-   Les pages construites à la publication servent de point de départ ; si le back-end répond autre chose, on met à jour sur place. */
-function appliquerEvenements(liste, bureau, prives, albums, association, partenaires) {
-  let change = false;
-  if (Array.isArray(partenaires) && JSON.stringify(partenaires) !== JSON.stringify(PARTENAIRES)) { PARTENAIRES.splice(0, PARTENAIRES.length, ...partenaires); change = true; }
-  if (Array.isArray(association) && JSON.stringify(association) !== JSON.stringify(ASSOCIATION)) { ASSOCIATION.splice(0, ASSOCIATION.length, ...association); change = true; }
-  if (Array.isArray(albums) && JSON.stringify(albums) !== JSON.stringify(ALBUMS)) { ALBUMS.splice(0, ALBUMS.length, ...albums); change = true; }
-  if (Array.isArray(prives) && JSON.stringify(prives) !== JSON.stringify(PRIVES)) { PRIVES.splice(0, PRIVES.length, ...prives); change = true; }
-  if (Array.isArray(liste) && JSON.stringify(liste) !== JSON.stringify(EVENEMENTS)) { EVENEMENTS.splice(0, EVENEMENTS.length, ...liste); change = true; }
-  // Le bureau affiché sur le site : les comptes validés (prénom + fonction). Sans compte validé, on garde la liste de content/site.json.
-  if (Array.isArray(bureau) && bureau.length) {
-    const comptes = bureau.filter(m => m && m.prenom).map(m => ({ nom: proteger(String(m.prenom)), fonction: proteger(String(m.fonction || 'Membre du bureau')), photo: /^av-[\w-]+$/.test(m.avatar || '') ? `/api/bureau-photo/${m.avatar}` : null }));
-    if (comptes.length && JSON.stringify(comptes) !== JSON.stringify(BUREAU)) { BUREAU.splice(0, BUREAU.length, ...comptes); change = true; }
-  }
-  return change;
-}
+   Les pages reçues servent de point de départ ; si le back-end répond autre chose, on met à jour sur place
+   (appliquerEvenements, appliquerPhotos : voir src/shell.js). */
 function chargerEvenements() {
   if (!API_ACTIVE) return Promise.resolve(false);
   if (!CHARGEMENT_EVENEMENTS) {
@@ -127,13 +108,7 @@ function chargerPhotos() {
   if (!CHARGEMENT_PHOTOS) {
     CHARGEMENT_PHOTOS = appelApi('GET', '/api/photos-publiees').then(r => {
       PHOTOS_LUES = true;
-      const albums = r.ok && r.donnees && r.donnees.albums && typeof r.donnees.albums === 'object' ? r.donnees.albums : {};
-      const propre = {};
-      Object.entries(albums).forEach(([a, l]) => { if (Array.isArray(l)) propre[a] = l.filter(p => p && /^[\w-]{1,80}$/.test(p.id)).map(p => ({ id: p.id, auteur: proteger(String(p.auteur || '')) })); });
-      if (JSON.stringify(propre) === JSON.stringify(PHOTOS_PUBLIEES)) return false;
-      Object.keys(PHOTOS_PUBLIEES).forEach(k => delete PHOTOS_PUBLIEES[k]);
-      Object.assign(PHOTOS_PUBLIEES, propre);
-      return true;
+      return appliquerPhotos(r.ok && r.donnees ? r.donnees.albums : null);
     });
   }
   return CHARGEMENT_PHOTOS;

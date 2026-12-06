@@ -1403,7 +1403,7 @@ body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
 .evts::-webkit-scrollbar { display: none; }
 .evts > li { scroll-snap-align: start; }
 @media (min-width: 720px) { .evts { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-inline: 0; padding: 8px 0 0; overflow: visible; } }
-@media (min-width: 1240px) { .evts { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1240px) { .evts { gap: 16px; } }
 .evt-carte { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 8px 8px 16px; text-align: center; background: var(--carte); border-radius: var(--r); box-shadow: var(--carte-ombre); }
 .evt-carte__img { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; margin-bottom: 12px; padding: 12px 24%; border-radius: calc(var(--r) - 6px); }
 .evt-carte__img .illu { width: 100%; height: 100%; }
@@ -1984,19 +1984,9 @@ mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-
 .evt-carte--une .une__infos { margin: 0; }
 .evt-carte--une .btn { align-self: flex-start; margin-top: 10px; }
 @media (max-width: 719px) { .evts { grid-template-columns: min(88%, 340px); } }
-@media (min-width: 720px) and (max-width: 1239px) {
+@media (min-width: 720px) {
+  .evts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .evt-carte--une { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 24px; align-items: center; }
   .evt-carte--une .evt-carte__img { margin-bottom: 0; }
   .evt-carte--une .evt-carte__corps { padding-block: 10px; }
-}
-@media (min-width: 1240px) {
-  .evts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .evt-carte--une { grid-column: span 2; grid-row: span 2; }
-  .evt-carte--une .evt-carte__img { flex: 1; aspect-ratio: auto; min-height: 220px; }
-}
-@media (min-width: 1240px) {
-  .evt-carte:not(.evt-carte--une) .evt-carte__img { aspect-ratio: 2 / 1; margin-bottom: 8px; padding-block: 8px; }
-  .evt-carte:not(.evt-carte--une) .evt-carte__titre { min-height: 0; }
-  .evt-carte--une .evt-carte__img { min-height: 160px; }
-  .suite-accueil .titre-bloc { margin-bottom: 4px; }
 }

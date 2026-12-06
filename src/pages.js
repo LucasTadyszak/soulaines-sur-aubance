@@ -294,7 +294,7 @@ function pageAccueil() {
   const asso = assoAVenir();
   const prochains = prochainsEvenements();
   const albums = albumsPublics().filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
-  const suite = prochains.slice(0, 5);   // la première est celle de l'image d'accueil, mise en avant
+  const suite = prochains.slice(0, 4);   // la première est celle de l'image d'accueil, mise en avant
   const prochaine = prochains[0];
   const blocAsso = asso.length ? `<div class="asso-accueil"><h2 class="titre-bloc titre-bloc--petit" id="t-asso-accueil">Assemblée générale du comité</h2>
     ${asso.map(carteAsso).join('')}

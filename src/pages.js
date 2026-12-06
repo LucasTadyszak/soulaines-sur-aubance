@@ -318,17 +318,6 @@ function pageAccueil() {
     ${blocAsso}
   </div></section>` : ''}
 
-  <section class="bloc bloc--fete bloc--ecran benevoles-accueil" aria-labelledby="t-aide"><div class="wrap benevoles-accueil__grille">
-    <div class="benevoles-accueil__photo"><img src="/benevoles.webp" alt="Des bénévoles du Comité des Fêtes en t-shirt « Bénévole » accueillent le public à leur stand" width="695" height="520" loading="lazy" decoding="async"></div>
-    <div class="flux benevoles-accueil__texte">
-      <h2 class="titre-bloc" id="t-aide">Bénévoles : même deux heures, ça compte.</h2>
-      <p class="chapo">Installer, servir, accueillir, ranger : chaque fête tient grâce à des habitants qui donnent un coup de main.</p>
-      <div class="boutons">
-        <a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je deviens bénévole</a>
-      </div>
-    </div>
-  </div></section>
-
   ${albums.length ? `<section class="bloc bloc--fete bloc--ecran" aria-labelledby="t-souvenirs"><div class="wrap">
     <div class="entete-bloc"><h2 class="titre-bloc" id="t-souvenirs">Retour en images</h2><a class="lien-ico" href="#/retour-en-images">Tous les albums</a></div>
     <ul class="albums albums--fete">${albums.map(carteAlbum).join('')}</ul>

@@ -1926,10 +1926,7 @@ mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-
   .bandeau__bulle { animation: hero-entree .7s var(--courbe) backwards; }
   .vc { animation: hero-entree .7s var(--courbe) .15s backwards; }
   .bandeau__photo { animation: hero-zoom 1.6s var(--courbe) both; }
-  .accueil-hero { transition: opacity .6s var(--courbe), transform .75s var(--courbe); transform-origin: 50% 40%; }
-  .accueil-hero .vc { transition: transform .6s var(--courbe), opacity .45s var(--courbe); }
-  html.hero-parti .accueil-hero { opacity: 0; transform: scale(.95); pointer-events: none; }
-  html.hero-parti .accueil-hero .vc { transform: translateY(40px); opacity: 0; }
+
 }
 @keyframes hero-entree { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes hero-zoom { from { transform: scale(1.04); } to { transform: none; } }
@@ -2004,3 +2001,11 @@ mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-
 .vc__img:has(.illu-perso) { height: 150px; }
 @media (min-width: 720px) { .vc__img:has(.illu-perso) { height: 170px; } }
 /* Téléphone : la carte chevauche le bas de la photo, puis la section suivante démarre sans grand vide */
+
+/* Calque d'accueil (src/app.js) : la photo est fixée au-dessus du site et glisse vers le haut pour le révéler */
+html.hero-calque { overscroll-behavior-y: none; }
+html.hero-calque .accueil-hero { position: fixed; top: 0; left: 0; right: 0; z-index: 55; margin: 0; height: 100svh; min-height: 0;
+  transition: transform .65s cubic-bezier(.2, .8, .2, 1); will-change: transform; touch-action: none; }
+html.hero-calque.hero-parti .accueil-hero { transform: translateY(-100%); pointer-events: none; }
+html.hero-calque .accueil-hero ~ * { border-radius: 0; box-shadow: none; }
+html.hero-calque .accueil-hero .bandeau { box-shadow: 0 18px 50px rgba(6, 30, 22, .25); }

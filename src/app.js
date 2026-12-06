@@ -837,24 +837,38 @@ majDefile();
     h.inert = !ouvert(); h.style.transform = '';
   }
 
-  // Doigt : la photo suit le glissement, freinée ; un geste vif suffit aussi
+  // Doigt : la photo suit le glissement, freinée ; un geste vif suffit aussi.
+  // Le sens du geste est décidé après quelques pixels : un glissement de côté (rangée d'événements) n'est jamais intercepté.
+  // Revenir à la photo demande un geste plus long et plus freiné que la quitter, pour ne pas la rappeler par mégarde.
+  const REGLES = { partir: { seuil: SEUIL, frein: RESISTANCE, vif: 28 }, revenir: { seuil: 150, frein: .3, vif: 90 } };
   window.addEventListener('touchstart', ev => {
     doigt = null;
     if (!actif() || ev.touches.length !== 1 || performance.now() - finLe < CALME) return;
     const mode = ouvert() ? 'partir' : window.scrollY <= 0 ? 'revenir' : null;
-    if (mode) doigt = { y0: ev.touches[0].clientY, t0: performance.now(), mode, d: 0 };
+    if (mode) doigt = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY, t0: performance.now(), mode, d: 0, axe: null };
   }, { passive: true });
   window.addEventListener('touchmove', ev => {
     if (!doigt) { if (actif() && ouvert()) ev.preventDefault(); return; }
+    const dx = ev.touches[0].clientX - doigt.x0;
     const dy = doigt.y0 - ev.touches[0].clientY;   // > 0 : le doigt monte
-    if (doigt.mode === 'partir') { ev.preventDefault(); doigt.d = Math.max(0, dy); poser(-doigt.d * RESISTANCE, false); return; }
-    if (dy > 6 || window.scrollY > 0) { doigt = null; poser(null, true); return; }   // on lit le site : défilement normal
-    ev.preventDefault(); doigt.d = Math.max(0, -dy); poser(doigt.d * RESISTANCE, false);
+    if (!doigt.axe) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) { if (doigt.mode === 'partir') ev.preventDefault(); return; }
+      doigt.axe = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    }
+    const r = REGLES[doigt.mode];
+    if (doigt.mode === 'partir') {
+      ev.preventDefault();
+      if (doigt.axe === 'x') return;
+      doigt.d = Math.max(0, dy); poser(-doigt.d * r.frein, false); return;
+    }
+    if (doigt.axe === 'x' || dy > 0 || window.scrollY > 0) { doigt = null; poser(null, true); return; }   // on lit le site : défilement normal
+    ev.preventDefault(); doigt.d = -dy; poser(doigt.d * r.frein, false);
   }, { passive: false });
   const lacher = () => {
     if (!doigt) return;
-    const vif = doigt.d > 28 && performance.now() - doigt.t0 < 260;
-    if (doigt.d > SEUIL || vif) basculer(doigt.mode === 'revenir'); else poser(null, true);
+    const r = REGLES[doigt.mode];
+    const vif = doigt.d > r.vif && performance.now() - doigt.t0 < 260;
+    if (doigt.d > r.seuil || vif) basculer(doigt.mode === 'revenir'); else poser(null, true);
     doigt = null;
   };
   window.addEventListener('touchend', lacher, { passive: true });
@@ -869,10 +883,10 @@ majDefile();
     else if (window.scrollY <= 0 && ev.deltaY < 0) { ev.preventDefault(); d = -ev.deltaY; }
     else return;
     cumul += d;
-    if (cumul > SEUIL) { basculer(!ouvert()); return; }
+    if (cumul > (ouvert() ? SEUIL : SEUIL * 1.6)) { basculer(!ouvert()); return; }
     poser((ouvert() ? -1 : 1) * cumul * RESISTANCE, false);
     clearTimeout(minuteur);
-    minuteur = setTimeout(() => { cumul = 0; poser(null, true); }, 180);
+    minuteur = setTimeout(() => { cumul = 0; poser(null, true); }, ouvert() ? 180 : 450);   // revenir : deux crans de molette suffisent
   }, { passive: false });
 
   // Clavier

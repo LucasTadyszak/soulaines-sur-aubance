@@ -1403,7 +1403,7 @@ body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
 .evts::-webkit-scrollbar { display: none; }
 .evts > li { scroll-snap-align: start; }
 @media (min-width: 720px) { .evts { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-inline: 0; padding: 8px 0 0; overflow: visible; } }
-@media (min-width: 1240px) { .evts { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1240px) { .evts { gap: 16px; } }
 .evt-carte { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 8px 8px 16px; text-align: center; background: var(--carte); border-radius: var(--r); box-shadow: var(--carte-ombre); }
 .evt-carte__img { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; margin-bottom: 12px; padding: 12px 24%; border-radius: calc(var(--r) - 6px); }
 .evt-carte__img .illu { width: 100%; height: 100%; }
@@ -1885,3 +1885,116 @@ mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-
 @media (min-width: 560px) { .plan-site__liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .plan-site__liste li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
 .plan-site__liste a { display: inline-flex; align-items: center; min-height: 40px; font-weight: 500; }
+
+/* =====================================================================
+   Accueil, version 6 : photo plein écran, carte de la prochaine fête, rideau au défilement
+   ===================================================================== */
+.accueil-hero { position: relative; margin-top: calc(-1 * var(--entete-total)); }
+.accueil-hero .bandeau { margin-top: 0; height: 62svh; min-height: 420px; }
+.vc { position: relative; z-index: 2; margin: -64px var(--gout) 0; overflow: hidden; background: rgba(255, 255, 255, .97); border-radius: var(--r-l); box-shadow: var(--ombre-l); }
+.vc__img { position: relative; display: block; height: 130px; padding: 14px 30%; }
+.vc__img .illu { width: 100%; height: 100%; }
+.vc__img .drapeau { left: 12px; top: 12px; }
+.vc__corps { display: grid; gap: 8px; padding: 16px 20px 20px; }
+.vc__etiquette { font-family: var(--manuscrit); font-size: 1.5rem; line-height: 1; color: var(--olive); }
+.vc__sur .statut { background: var(--soleil-pale); color: #8A5300; }
+.vc__titre { font-size: 1.625rem; line-height: 1.08; letter-spacing: -.026em; }
+.vc__titre a { color: var(--vert-nuit); text-decoration: none; }
+.vc__titre a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .12em; }
+.vc .une__infos { gap: 4px 14px; font-size: .875rem; }
+.vc .resa-ligne, .vc .btn { width: 100%; margin-top: 6px; }
+
+/* Ordinateur : la photo remplit l'écran, la carte se pose dans l'image, en bas à droite */
+@media (min-width: 720px) {
+  .accueil-hero { height: 100svh; min-height: 640px; }
+  .accueil-hero .bandeau { height: 100%; min-height: 0; }
+  .vc { position: absolute; right: max(var(--gout), calc((100% - var(--max)) / 2)); bottom: clamp(28px, 7svh, 64px); left: auto; margin: 0; width: min(380px, calc(100% - 2 * var(--gout))); }
+  .vc__img { height: 150px; }
+}
+
+/* Rideau : le bloc de la photo reste en place, le contenu glisse par-dessus et le recouvre */
+.accueil-hero ~ * { position: relative; z-index: 2; background: var(--papier); }
+.accueil-hero + * { border-radius: var(--r-l) var(--r-l) 0 0; box-shadow: 0 -18px 40px rgba(6, 30, 22, .18); }
+@media (min-width: 720px) {
+  .accueil-hero { position: sticky; top: 0; z-index: 0; }
+}
+
+/* Entrée au chargement (une fois) ; la bascule vers le contenu est déclenchée par un geste (src/app.js) */
+@media (prefers-reduced-motion: no-preference) {
+  .bandeau__bulle { animation: hero-entree .7s var(--courbe) backwards; }
+  .vc { animation: hero-entree .7s var(--courbe) .15s backwards; }
+  .bandeau__photo { animation: hero-zoom 1.6s var(--courbe) both; }
+  @media (min-width: 720px) {
+    .accueil-hero { transition: opacity .6s var(--courbe), transform .75s var(--courbe); transform-origin: 50% 40%; }
+    .accueil-hero .vc { transition: transform .6s var(--courbe), opacity .45s var(--courbe); }
+    html.hero-parti .accueil-hero { opacity: 0; transform: scale(.95); pointer-events: none; }
+    html.hero-parti .accueil-hero .vc { transform: translateY(40px); opacity: 0; }
+  }
+}
+@keyframes hero-entree { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes hero-zoom { from { transform: scale(1.04); } to { transform: none; } }
+
+/* Chaque bloc occupe un écran, son titre en haut, sans voisin qui dépasse */
+.bloc--ecran { min-height: 100svh; padding-block: clamp(72px, 12svh, 120px); }
+.bloc--ecran > .wrap { display: grid; align-content: start; gap: 22px; }
+.bloc--ecran > .titre-bloc, .bloc--ecran .wrap > .titre-bloc { font-size: clamp(2rem, 5vw, 3rem); }
+.bientot { display: grid; gap: 16px; max-width: 640px; }
+.asso-accueil { display: grid; gap: 14px; margin-top: 28px; }
+.asso-accueil .ag { justify-self: start; }
+.asso-accueil .lien-suite { text-align: left; margin-top: 0; }
+
+/* Survol : la carte se soulève de 2 px, la photo grossit un peu dans son cadre */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .evt-carte, .albums--fete > li { transition: transform .25s var(--courbe); }
+  .evt-carte:hover, .albums--fete > li:hover { transform: translateY(-2px); }
+  .une__img, .evt-carte__img { overflow: hidden; }
+  .une__img > *, .evt-carte__img > * { transition: transform .5s var(--courbe); }
+  .une:hover .une__img > *, .evt-carte:hover .evt-carte__img > * { transform: scale(1.02); }
+}
+@media (max-width: 719px) { .bloc--ecran { min-height: 0; padding-block: 56px; } }
+.asso-accueil .ag { margin: 0; }
+.bloc--premier:not(.bloc--ecran) { padding-block: clamp(56px, 9svh, 96px); }
+/* En-tête sur la photo : sous-titre plus foncé (contraste 4,5:1 sur le ciel) */
+.marque--fete .marque__lieu { color: #2F5410; }
+.suite-accueil { display: grid; gap: 14px; margin-top: 10px; }
+.suite-accueil .lien-suite { text-align: left; margin-top: 0; }
+.bloc--premier.bloc--ecran > .wrap { align-content: center; gap: 28px; }
+
+/* Rendez-vous à venir : la prochaine fête (celle de l'image d'accueil) est mise en avant */
+.evt-carte__corps { display: flex; flex-direction: column; align-items: center; width: 100%; flex: 1 1 auto; }
+.evt-carte--une .evt-carte__corps { flex: 0 0 auto; }
+.evt-carte--une { align-items: stretch; text-align: left; border: 2px solid #CFE6D3; padding: 10px 10px 20px; }
+.evt-carte--une .evt-carte__corps { align-items: stretch; gap: 8px; padding: 4px 10px 0; }
+.evt-carte__sur { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.evt-carte__etiquette { font-family: var(--manuscrit); font-size: 1.5rem; line-height: 1; color: var(--olive); }
+.evt-carte__sur .statut { background: var(--soleil-pale); color: #8A5300; }
+.evt-carte--une .evt-carte__titre { justify-content: flex-start; min-height: 0; padding: 0; font-size: clamp(1.5rem, 2.4vw, 2rem); line-height: 1.1; letter-spacing: -.026em; }
+.evt-carte--une .evt-carte__img { aspect-ratio: 16 / 9; padding: 18px 28%; }
+.evt-carte--une .evt-carte__img .illu { max-height: 100%; }
+.evt-carte--une .une__infos { margin: 0; }
+.evt-carte--une .btn { align-self: flex-start; margin-top: 10px; }
+@media (max-width: 719px) { .evts { grid-template-columns: min(88%, 340px); } }
+@media (min-width: 720px) {
+  .evts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .evt-carte--une { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 24px; align-items: center; }
+  .evt-carte--une .evt-carte__img { margin-bottom: 0; }
+  .evt-carte--une .evt-carte__corps { padding-block: 10px; }
+}
+
+/* Rendez-vous de l'association : mêmes cartes que les événements */
+.evts--asso { padding-top: 8px; }
+@media (max-width: 719px) { .evts.evts--asso { grid-template-columns: none; } }
+.deux-col .evts--asso { grid-template-columns: repeat(auto-fill, minmax(220px, 280px)); }
+.asso-accueil { margin-top: 36px; }
+.evt-carte--sans-lien { transform: none !important; }
+.evt-carte--asso .evt-carte__titre { min-height: 0; }
+.evt-carte--asso .evt-carte__titre { color: var(--vert-nuit); }
+
+/* Carte de l'association : sans image, le drapeau de date ouvre la carte */
+.evt-carte--asso { flex-direction: row; align-items: center; gap: 16px; padding: 16px 18px; text-align: left; }
+.evt-carte--asso .drapeau { position: static; flex: none; min-width: 72px; height: 72px; border-radius: 14px 14px 14px 5px; font-size: 1rem; }
+.evt-carte--asso .drapeau b { font-size: 1.875rem; }
+.evt-carte--asso .evt-carte__corps { align-items: flex-start; gap: 2px; }
+.evt-carte--asso .evt-carte__titre { justify-content: flex-start; padding: 0; font-size: 1.1875rem; }
+.evt-carte--asso .evt-carte__genre { margin: 0 0 8px; }
+.evt-carte--asso .evt-carte__genre:last-child { margin-bottom: 0; }

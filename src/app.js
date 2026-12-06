@@ -804,6 +804,60 @@ document.addEventListener('keydown', ev => {
 function majDefile() { document.documentElement.classList.toggle('defile', window.scrollY > 8); }
 window.addEventListener('scroll', majDefile, { passive: true });
 majDefile();
+/* ---------- Accueil : un seul geste fait basculer de la photo au contenu ----------
+   Au premier mouvement vers le bas (molette, glisser, flèche, espace), la page glisse d'un trait jusqu'au contenu ;
+   un mouvement vers le haut ramène à la photo. Ordinateur et tablette seulement, jamais si l'on a demandé moins d'animations. */
+(() => {
+  const DUREE = 750, CALME = 450;
+  let enCours = false, finLe = 0, glisse = null;
+  const racine = document.documentElement;
+  const hero = () => $('.accueil-hero');
+  const actif = () => hero() && window.matchMedia('(min-width: 720px)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && $('#menu').hidden && !document.querySelector('dialog[open]');
+  const hauteur = () => hero().offsetHeight;
+  const sortie = t => 1 - Math.pow(1 - t, 4);   // départ vif, arrivée douce
+  function aller(cible) {
+    const depart = window.scrollY;
+    if (Math.abs(cible - depart) < 2) return;
+    enCours = true;
+    racine.classList.toggle('hero-parti', cible > 0);
+    const t0 = performance.now();
+    const pas = now => {
+      const t = Math.min(1, (now - t0) / DUREE);
+      window.scrollTo({ top: depart + (cible - depart) * sortie(t), behavior: 'instant' });
+      if (t < 1) requestAnimationFrame(pas); else { enCours = false; finLe = performance.now(); }
+    };
+    requestAnimationFrame(pas);
+  }
+  // Décide quoi faire pour un mouvement vers le bas (+1) ou vers le haut (-1) ; renvoie vrai s'il faut bloquer le défilement normal
+  function geste(sens) {
+    if (!actif()) return false;
+    if (enCours || performance.now() - finLe < CALME) return true;
+    const y = window.scrollY, h = hauteur();
+    if (sens > 0 && y < h - 2) { aller(h); return true; }
+    if (sens < 0 && y > 0 && y <= h + 60) { aller(0); return true; }
+    return false;
+  }
+  window.addEventListener('wheel', ev => {
+    if (Math.abs(ev.deltaY) < 4 || ev.ctrlKey) return;
+    if (geste(ev.deltaY > 0 ? 1 : -1)) ev.preventDefault();
+  }, { passive: false });
+  window.addEventListener('touchstart', ev => { glisse = ev.touches.length === 1 ? ev.touches[0].clientY : null; }, { passive: true });
+  window.addEventListener('touchmove', ev => {
+    if (glisse === null) return;
+    const dy = glisse - ev.touches[0].clientY;
+    if (Math.abs(dy) < 24) return;
+    glisse = null;
+    if (geste(dy > 0 ? 1 : -1)) ev.preventDefault();
+  }, { passive: false });
+  window.addEventListener('keydown', ev => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(ev.target.tagName) || ev.target.isContentEditable) return;
+    const bas = ev.key === 'ArrowDown' || ev.key === 'PageDown' || (ev.key === ' ' && !ev.shiftKey);
+    const haut = ev.key === 'ArrowUp' || ev.key === 'PageUp' || (ev.key === ' ' && ev.shiftKey);
+    if ((bas || haut) && geste(bas ? 1 : -1)) ev.preventDefault();
+  });
+  // Page rechargée ou défilée autrement (barre de défilement, lien) : l'état suit la position
+  window.addEventListener('scroll', () => { if (!enCours && hero()) racine.classList.toggle('hero-parti', window.scrollY > hauteur() * 0.4); }, { passive: true });
+})();
 window.addEventListener('hashchange', () => { if (!URLS_CHEMIN && location.hash !== ROUTE) { ROUTE = location.hash; rendre(); } });
 window.addEventListener('popstate', ev => {
   if (!URLS_CHEMIN) return;

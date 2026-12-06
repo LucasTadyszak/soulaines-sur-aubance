@@ -7,3 +7,5 @@ dist/
 *.log
 maquettes/
 .history
+.taste-skill/
+shots/

@@ -236,27 +236,22 @@ function bandeLettre() {
 }
 
 /* ---------- Accueil ---------- */
-// Prochaine fête : grande image colorée avec son drapeau de date, puis titre, infos pratiques et réservation
-function vedette(e) {
+// Prochaine fête, dans l'image d'accueil : carte verticale (illustration à drapeau de date, titre, infos, réservation)
+function carteHero(e) {
   const st = statutEvt(e);
   const x = d(e.date);
-  return `<article class="une" aria-labelledby="une-titre">
-    <a class="une__img fond-fete fond-fete--1" href="#/evenement/${e.id}" tabindex="-1" aria-hidden="true">${illuEvt(e, 'illu--vivant')}
-      <span class="drapeau drapeau--grand"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span></a>
-    <div class="une__corps">
-      <p class="une__sur"><span class="une__etiquette">Prochain événement</span>${st ? ` <span class="statut">${st}</span>` : ''}</p>
-      <h2 class="une__titre" id="une-titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h2>
-      ${e.resume ? `<div class="une__resume riche">${resumeHtml(e.resume)}</div>` : ''}
+  return `<article class="vc" aria-labelledby="une-titre">
+    <a class="vc__img fond-fete fond-fete--1" href="#/evenement/${e.id}" tabindex="-1" aria-hidden="true">${illuEvt(e, 'illu--vivant')}
+      <span class="drapeau"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span></a>
+    <div class="vc__corps">
+      <p class="vc__sur"><span class="vc__etiquette">Prochain événement</span>${st ? ` <span class="statut">${st}</span>` : ''}</p>
+      <h2 class="vc__titre" id="une-titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h2>
       <ul class="une__infos">
         <li>${ICO.date}<span>${cap(dateLongue(e.date))}</span></li>
         ${e.heure ? `<li>${ICO.heure}<span>${e.heure}</span></li>` : ''}
         ${e.lieu ? `<li>${ICO.lieu}<span>${e.lieu}</span></li>` : ''}
       </ul>
-      ${docsAvantResa(e)}
-      <div class="une__actions">
-        ${boutonResa(e)}
-        <button class="lien-ico" type="button" data-action="agenda" data-id="${e.id}">${ICO.agenda} Ajouter à mon agenda</button>
-      </div>
+      ${boutonResa(e)}
     </div>
   </article>`;
 }
@@ -295,29 +290,27 @@ function pageAccueil() {
   const albums = albumsPublics().filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
   const suite = prochains.slice(1, 6);
   const prochaine = prochains[0];
+  const blocAsso = asso.length ? `<div class="asso-accueil"><h2 class="titre-bloc titre-bloc--petit" id="t-asso-accueil">Assemblée générale du comité</h2>
+    ${asso.map(carteAsso).join('')}
+    <p class="lien-suite"><a class="lien-ico" href="#/le-comite">Découvrir le comité ${ICO.suivant}</a></p></div>` : '';
   return `
-  <section class="bandeau bandeau--plein" aria-labelledby="titre-page">
-    ${BANDEAU ? `<img class="bandeau__photo" src="${BANDEAU}"${BANDEAU_SRCSET ? ` srcset="${BANDEAU_SRCSET}" sizes="100vw"` : ''} alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="2296" height="1534" fetchpriority="high">` : ''}
-    <div class="wrap bandeau__contenu"><div class="bandeau__texte">
-      <h1 class="bandeau__titre" id="titre-page" tabindex="-1">Les fêtes de Soulaines-sur-Aubance, <span class="bandeau__accent">faites par ses habitants</span></h1>
-      <p class="bandeau__chapo">Le Comité des Fêtes organise les rendez-vous du village. On réserve en ligne, on vient en voisins.</p>
-      ${prochaine ? `<p class="bandeau__fait">${ICO.date}<span>Prochaine fête : <b>${prochaine.titre}</b>, ${dateLongue(prochaine.date)}</span></p>` : ''}
-      <div class="boutons bandeau__actions">
-        <a class="btn" href="${prochaine ? '#/evenement/' + prochaine.id : versReservations()[0]}">${prochaine ? 'Voir la prochaine fête' : versReservations()[1]}</a>
-        <a class="btn btn--verre" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Devenir bénévole</a>
-      </div>
-    </div></div>
-  </section>
+  <div class="accueil-hero">
+    <section class="bandeau" aria-labelledby="titre-page">
+      ${BANDEAU ? `<img class="bandeau__photo" src="${BANDEAU}"${BANDEAU_SRCSET ? ` srcset="${BANDEAU_SRCSET}" sizes="100vw"` : ''} alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="2296" height="1534" fetchpriority="high">` : ''}
+      <div class="wrap bandeau__contenu"><div class="bandeau__bulle">
+        <h1 class="bandeau__titre" id="titre-page" tabindex="-1">Des moments de partage,<br> <span class="bandeau__accent">des souvenirs à créer !</span></h1>
+      </div></div>
+    </section>
+    ${prochaine ? carteHero(prochaine) : ''}
+  </div>
 
-  <section class="bloc bloc--fete bloc--premier${suite.length ? ' bloc--ecran' : ''}" aria-labelledby="${prochaine ? 'une-titre' : 't-bientot'}"><div class="wrap">
-    ${prochaine ? vedette(prochaine) : aucuneDate()}
-    ${suite.length ? `<div class="suite-accueil"><h2 class="titre-bloc titre-bloc--petit" id="t-prochains">Les rendez-vous à venir</h2>
+  ${!prochaine || suite.length || asso.length ? `<section class="bloc bloc--fete bloc--premier${suite.length ? ' bloc--ecran' : ''}" aria-labelledby="${suite.length ? 't-prochains' : prochaine ? 't-asso-accueil' : 't-bientot'}"><div class="wrap">
+    ${prochaine ? '' : aucuneDate()}
+    ${suite.length ? `<div class="suite-accueil"><h2 class="titre-bloc" id="t-prochains">Les rendez-vous à venir</h2>
     <ul class="evts">${suite.map(carteEvt).join('')}</ul>
     <p class="lien-suite"><a class="lien-ico" href="${versReservations()[0]}">Tous nos événements à venir ${ICO.suivant}</a></p></div>` : ''}
-    ${asso.length ? `<div class="asso-accueil"><h2 class="titre-bloc titre-bloc--petit" id="t-asso-accueil">Assemblée générale du comité</h2>
-    ${asso.map(carteAsso).join('')}
-    <p class="lien-suite"><a class="lien-ico" href="#/le-comite">Découvrir le comité ${ICO.suivant}</a></p></div>` : ''}
-  </div></section>
+    ${blocAsso}
+  </div></section>` : ''}
 
   <section class="bloc bloc--fete bloc--ecran benevoles-accueil" aria-labelledby="t-aide"><div class="wrap benevoles-accueil__grille">
     <div class="benevoles-accueil__photo"><img src="/benevoles.webp" alt="Des bénévoles du Comité des Fêtes en t-shirt « Bénévole » accueillent le public à leur stand" width="695" height="520" loading="lazy" decoding="async"></div>

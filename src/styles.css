@@ -1887,34 +1887,52 @@ mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-
 .plan-site__liste a { display: inline-flex; align-items: center; min-height: 40px; font-weight: 500; }
 
 /* =====================================================================
-   Accueil, version 6 : une photo plein écran, une idée par écran
+   Accueil, version 6 : photo plein écran, carte de la prochaine fête, rideau au défilement
    ===================================================================== */
-.bandeau--plein { height: 100svh; min-height: 560px; }
-@media (min-width: 720px) { .bandeau--plein { height: 100svh; } }
-@media (min-width: 1024px) { .bandeau--plein { height: 100svh; } }
-.bandeau--plein::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(to top, rgba(6, 30, 22, .82) 0%, rgba(6, 30, 22, .5) 38%, rgba(6, 30, 22, 0) 68%); }
-.bandeau--plein .bandeau__contenu { z-index: 1; align-items: flex-end; justify-content: flex-start; padding: var(--entete-total) 0 clamp(36px, 8svh, 72px); }
-.bandeau__texte { display: grid; gap: 14px; max-width: 760px; color: #fff; }
-.bandeau--plein .bandeau__titre { text-align: left; font-size: clamp(2.25rem, 7vw, 4.25rem); line-height: 1.04; }
-.bandeau__chapo { max-width: 52ch; font-size: clamp(1.0625rem, 2.4vw, 1.3125rem); line-height: 1.45; color: rgba(255, 255, 255, .94); text-shadow: 0 1px 10px rgba(4, 24, 16, .5); }
-.bandeau__fait { display: inline-flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: .9375rem; }
-.bandeau__fait .ico { width: 18px; height: 18px; flex: none; color: var(--soleil); }
-.bandeau__actions { margin-top: 6px; }
-.btn--verre { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .7); }
-.btn--verre:hover { background: rgba(255, 255, 255, .28); color: #fff; }
-@media (max-width: 559px) { .bandeau__actions .btn { width: 100%; } }
+.accueil-hero { position: relative; margin-top: calc(-1 * var(--entete-total)); }
+.accueil-hero .bandeau { margin-top: 0; height: 62svh; min-height: 420px; }
+.vc { position: relative; z-index: 2; margin: -64px var(--gout) 0; overflow: hidden; background: rgba(255, 255, 255, .97); border-radius: var(--r-l); box-shadow: var(--ombre-l); }
+.vc__img { position: relative; display: block; height: 130px; padding: 14px 30%; }
+.vc__img .illu { width: 100%; height: 100%; }
+.vc__img .drapeau { left: 12px; top: 12px; }
+.vc__corps { display: grid; gap: 8px; padding: 16px 20px 20px; }
+.vc__etiquette { font-family: var(--manuscrit); font-size: 1.5rem; line-height: 1; color: var(--olive); }
+.vc__sur .statut { background: var(--soleil-pale); color: #8A5300; }
+.vc__titre { font-size: 1.625rem; line-height: 1.08; letter-spacing: -.026em; }
+.vc__titre a { color: var(--vert-nuit); text-decoration: none; }
+.vc__titre a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .12em; }
+.vc .une__infos { gap: 4px 14px; font-size: .875rem; }
+.vc .resa-ligne, .vc .btn { width: 100%; margin-top: 6px; }
 
-/* Une seule entrée au chargement : le texte du bandeau monte et apparaît */
-@media (prefers-reduced-motion: no-preference) {
-  .bandeau__texte > * { animation: bandeau-entree .7s var(--courbe) both; }
-  .bandeau__texte > :nth-child(2) { animation-delay: .08s; }
-  .bandeau__texte > :nth-child(3) { animation-delay: .16s; }
-  .bandeau__texte > :nth-child(4) { animation-delay: .24s; }
-  .bandeau__photo { animation: bandeau-zoom 1.6s var(--courbe) both; }
+/* Ordinateur : la photo remplit l'écran, la carte se pose dans l'image, en bas à droite */
+@media (min-width: 720px) {
+  .accueil-hero { height: 100svh; min-height: 640px; }
+  .accueil-hero .bandeau { height: 100%; min-height: 0; }
+  .vc { position: absolute; right: max(var(--gout), calc((100% - var(--max)) / 2)); bottom: clamp(28px, 7svh, 64px); left: auto; margin: 0; width: min(380px, calc(100% - 2 * var(--gout))); }
+  .vc__img { height: 150px; }
 }
-@keyframes bandeau-entree { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes bandeau-zoom { from { transform: scale(1.04); } to { transform: none; } }
+
+/* Rideau : le bloc de la photo reste en place, le contenu glisse par-dessus et le recouvre */
+.accueil-hero ~ * { position: relative; z-index: 2; background: var(--papier); }
+.accueil-hero + * { border-radius: var(--r-l) var(--r-l) 0 0; box-shadow: 0 -18px 40px rgba(6, 30, 22, .18); }
+@media (min-width: 720px) {
+  .accueil-hero { position: sticky; top: 0; z-index: 0; }
+}
+
+/* Entrée au chargement (une fois), puis sortie liée au défilement */
+@media (prefers-reduced-motion: no-preference) {
+  .bandeau__bulle { animation: hero-entree .7s var(--courbe) both; }
+  .vc { animation: hero-entree .7s var(--courbe) .15s both; }
+  .bandeau__photo { animation: hero-zoom 1.6s var(--courbe) both; }
+  @supports (animation-timeline: scroll()) {
+    @media (min-width: 720px) {
+      .accueil-hero { animation: hero-sortie linear both; animation-timeline: scroll(root block); animation-range: 0 100svh; }
+    }
+  }
+}
+@keyframes hero-entree { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes hero-zoom { from { transform: scale(1.04); } to { transform: none; } }
+@keyframes hero-sortie { 0%, 12% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.94); } }
 
 /* Chaque bloc occupe un écran, son titre en haut, sans voisin qui dépasse */
 .bloc--ecran { min-height: 100svh; padding-block: clamp(72px, 12svh, 120px); }

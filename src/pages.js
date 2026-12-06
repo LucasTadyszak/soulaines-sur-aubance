@@ -262,7 +262,9 @@ function vedette(e) {
 }
 
 function aucuneDate() {
-  return `<p class="vide-titre">Les prochaines dates arrivent bientôt…</p>`;
+  return `<div class="bientot"><h2 class="titre-bloc" id="t-bientot">Les prochaines fêtes du village arrivent bientôt</h2>
+    <p class="chapo">Laissez votre adresse : la lettre du comité vous les enverra dès qu’elles sont fixées.</p>
+    <div class="boutons"><a class="btn" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu</a></div></div>`;
 }
 
 // Mois sur le drapeau des cartes : en entier quand il est court
@@ -292,40 +294,49 @@ function pageAccueil() {
   const prochains = prochainsEvenements();
   const albums = albumsPublics().filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
   const suite = prochains.slice(1, 6);
+  const prochaine = prochains[0];
   return `
-  <section class="bandeau">
-    ${BANDEAU ? `<img class="bandeau__photo" src="${BANDEAU}"${BANDEAU_SRCSET ? ` srcset="${BANDEAU_SRCSET}" sizes="(max-width: 719px) 140vw, 100vw"` : ''} alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="2296" height="1534" fetchpriority="high">` : ''}
-    <div class="wrap bandeau__contenu"><div class="bandeau__bulle">
-      <h1 class="bandeau__titre" id="titre-page" tabindex="-1">Des moments de partage,<br> <span class="bandeau__accent">des souvenirs à créer !</span></h1>
+  <section class="bandeau bandeau--plein" aria-labelledby="titre-page">
+    ${BANDEAU ? `<img class="bandeau__photo" src="${BANDEAU}"${BANDEAU_SRCSET ? ` srcset="${BANDEAU_SRCSET}" sizes="100vw"` : ''} alt="Soulaines-sur-Aubance : l’église, les toits d’ardoise et les vignes sous le ciel bleu" width="2296" height="1534" fetchpriority="high">` : ''}
+    <div class="wrap bandeau__contenu"><div class="bandeau__texte">
+      <h1 class="bandeau__titre" id="titre-page" tabindex="-1">Les fêtes de Soulaines-sur-Aubance, <span class="bandeau__accent">faites par ses habitants</span></h1>
+      <p class="bandeau__chapo">Le Comité des Fêtes organise les rendez-vous du village. On réserve en ligne, on vient en voisins.</p>
+      ${prochaine ? `<p class="bandeau__fait">${ICO.date}<span>Prochaine fête : <b>${prochaine.titre}</b>, ${dateLongue(prochaine.date)}</span></p>` : ''}
+      <div class="boutons bandeau__actions">
+        <a class="btn" href="${prochaine ? '#/evenement/' + prochaine.id : versReservations()[0]}">${prochaine ? 'Voir la prochaine fête' : versReservations()[1]}</a>
+        <a class="btn btn--verre" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Devenir bénévole</a>
+      </div>
     </div></div>
   </section>
 
-  <section class="bloc bloc--fete bloc--premier"><div class="wrap">${prochains[0] ? vedette(prochains[0]) : aucuneDate()}</div></section>
+  <section class="bloc bloc--fete bloc--premier${prochaine ? ' bloc--ecran' : ''}" aria-labelledby="${prochaine ? 'une-titre' : 't-bientot'}"><div class="wrap">
+    ${prochaine ? vedette(prochaine) : aucuneDate()}
+    ${asso.length && !suite.length ? `<div class="asso-accueil"><h2 class="titre-bloc titre-bloc--petit" id="t-asso-accueil">Assemblée générale du comité</h2>
+    ${asso.map(carteAsso).join('')}
+    <p class="lien-suite"><a class="lien-ico" href="#/le-comite">Découvrir le comité ${ICO.suivant}</a></p></div>` : ''}
+  </div></section>
 
-  ${suite.length ? `<section class="bloc bloc--fete" aria-labelledby="t-prochains"><div class="wrap">
-    <h2 class="titre-orne" id="t-prochains">Prochains événements</h2>
+  ${suite.length ? `<section class="bloc bloc--fete bloc--ecran" aria-labelledby="t-prochains"><div class="wrap">
+    <h2 class="titre-bloc" id="t-prochains">Les rendez-vous à venir</h2>
     <ul class="evts">${suite.map(carteEvt).join('')}</ul>
     <p class="lien-suite"><a class="lien-ico" href="${versReservations()[0]}">Tous nos événements à venir ${ICO.suivant}</a></p>
-  </div></section>` : ''}
-
-  ${asso.length ? `<section class="bloc bloc--fete" aria-labelledby="t-asso-accueil"><div class="wrap">
-    <h2 class="titre-orne" id="t-asso-accueil">L’association</h2>
+    ${asso.length ? `<div class="asso-accueil"><h3 class="titre-bloc titre-bloc--petit">Assemblée générale du comité</h3>
     ${asso.map(carteAsso).join('')}
-    <p class="lien-suite"><a class="lien-ico" href="#/le-comite">Découvrir le comité ${ICO.suivant}</a></p>
+    <p class="lien-suite"><a class="lien-ico" href="#/le-comite">Découvrir le comité ${ICO.suivant}</a></p></div>` : ''}
   </div></section>` : ''}
 
-  <section class="bloc bloc--fete" aria-labelledby="t-aide"><div class="wrap"><div class="coupdemain panneau-doux panneau-fete">
-    <div class="flux">
-      <h2 class="titre-bloc" id="t-aide">Envie de donner un coup de main ?</h2>
-      <p class="chapo">Même deux heures, ça compte.</p>
+  <section class="bloc bloc--fete bloc--ecran benevoles-accueil" aria-labelledby="t-aide"><div class="wrap benevoles-accueil__grille">
+    <div class="benevoles-accueil__photo"><img src="/benevoles.webp" alt="Des bénévoles du Comité des Fêtes en t-shirt « Bénévole » accueillent le public à leur stand" width="695" height="520" loading="lazy" decoding="async"></div>
+    <div class="flux benevoles-accueil__texte">
+      <h2 class="titre-bloc" id="t-aide">Bénévoles : même deux heures, ça compte.</h2>
+      <p class="chapo">Installer, servir, accueillir, ranger : chaque fête tient grâce à des habitants qui donnent un coup de main.</p>
       <div class="boutons">
         <a class="btn" href="#/contact?sujet=benevole&ancre=t-form">${ICO.benevole} Je deviens bénévole</a>
       </div>
     </div>
-    <div class="coupdemain__illu">${illu('foule', 'illu--vivant')}</div>
-  </div></div></section>
+  </div></section>
 
-  ${albums.length ? `<section class="bloc bloc--fete" aria-labelledby="t-souvenirs"><div class="wrap">
+  ${albums.length ? `<section class="bloc bloc--fete bloc--ecran" aria-labelledby="t-souvenirs"><div class="wrap">
     <div class="entete-bloc"><h2 class="titre-bloc" id="t-souvenirs">Retour en images</h2><a class="lien-ico" href="#/retour-en-images">Tous les albums</a></div>
     <ul class="albums albums--fete">${albums.map(carteAlbum).join('')}</ul>
   </div></section>` : ''}`;

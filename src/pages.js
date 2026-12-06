@@ -309,21 +309,15 @@ function pageAccueil() {
     </div></div>
   </section>
 
-  <section class="bloc bloc--fete bloc--premier${prochaine ? ' bloc--ecran' : ''}" aria-labelledby="${prochaine ? 'une-titre' : 't-bientot'}"><div class="wrap">
+  <section class="bloc bloc--fete bloc--premier${suite.length ? ' bloc--ecran' : ''}" aria-labelledby="${prochaine ? 'une-titre' : 't-bientot'}"><div class="wrap">
     ${prochaine ? vedette(prochaine) : aucuneDate()}
-    ${asso.length && !suite.length ? `<div class="asso-accueil"><h2 class="titre-bloc titre-bloc--petit" id="t-asso-accueil">Assemblée générale du comité</h2>
+    ${suite.length ? `<div class="suite-accueil"><h2 class="titre-bloc titre-bloc--petit" id="t-prochains">Les rendez-vous à venir</h2>
+    <ul class="evts">${suite.map(carteEvt).join('')}</ul>
+    <p class="lien-suite"><a class="lien-ico" href="${versReservations()[0]}">Tous nos événements à venir ${ICO.suivant}</a></p></div>` : ''}
+    ${asso.length ? `<div class="asso-accueil"><h2 class="titre-bloc titre-bloc--petit" id="t-asso-accueil">Assemblée générale du comité</h2>
     ${asso.map(carteAsso).join('')}
     <p class="lien-suite"><a class="lien-ico" href="#/le-comite">Découvrir le comité ${ICO.suivant}</a></p></div>` : ''}
   </div></section>
-
-  ${suite.length ? `<section class="bloc bloc--fete bloc--ecran" aria-labelledby="t-prochains"><div class="wrap">
-    <h2 class="titre-bloc" id="t-prochains">Les rendez-vous à venir</h2>
-    <ul class="evts">${suite.map(carteEvt).join('')}</ul>
-    <p class="lien-suite"><a class="lien-ico" href="${versReservations()[0]}">Tous nos événements à venir ${ICO.suivant}</a></p>
-    ${asso.length ? `<div class="asso-accueil"><h3 class="titre-bloc titre-bloc--petit">Assemblée générale du comité</h3>
-    ${asso.map(carteAsso).join('')}
-    <p class="lien-suite"><a class="lien-ico" href="#/le-comite">Découvrir le comité ${ICO.suivant}</a></p></div>` : ''}
-  </div></section>` : ''}
 
   <section class="bloc bloc--fete bloc--ecran benevoles-accueil" aria-labelledby="t-aide"><div class="wrap benevoles-accueil__grille">
     <div class="benevoles-accueil__photo"><img src="/benevoles.webp" alt="Des bénévoles du Comité des Fêtes en t-shirt « Bénévole » accueillent le public à leur stand" width="695" height="520" loading="lazy" decoding="async"></div>

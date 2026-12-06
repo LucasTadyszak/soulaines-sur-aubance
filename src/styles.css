@@ -1946,3 +1946,8 @@ mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-
 @media (max-width: 719px) { .bloc--ecran { min-height: 0; padding-block: 56px; } }
 .asso-accueil .ag { margin: 0; }
 .bloc--premier:not(.bloc--ecran) { padding-block: clamp(56px, 9svh, 96px); }
+/* En-tête sur la photo : sous-titre plus foncé (contraste 4,5:1 sur le ciel) */
+.marque--fete .marque__lieu { color: #2F5410; }
+.suite-accueil { display: grid; gap: 14px; margin-top: 10px; }
+.suite-accueil .lien-suite { text-align: left; margin-top: 0; }
+.bloc--premier.bloc--ecran > .wrap { align-content: center; gap: 28px; }

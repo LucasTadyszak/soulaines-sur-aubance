@@ -806,13 +806,13 @@ window.addEventListener('scroll', majDefile, { passive: true });
 majDefile();
 /* ---------- Accueil : un seul geste fait basculer de la photo au contenu ----------
    Au premier mouvement vers le bas (molette, glisser, flèche, espace), la page glisse d'un trait jusqu'au contenu ;
-   un mouvement vers le haut ramène à la photo. Ordinateur et tablette seulement, jamais si l'on a demandé moins d'animations. */
+   un mouvement vers le haut ramène à la photo. Sur toutes les tailles d'écran, jamais si l'on a demandé moins d'animations. */
 (() => {
   const DUREE = 750, CALME = 450;
   let enCours = false, finLe = 0, glisse = null;
   const racine = document.documentElement;
   const hero = () => $('.accueil-hero');
-  const actif = () => hero() && window.matchMedia('(min-width: 720px)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && $('#menu').hidden && !document.querySelector('dialog[open]');
+  const actif = () => hero() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && $('#menu').hidden && !document.querySelector('dialog[open]');
   const hauteur = () => hero().offsetHeight;
   const sortie = t => 1 - Math.pow(1 - t, 4);   // départ vif, arrivée douce
   function aller(cible) {

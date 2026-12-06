@@ -288,13 +288,13 @@ function carteEvt(e, k) {
 
 // Assemblée générale à venir : événement purement associatif, montré sur l'accueil et sur « Le comité »
 const assoAVenir = () => ASSOCIATION.filter(x => joursAvant(x.dateFin || x.date) >= 0).sort((a, b) => a.date.localeCompare(b.date) || a.debut.localeCompare(b.debut));
-// Rendez-vous de l'association (assemblée générale…) : même carte que les événements (image colorée, drapeau de date, titre, détail).
-// Pas de fiche ni de réservation : sur l'accueil un bouton mène à la page « Le comité », sur « Le comité » la carte est seule.
+// Rendez-vous de l'association (assemblée générale…) : même famille de carte que les événements (fond blanc, coins, ombre,
+// drapeau de date, titre vert), mais sans image : ces rendez-vous n'ont pas de photo. Pas de fiche ni de réservation :
+// sur l'accueil un bouton mène à la page « Le comité », sur « Le comité » la carte est seule.
 const carteAsso = (x, k = 0, lien = false) => {
   const j = d(x.date);
   return `<li class="evt-carte evt-carte--asso${lien ? '' : ' evt-carte--sans-lien'}">
-    <div class="evt-carte__img fond-fete fond-fete--${(k + 2) % 5}" aria-hidden="true">${illu(x.illu || 'foule')}
-      <span class="drapeau"><b>${jourTxt(j)}</b>${MOIS_DRAPEAU[j.getMonth()]}</span></div>
+    <span class="drapeau"><b>${jourTxt(j)}</b>${MOIS_DRAPEAU[j.getMonth()]}</span>
     <div class="evt-carte__corps">
       <h3 class="evt-carte__titre">${x.titre}<span class="sr-only">, ${dateLongue(x.date)}</span></h3>
       <p class="evt-carte__genre">${[x.heure, x.lieu].filter(Boolean).join(' / ')}</p>

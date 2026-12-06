@@ -265,18 +265,24 @@ function aucuneDate() {
 // Mois sur le drapeau des cartes : en entier quand il est court
 const MOIS_DRAPEAU = ['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
-// Carte d'un prochain événement : image colorée, drapeau de date, titre, genre, bouton
+// Carte d'un prochain événement : image colorée, drapeau de date, titre, genre, bouton.
+// La première (k = 0) est celle de l'image d'accueil : plus grande, avec la date, l'heure, le lieu et le prix.
 function carteEvt(e, k) {
   const x = d(e.date);
   const bientot = statutDe(e) === 'bientot';
-  return `<li class="evt-carte">
-    <a class="evt-carte__img fond-fete fond-fete--${k % 5}" href="#/evenement/${e.id}" tabindex="-1" aria-hidden="true">${illuEvt(e)}
-      <span class="drapeau"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span></a>
-    <h3 class="evt-carte__titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h3>
-    <p class="evt-carte__genre">${e.categorie || e.lieu}</p>
-    ${bientot
-    ? `<a class="btn btn--petit btn--contour" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a>`
-    : `<a class="btn btn--petit" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a>`}
+  const une = k === 0;
+  const bouton = bientot
+    ? `<a class="btn ${une ? '' : 'btn--petit '}btn--contour" href="${LIEN_LETTRE}">${ICO.lettre} Être prévenu<span class="sr-only"> : ${e.titre}</span></a>`
+    : `<a class="btn${une ? '' : ' btn--petit'}" href="#/reserver/${e.id}">${e.cta}<span class="sr-only"> : ${e.titre}</span></a>`;
+  return `<li class="evt-carte${une ? ' evt-carte--une' : ''}">
+    <a class="evt-carte__img fond-fete fond-fete--${une ? 1 : k % 5}" href="#/evenement/${e.id}" tabindex="-1" aria-hidden="true">${illuEvt(e, une ? 'illu--vivant' : '')}
+      <span class="drapeau${une ? ' drapeau--grand' : ''}"><b>${jourTxt(x)}</b>${MOIS_DRAPEAU[x.getMonth()]}</span></a>
+    <div class="evt-carte__corps">
+      ${une ? `<p class="evt-carte__sur"><span class="evt-carte__etiquette">Prochain événement</span>${statutEvt(e) ? ` <span class="statut">${statutEvt(e)}</span>` : ''}</p>` : ''}
+      <h3 class="evt-carte__titre"><a href="#/evenement/${e.id}">${e.titre}<span class="sr-only">, ${dateLongue(e.date)}</span></a></h3>
+      ${une ? `<ul class="une__infos"><li>${ICO.date}<span>${cap(dateLongue(e.date))}</span></li>${e.heure ? `<li>${ICO.heure}<span>${e.heure}</span></li>` : ''}${e.lieu ? `<li>${ICO.lieu}<span>${e.lieu}</span></li>` : ''}</ul>` : `<p class="evt-carte__genre">${e.categorie || e.lieu}</p>`}
+      ${bouton}
+    </div>
   </li>`;
 }
 
@@ -288,7 +294,7 @@ function pageAccueil() {
   const asso = assoAVenir();
   const prochains = prochainsEvenements();
   const albums = albumsPublics().filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
-  const suite = prochains.slice(1, 6);
+  const suite = prochains.slice(0, 5);   // la première est celle de l'image d'accueil, mise en avant
   const prochaine = prochains[0];
   const blocAsso = asso.length ? `<div class="asso-accueil"><h2 class="titre-bloc titre-bloc--petit" id="t-asso-accueil">Assemblée générale du comité</h2>
     ${asso.map(carteAsso).join('')}

@@ -1969,3 +1969,34 @@ mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-
 .suite-accueil { display: grid; gap: 14px; margin-top: 10px; }
 .suite-accueil .lien-suite { text-align: left; margin-top: 0; }
 .bloc--premier.bloc--ecran > .wrap { align-content: center; gap: 28px; }
+
+/* Rendez-vous à venir : la prochaine fête (celle de l'image d'accueil) est mise en avant */
+.evt-carte__corps { display: flex; flex-direction: column; align-items: center; width: 100%; flex: 1 1 auto; }
+.evt-carte--une .evt-carte__corps { flex: 0 0 auto; }
+.evt-carte--une { align-items: stretch; text-align: left; border: 2px solid #CFE6D3; padding: 10px 10px 20px; }
+.evt-carte--une .evt-carte__corps { align-items: stretch; gap: 8px; padding: 4px 10px 0; }
+.evt-carte__sur { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.evt-carte__etiquette { font-family: var(--manuscrit); font-size: 1.5rem; line-height: 1; color: var(--olive); }
+.evt-carte__sur .statut { background: var(--soleil-pale); color: #8A5300; }
+.evt-carte--une .evt-carte__titre { justify-content: flex-start; min-height: 0; padding: 0; font-size: clamp(1.5rem, 2.4vw, 2rem); line-height: 1.1; letter-spacing: -.026em; }
+.evt-carte--une .evt-carte__img { aspect-ratio: 16 / 9; padding: 18px 28%; }
+.evt-carte--une .evt-carte__img .illu { max-height: 100%; }
+.evt-carte--une .une__infos { margin: 0; }
+.evt-carte--une .btn { align-self: flex-start; margin-top: 10px; }
+@media (max-width: 719px) { .evts { grid-template-columns: min(88%, 340px); } }
+@media (min-width: 720px) and (max-width: 1239px) {
+  .evt-carte--une { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 24px; align-items: center; }
+  .evt-carte--une .evt-carte__img { margin-bottom: 0; }
+  .evt-carte--une .evt-carte__corps { padding-block: 10px; }
+}
+@media (min-width: 1240px) {
+  .evts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .evt-carte--une { grid-column: span 2; grid-row: span 2; }
+  .evt-carte--une .evt-carte__img { flex: 1; aspect-ratio: auto; min-height: 220px; }
+}
+@media (min-width: 1240px) {
+  .evt-carte:not(.evt-carte--une) .evt-carte__img { aspect-ratio: 2 / 1; margin-bottom: 8px; padding-block: 8px; }
+  .evt-carte:not(.evt-carte--une) .evt-carte__titre { min-height: 0; }
+  .evt-carte--une .evt-carte__img { min-height: 160px; }
+  .suite-accueil .titre-bloc { margin-bottom: 4px; }
+}

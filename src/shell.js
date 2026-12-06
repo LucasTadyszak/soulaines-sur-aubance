@@ -359,6 +359,7 @@ function donneesStructurees(chemin) {
       eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       location: lieuStructure(e.lieu),
       organizer: { '@type': 'Organization', ...organisation, name: NOM_SITE, url: url('') },
+      performer: { '@type': 'Organization', ...organisation, name: NOM_SITE },   // recommandé par Google ; fête portée par les bénévoles de l'association
       image: [e.image ? `${base}/api/evenement-image/${e.image}` : `${base}/og.png`],
       offers: {
         '@type': 'Offer', price: prix, priceCurrency: 'EUR', url: url(chemin),

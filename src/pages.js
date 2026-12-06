@@ -288,7 +288,21 @@ function carteEvt(e, k) {
 
 // Assemblée générale à venir : événement purement associatif, montré sur l'accueil et sur « Le comité »
 const assoAVenir = () => ASSOCIATION.filter(x => joursAvant(x.dateFin || x.date) >= 0).sort((a, b) => a.date.localeCompare(b.date) || a.debut.localeCompare(b.debut));
-const carteAsso = x => `<div class="ag carte-blanche">${tuile(x.date)}<div><p class="ag__titre">${x.titre}</p><p class="meta">${x.heure} / ${x.lieu}</p></div></div>`;
+// Rendez-vous de l'association (assemblée générale…) : même carte que les événements (image colorée, drapeau de date, titre, détail).
+// Pas de fiche ni de réservation : sur l'accueil un bouton mène à la page « Le comité », sur « Le comité » la carte est seule.
+const carteAsso = (x, k = 0, lien = false) => {
+  const j = d(x.date);
+  return `<li class="evt-carte evt-carte--asso${lien ? '' : ' evt-carte--sans-lien'}">
+    <div class="evt-carte__img fond-fete fond-fete--${(k + 2) % 5}" aria-hidden="true">${illu(x.illu || 'foule')}
+      <span class="drapeau"><b>${jourTxt(j)}</b>${MOIS_DRAPEAU[j.getMonth()]}</span></div>
+    <div class="evt-carte__corps">
+      <h3 class="evt-carte__titre">${x.titre}<span class="sr-only">, ${dateLongue(x.date)}</span></h3>
+      <p class="evt-carte__genre">${[x.heure, x.lieu].filter(Boolean).join(' / ')}</p>
+      ${lien ? `<a class="btn btn--petit btn--contour" href="#/le-comite">Découvrir le comité<span class="sr-only"> : ${x.titre}</span></a>` : ''}
+    </div>
+  </li>`;
+};
+const listeAsso = (asso, lien) => `<ul class="evts evts--asso">${asso.map((x, k) => carteAsso(x, k, lien)).join('')}</ul>`;
 
 function pageAccueil() {
   const asso = assoAVenir();
@@ -296,9 +310,8 @@ function pageAccueil() {
   const albums = albumsPublics().filter(a => a.annee === anneesAlbums()[0]).slice(0, 4);
   const suite = prochains.slice(0, 4);   // la première est celle de l'image d'accueil, mise en avant
   const prochaine = prochains[0];
-  const blocAsso = asso.length ? `<div class="asso-accueil"><h2 class="titre-bloc titre-bloc--petit" id="t-asso-accueil">Assemblée générale du comité</h2>
-    ${asso.map(carteAsso).join('')}
-    <p class="lien-suite"><a class="lien-ico" href="#/le-comite">Découvrir le comité ${ICO.suivant}</a></p></div>` : '';
+  const blocAsso = asso.length ? `<div class="asso-accueil"><h2 class="titre-bloc" id="t-asso-accueil">La vie de l’association</h2>
+    ${listeAsso(asso, true)}</div>` : '';
   return `
   <div class="accueil-hero">
     <section class="bandeau" aria-labelledby="titre-page">
@@ -761,8 +774,8 @@ function pageComite() {
   </div></section>
   ${asso.length || docs.length ? `<section class="bloc bloc--creme" aria-labelledby="t-asso"><div class="wrap deux-col">
     <div class="flux">
-      <h2 class="titre-bloc" id="t-asso">L’association</h2>
-      ${asso.map(carteAsso).join('')}
+      <h2 class="titre-bloc" id="t-asso">La vie de l’association</h2>
+      ${asso.length ? listeAsso(asso, false) : ''}
     </div>
     ${docs.length ? `<ul class="documents">${docs.map(x => `<li><a href="${x.url || '#'}"${x.url ? ' download' : ' data-action="doc"'}>${ICO.telecharger}<span>${x.titre}<small>${x.detail}</small></span></a></li>`).join('')}</ul>` : ''}
   </div></section>` : ''}`;

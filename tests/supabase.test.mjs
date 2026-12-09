@@ -105,10 +105,10 @@ test('choix du stockage : Supabase (adresse + clé secrète), ou rien (jamais de
   assert.equal(typeof stockageDeEnv({ VERCEL: '1', SUPABASE_URL: url, SUPABASE_SECRET_KEY: cle }).lire, 'function');
   assert.equal(typeof stockageDeEnv({ VERCEL: '1', NEXT_PUBLIC_SUPABASE_URL: url, SUPABASE_SECRET_KEY: cle }).lire, 'function', 'adresse sous le nom donné par Supabase pour Next.js');
   assert.equal(typeof stockageDeEnv({ VERCEL: '1', SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: 'eyJ.x.y' }).lire, 'function', 'ancien nom de la clé secrète');
-  assert.throws(() => stockageDeEnv({ VERCEL: '1' }), NonConfigure);
-  assert.throws(() => stockageDeEnv({ VERCEL: '1', NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_x' }), NonConfigure, 'la clé publiable seule ne donne aucun accès');
-  assert.throws(() => stockageDeEnv({ VERCEL: '1', SUPABASE_URL: url, SUPABASE_SECRET_KEY: 'sb_publishable_x' }), NonConfigure, 'clé publiable donnée à la place de la clé secrète : refusée tout de suite');
-  assert.throws(() => stockageDeEnv({ VERCEL: '1', SUPABASE_SECRET_KEY: cle }), NonConfigure, 'adresse absente');
+  assert.throws(() => stockageDeEnv({ VERCEL: '1' }), e => e instanceof NonConfigure && /NEXT_PUBLIC_SUPABASE_URL et SUPABASE_SECRET_KEY absentes/.test(e.detail), 'rien du tout : le journal le dit');
+  assert.throws(() => stockageDeEnv({ VERCEL: '1', NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_x' }), e => e instanceof NonConfigure && /clé secrète Supabase absente/.test(e.detail), 'la clé publiable seule ne donne aucun accès');
+  assert.throws(() => stockageDeEnv({ VERCEL: '1', SUPABASE_URL: url, SUPABASE_SECRET_KEY: 'sb_publishable_x' }), e => e instanceof NonConfigure && /contient une clé publiable/.test(e.detail) && !e.detail.includes('sb_publishable_x'), 'clé publiable donnée à la place de la clé secrète : refusée tout de suite, sans afficher la valeur');
+  assert.throws(() => stockageDeEnv({ VERCEL: '1', SUPABASE_SECRET_KEY: cle }), e => e instanceof NonConfigure && /adresse du projet Supabase absente/.test(e.detail) && !e.detail.includes(cle), 'adresse absente');
   assert.equal(typeof stockageDeEnv({ DONNEES_LOCALES: '/tmp/cdf-essai' }).lire, 'function', 'en local : un dossier');
 });
 

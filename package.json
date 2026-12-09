@@ -11,7 +11,7 @@
     "test": "node --test tests/*.test.mjs",
     "maquettes": "node scripts/build-maquettes.mjs",
     "verifier:supabase": "node --env-file-if-exists=.env.local scripts/verifier-supabase.mjs",
-    "migrer:blob": "node --env-file-if-exists=.env.local scripts/migrer-blob-vers-supabase.mjs"
+    "migrer:blob": "node --env-file-if-exists=.env.vercel --env-file-if-exists=.env.local scripts/migrer-blob-vers-supabase.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0"

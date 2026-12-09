@@ -272,7 +272,10 @@ quelques éléments sous `diagnostic/` ; il ne touche pas aux données du site.
 **Reprise des données depuis Vercel Blob** (une seule fois, lors du passage de Blob à Supabase) :
 
 ```bash
-# BLOB_READ_WRITE_TOKEN : variable du projet Vercel (ou : vercel env pull) ; à mettre dans .env.local le temps de la reprise
+# Accès à Blob : BLOB_READ_WRITE_TOKEN dans .env.local, ou (stockage relié au projet par BLOB_STORE_ID) :
+npx vercel link
+npx vercel env pull .env.vercel --environment=production   # écrit BLOB_STORE_ID + une connexion valable 12 h
+# .env.local : NEXT_PUBLIC_SUPABASE_URL et SUPABASE_SECRET_KEY
 npm run migrer:blob -- --simuler   # dit ce qui serait copié, n'écrit rien
 npm run migrer:blob                # copie tout (mêmes noms), relit et compare chaque élément
 ```

@@ -20,7 +20,8 @@ import crypto from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 
 export class Conflit extends Error { constructor() { super('conflit de version'); this.name = 'Conflit'; } }
-export class NonConfigure extends Error { constructor() { super('stockage non configuré'); this.name = 'NonConfigure'; } }
+// detail : ce qui manque, en toutes lettres (noms de variables seulement, jamais de valeur), pour les journaux
+export class NonConfigure extends Error { constructor(detail = 'stockage non configuré') { super('stockage non configuré'); this.name = 'NonConfigure'; this.detail = detail; } }
 
 const empreinte = t => crypto.createHash('sha1').update(t).digest('hex');
 const TYPES = {
@@ -156,9 +157,11 @@ export function stockageDeEnv(env = process.env) {
   const url = env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL;
   const cle = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
   if (url && cle) {
-    if (/^sb_publishable_/.test(cle)) throw new NonConfigure();
+    if (/^sb_publishable_/.test(cle)) throw new NonConfigure('SUPABASE_SECRET_KEY contient une clé publiable (sb_publishable_…) : il faut la clé secrète (sb_secret_…)');
     return avecPrefixe(stockageSupabase(clientSupabase(url, cle)), nom);
   }
-  if (env.VERCEL) throw new NonConfigure();   // en ligne, jamais de repli sur un dossier : il serait perdu à chaque démarrage
+  // en ligne, jamais de repli sur un dossier : il serait perdu à chaque démarrage
+  if (env.VERCEL) throw new NonConfigure(!url && !cle ? 'Supabase non relié : NEXT_PUBLIC_SUPABASE_URL et SUPABASE_SECRET_KEY absentes de cet environnement'
+    : !url ? 'adresse du projet Supabase absente (NEXT_PUBLIC_SUPABASE_URL ou SUPABASE_URL)' : 'clé secrète Supabase absente (SUPABASE_SECRET_KEY)');
   return avecPrefixe(stockageFichiers(env.DONNEES_LOCALES || path.resolve(process.cwd(), '.local-data')), nom);
 }

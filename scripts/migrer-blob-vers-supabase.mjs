@@ -1,7 +1,15 @@
 #!/usr/bin/env node
 /* Reprise des données de Vercel Blob dans Supabase. À lancer une fois, depuis un poste de confiance.
 
-     BLOB_READ_WRITE_TOKEN=… SUPABASE_URL=… SUPABASE_SECRET_KEY=… node scripts/migrer-blob-vers-supabase.mjs [--simuler] [--ecraser]
+     npm run migrer:blob -- [--simuler] [--ecraser]
+
+   Variables (lues dans .env.vercel puis .env.local, ou dans l'environnement) :
+   - SUPABASE_URL (ou NEXT_PUBLIC_SUPABASE_URL) et SUPABASE_SECRET_KEY : le projet Supabase (clé secrète) ;
+   - l'accès à Blob, de l'une de ces deux façons :
+       · BLOB_READ_WRITE_TOKEN (jeton du stockage), ou
+       · stockage relié au projet par son identifiant : BLOB_STORE_ID + une connexion Vercel. Le plus simple :
+         npx vercel link, puis  npx vercel env pull .env.vercel --environment=production  (écrit BLOB_STORE_ID et
+         VERCEL_OIDC_TOKEN, valable 12 h ; le fichier est ignoré par git).
 
    - Copie tout le contenu du stockage Blob, avec les mêmes noms : les documents .json (espace/etat.json,
      espace/boite.json, journal/…) vont dans la table « documents », tout le reste (photos/, avatars/, pieces/,
@@ -67,6 +75,26 @@ export async function migrer({ source, destination, ecraser = false, simuler = f
   return bilan;
 }
 
+/* La lecture de Blob : sdk = { list, get } de @vercel/blob ; sans jeton, le SDK se connecte par identité (BLOB_STORE_ID + OIDC) */
+export function sourceBlob({ list, get }, jeton) {
+  const acces = jeton ? { token: jeton } : {};
+  return {
+    async *lister() {
+      let cursor;
+      do {
+        const page = await list({ ...acces, limit: 1000, cursor });
+        for (const b of page.blobs) yield { nom: b.pathname };
+        cursor = page.hasMore ? page.cursor : undefined;
+      } while (cursor);
+    },
+    async lire(nom) {
+      const r = await get(nom, { ...acces, access: 'private', useCache: false });
+      if (!r || r.statusCode !== 200) return null;
+      return { octets: Buffer.from(await new Response(r.stream).arrayBuffer()), type: r.blob.contentType };
+    },
+  };
+}
+
 async function principal() {
   const args = process.argv.slice(2);
   const inconnus = args.filter(a => !['--simuler', '--ecraser'].includes(a));
@@ -74,31 +102,18 @@ async function principal() {
   const simuler = args.includes('--simuler');
   const ecraser = args.includes('--ecraser');
   const env = process.env;
-  const jeton = env.BLOB_READ_WRITE_TOKEN;
+  const jeton = env.BLOB_READ_WRITE_TOKEN || undefined;
   const url = env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL;
   const cle = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!jeton || !url || !cle) {
-    console.error('Il faut BLOB_READ_WRITE_TOKEN (jeton du stockage Blob), SUPABASE_URL (ou NEXT_PUBLIC_SUPABASE_URL) et SUPABASE_SECRET_KEY (clé secrète du projet Supabase).');
+  if ((!jeton && !env.BLOB_STORE_ID) || !url || !cle) {
+    console.error('Il faut : l\'accès à Blob (BLOB_READ_WRITE_TOKEN, ou BLOB_STORE_ID avec une connexion Vercel : npx vercel env pull .env.vercel --environment=production),\n'
+      + 'SUPABASE_URL (ou NEXT_PUBLIC_SUPABASE_URL) et SUPABASE_SECRET_KEY (clé secrète du projet Supabase).');
     process.exit(2);
   }
   if (/^sb_publishable_/.test(cle)) { console.error('SUPABASE_SECRET_KEY contient une clé publiable : il faut la clé secrète (Supabase → Project Settings → API Keys).'); process.exit(2); }
 
   const { list, get } = await import('@vercel/blob');   // seul usage de @vercel/blob : cette reprise des données
-  const source = {
-    async *lister() {
-      let cursor;
-      do {
-        const page = await list({ token: jeton, limit: 1000, cursor });
-        for (const b of page.blobs) yield { nom: b.pathname };
-        cursor = page.hasMore ? page.cursor : undefined;
-      } while (cursor);
-    },
-    async lire(nom) {
-      const r = await get(nom, { access: 'private', token: jeton, useCache: false });
-      if (!r || r.statusCode !== 200) return null;
-      return { octets: Buffer.from(await new Response(r.stream).arrayBuffer()), type: r.blob.contentType };
-    },
-  };
+  const source = sourceBlob({ list, get }, jeton);
   const client = clientSupabase(url, cle);
   const destination = {
     stockage: stockageSupabase(client),

@@ -2,7 +2,7 @@
    essayée avec un faux Blob (la source) et un faux Supabase (la destination). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { migrer } from '../scripts/migrer-blob-vers-supabase.mjs';
+import { migrer, sourceBlob } from '../scripts/migrer-blob-vers-supabase.mjs';
 import { stockageSupabase } from '../serveur/stockage.js';
 import { fauxSupabase } from './fixtures/fauxSupabase.mjs';
 
@@ -101,4 +101,31 @@ test('reprise : une copie qui ne ressemble pas à l\'original est signalée', as
   const bilan = await lancer({});
   assert.deepEqual(bilan.erreurs.map(e => e.nom).sort(), ['photos/ph-1.jpg', 'pieces/pc-abc.pdf']);
   assert.match(bilan.erreurs[0].message, /relecture/);
+});
+
+test('lecture de Blob : pages suivantes, fichiers privés, avec jeton ou par identité (sans jeton)', async () => {
+  const pages = { undefined: { blobs: [{ pathname: 'a.json' }, { pathname: 'photos/b.jpg' }], hasMore: true, cursor: 'c1' }, c1: { blobs: [{ pathname: 'pieces/c.pdf' }], hasMore: false } };
+  const appels = [];
+  const sdk = {
+    async list(o) { appels.push(['list', o]); return pages[o.cursor]; },
+    async get(nom, o) {
+      appels.push(['get', o]);
+      if (nom === 'absent') return null;
+      if (nom === 'inchange') return { statusCode: 304, stream: null };
+      return { statusCode: 200, stream: new Blob([`contenu de ${nom}`]).stream(), blob: { contentType: 'text/plain' } };
+    },
+  };
+  for (const jeton of ['jeton-test', undefined]) {
+    appels.length = 0;
+    const source = sourceBlob(sdk, jeton);
+    const noms = []; for await (const b of source.lister()) noms.push(b.nom);
+    assert.deepEqual(noms, ['a.json', 'photos/b.jpg', 'pieces/c.pdf'], 'toutes les pages sont lues');
+    const lu = await source.lire('photos/b.jpg');
+    assert.equal(lu.octets.toString(), 'contenu de photos/b.jpg');
+    assert.equal(lu.type, 'text/plain');
+    assert.equal(await source.lire('absent'), null);
+    assert.equal(await source.lire('inchange'), null);
+    for (const [, o] of appels) assert.equal('token' in o, jeton !== undefined, jeton ? 'le jeton est transmis' : 'pas de jeton : le SDK se connecte par identité');
+    assert.ok(appels.filter(([k]) => k === 'get').every(([, o]) => o.access === 'private' && o.useCache === false));
+  }
 });

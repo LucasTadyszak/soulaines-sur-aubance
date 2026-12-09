@@ -145,8 +145,11 @@ export function avecPrefixe(stockage, prefixe) {
 
 /* ---------- Choix selon l'environnement ---------- */
 export function stockageDeEnv(env = process.env) {
-  // PREFIXE_DONNEES (par exemple « essais ») : les aperçus de la branche de travail écrivent à part
-  const prefixe = String(env.PREFIXE_DONNEES || '').replace(/[^\w-]/g, '');
+  // PREFIXE_DONNEES (par exemple « essais ») : les aperçus de la branche de travail écrivent à part, dans le même
+  // projet Supabase. Hors production sur Vercel (aperçus, preprod comprise), « essais » s'applique tout seul si la variable
+  // est absente : l'oublier ne mélange jamais les essais aux vraies données. Variable vide : aucun préfixe.
+  const horsProduction = !!env.VERCEL_ENV && env.VERCEL_ENV !== 'production';
+  const prefixe = String(env.PREFIXE_DONNEES ?? (horsProduction ? 'essais' : '')).replace(/[^\w-]/g, '');
   const nom = prefixe ? `${prefixe}/` : '';
   // Supabase : l'adresse du projet et la clé secrète (SUPABASE_SECRET_KEY ; SUPABASE_SERVICE_ROLE_KEY est l'ancien nom).
   // La clé publiable (sb_publishable_…) ne suffit pas : la base est fermée au public, seul le serveur y entre.

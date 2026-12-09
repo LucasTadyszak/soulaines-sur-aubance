@@ -66,8 +66,9 @@ bureau demandent deux réglages :
    avec `npm run verifier:supabase` (voir « Où sont gardées les données »).
 2. **Trois variables** (*Settings → Environment Variables*), pour *Production* et *Preview* :
    `SESSION_SECRET`, `CODE_BENEVOLE`, `CODE_BUREAU` (voir ci-dessous).
-   Facultatif : `PREFIXE_DONNEES` = `essais`, pour *Preview* seulement, afin que les aperçus d'une
-   modification n'écrivent pas dans les vraies données.
+   Pas de variable à régler pour séparer la preprod des vraies données : les aperçus (preprod comprise) écrivent
+   d'eux-mêmes sous le préfixe `essais/` (voir « Production et preprod » plus bas). `PREFIXE_DONNEES` ne sert qu'à
+   choisir un autre nom.
 3. Facultatif mais conseillé : `CODE_SECOURS` (voir « Le bureau et la présidence »).
 4. Conseillé : `SITE_URL` = l'adresse publique du site (`https://cdfsoulaines-sur-aubance.vercel.app`, ou le
    nom de domaine propre une fois branché), pour *Production* : liens canoniques, plan du site, aperçus de
@@ -248,6 +249,21 @@ Deux personnes qui enregistrent en même temps ne s'écrasent pas : chaque enreg
 que si la `version` est celle qui a été lue ; sinon il est refusé puis refait avec les données à jour.
 Pour une sauvegarde : *Database → Backups* sur Supabase (selon l'offre), ou exporter la table `documents`
 (*Table Editor → Export*) et télécharger le bucket `donnees`.
+
+### Production et preprod
+
+Un seul projet Supabase sert aux deux, et leurs données sont séparées par un **préfixe** : tout ce que le site écrit
+hors production (aperçus, `preprod` comprise) porte le préfixe `essais/`, dans la table comme dans le bucket. La
+production n'a jamais de préfixe. Le préfixe s'applique tout seul (variable `VERCEL_ENV` de Vercel) ; une variable
+`PREFIXE_DONNEES` pose un autre nom si besoin (vide : aucun préfixe, à éviter).
+
+- Voir les données de la preprod : table `documents`, lignes dont le `nom` commence par `essais/` ; bucket `donnees`,
+  dossier `essais/`.
+- Repartir de zéro sur la preprod : `delete from documents where nom like 'essais/%';` (éditeur SQL) et supprimer le
+  dossier `essais` du bucket (*Storage*). Les vraies données ne sont pas touchées.
+- Limite : les deux partagent les mêmes clés. Pour une séparation complète, créer un second projet Supabase, y appliquer
+  `supabase/migrations/`, et donner à *Preview* ses propres `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SECRET_KEY` (les noms
+  de variables ne changent pas, seules les valeurs diffèrent).
 
 **Vérifier la connexion** (clé secrète, table, bucket, écriture conditionnelle, bucket non public) : renseigner `.env.local`
 (modèle : `.env.example`, fichier ignoré par git), puis `npm run verifier:supabase`. Le script écrit, relit et efface

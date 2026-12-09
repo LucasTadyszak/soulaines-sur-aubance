@@ -33,24 +33,23 @@ export async function migrer({ source, destination, ecraser = false, simuler = f
   for await (const b of source.lister()) noms.push(b.nom);
 
   async function traiter(nom) {
+    const document = estDocument(nom);
+    // Déjà dans Supabase : on ne télécharge même pas l'original (sauf --ecraser)
+    if (!ecraser && (document ? await stockage.lire(nom) : await existeFichier(nom))) return 'ignore';
     const element = await source.lire(nom);
     if (!element) throw new Error('introuvable dans Blob (effacé pendant la copie ?)');
-    if (estDocument(nom)) {
+    if (document) {
       const valeur = JSON.parse(element.octets.toString('utf8'));
-      if (simuler && !ecraser && await stockage.lire(nom)) return 'ignore';
       if (!simuler) {
         try { await stockage.ecrire(nom, valeur, ecraser ? undefined : { si: null }); }
-        catch (e) { if (e instanceof Conflit) return 'ignore'; throw e; }
+        catch (e) { if (e instanceof Conflit) return 'ignore'; throw e; }   // écrit entre-temps par quelqu'un d'autre
         const relu = await stockage.lire(nom);
         if (!relu || JSON.stringify(relu.valeur) !== JSON.stringify(valeur)) throw new Error('la relecture ne correspond pas à l\'original');
       }
-    } else {
-      if (!ecraser && await existeFichier(nom)) return 'ignore';
-      if (!simuler) {
-        await stockage.ecrireOctets(nom, element.octets, element.type);
-        const relu = await stockage.lireOctets(nom);
-        if (!relu || !relu.octets.equals(element.octets)) throw new Error('la relecture ne correspond pas à l\'original');
-      }
+    } else if (!simuler) {
+      await stockage.ecrireOctets(nom, element.octets, element.type);
+      const relu = await stockage.lireOctets(nom);
+      if (!relu || !relu.octets.equals(element.octets)) throw new Error('la relecture ne correspond pas à l\'original');
     }
     bilan.octets += element.octets.length;
     return 'copie';

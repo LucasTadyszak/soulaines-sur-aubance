@@ -24,7 +24,7 @@ et un **espace réservé aux bénévoles** (planning partagé des fêtes, inscri
   un refus la retire (elle peut être remise en attente). Le bureau peut ranger un envoi dans un autre album. Le site
   public ne reçoit que les photos publiées et le nom de leur auteur, jamais l'e-mail (`/api/photos-publiees`,
   `/api/photo/…`). Règles : `serveur/regles.js` (`deciderPhoto`, `APPROBATIONS_REQUISES`).
-- Hébergement : [Vercel](https://vercel.com). Données : Vercel Blob (stockage privé).
+- Hébergement : [Vercel](https://vercel.com). Données : [Supabase](https://supabase.com) (base et fichiers privés).
 
 ## Modifier les contenus
 
@@ -55,10 +55,15 @@ se met à jour tout seul à la prochaine publication.
 ## Mise en service (une seule fois)
 
 Les pages publiques fonctionnent dès la publication. L'espace bénévoles, les formulaires et la boîte du
-bureau demandent deux réglages dans le tableau de bord Vercel du projet :
+bureau demandent deux réglages :
 
-1. **Un stockage** : onglet *Storage* → *Create* → *Blob* → accès **Private** (région Paris si elle est
-   proposée) → relier au projet, pour tous les environnements.
+1. **Un projet Supabase** (les données). Dans son éditeur SQL, exécuter le fichier
+   `supabase/migrations/…_stockage.sql` : il crée la table `documents` et le bucket privé `donnees`, et ferme
+   l'accès au public. Puis, dans Vercel (*Settings → Environment Variables*, tous les environnements) :
+   `NEXT_PUBLIC_SUPABASE_URL` (adresse du projet, `https://<projet>.supabase.co`) et `SUPABASE_SECRET_KEY` (la clé
+   **secrète**, *Project Settings → API Keys → Secret keys*, à ne jamais communiquer). La clé *publiable*
+   (`sb_publishable_…`) n'ouvre aucune donnée et n'est pas utilisée par le site. Vérifier ensuite la connexion
+   avec `npm run verifier:supabase` (voir « Où sont gardées les données »).
 2. **Trois variables** (*Settings → Environment Variables*), pour *Production* et *Preview* :
    `SESSION_SECRET`, `CODE_BENEVOLE`, `CODE_BUREAU` (voir ci-dessous).
    Facultatif : `PREFIXE_DONNEES` = `essais`, pour *Preview* seulement, afin que les aperçus d'une
@@ -67,7 +72,7 @@ bureau demandent deux réglages dans le tableau de bord Vercel du projet :
 4. Conseillé : `SITE_URL` = l'adresse publique du site (`https://cdfsoulaines-sur-aubance.vercel.app`, ou le
    nom de domaine propre une fois branché), pour *Production* : liens canoniques, plan du site, aperçus de
    partage (voir « Référencement »).
-5. *Deployments → Redeploy* : les variables et le stockage ne s'appliquent qu'aux publications suivantes.
+5. *Deployments → Redeploy* : les variables ne s'appliquent qu'aux publications suivantes.
 
 Tant que ces réglages manquent, les formulaires et l'espace bénévoles affichent « pas encore ouvert »,
 jamais une fausse confirmation.
@@ -222,19 +227,44 @@ les fêtes du stockage : une fête créée ou modifiée est aussitôt visible, y
 
 ## Où sont gardées les données
 
-Dans un stockage Vercel Blob **privé**, relié au projet (variable `BLOB_READ_WRITE_TOKEN`) :
+Dans **Supabase**, projet relié au site par `SUPABASE_URL` (ou `NEXT_PUBLIC_SUPABASE_URL`) et `SUPABASE_SECRET_KEY`.
+Tout y est fermé au public (sécurité au niveau des lignes activée, aucune règle d'accès pour `anon` ni
+`authenticated`) : seul le serveur du site, avec la clé secrète, lit et écrit. Schéma : `supabase/migrations/`.
+
+Les **documents** sont dans la table `documents` (colonnes `nom`, `valeur`, `version`) :
 
 - `espace/etat.json` : bénévoles, comptes du bureau (mots de passe hachés), plannings, inscriptions ;
 - `espace/evenements.json` : les fêtes du site ;
 - `espace/partenaires.json` : les partenaires du site (les logos sont dans `partenaires/`) ;
 - `journal/AAAA-MM.json` : le journal d'activité ;
-- `espace/boite.json` : messages, abonnés à la lettre, photos reçues ;
-- `pieces/` : les pièces jointes du suivi des tâches (lisibles par les membres de l'espace seulement) ;
-- `photos/` : les photos envoyées (réduites à 1 800 px).
+- `espace/boite.json` : messages, abonnés à la lettre, photos reçues.
 
-Deux personnes qui enregistrent en même temps ne s'écrasent pas : une écriture est refusée et refaite
-si le fichier a changé entre-temps. Pour une sauvegarde, télécharger ces fichiers depuis le tableau de
-bord Vercel (*Storage*).
+Les **fichiers** sont dans le bucket privé `donnees` (*Storage*) :
+
+- `pieces/` : les pièces jointes du suivi des tâches (lisibles par les membres de l'espace seulement) ;
+- `photos/` : les photos envoyées (réduites à 1 800 px) ; `avatars/`, `evenements/`, `partenaires/` : les images.
+
+Deux personnes qui enregistrent en même temps ne s'écrasent pas : chaque enregistrement d'un document n'est accepté
+que si la `version` est celle qui a été lue ; sinon il est refusé puis refait avec les données à jour.
+Pour une sauvegarde : *Database → Backups* sur Supabase (selon l'offre), ou exporter la table `documents`
+(*Table Editor → Export*) et télécharger le bucket `donnees`.
+
+**Vérifier la connexion** (clé secrète, table, bucket, écriture conditionnelle, bucket non public) : renseigner `.env.local`
+(modèle : `.env.example`, fichier ignoré par git), puis `npm run verifier:supabase`. Le script écrit, relit et efface
+quelques éléments sous `diagnostic/` ; il ne touche pas aux données du site.
+
+**Reprise des données depuis Vercel Blob** (une seule fois, lors du passage de Blob à Supabase) :
+
+```bash
+# BLOB_READ_WRITE_TOKEN : variable du projet Vercel (ou : vercel env pull) ; à mettre dans .env.local le temps de la reprise
+npm run migrer:blob -- --simuler   # dit ce qui serait copié, n'écrit rien
+npm run migrer:blob                # copie tout (mêmes noms), relit et compare chaque élément
+```
+
+Rien n'est effacé dans Blob, et rien n'est écrasé dans Supabase (sauf avec `--ecraser`) : le script peut être relancé
+sans risque en cas d'erreur. Ordre conseillé : régler les variables Supabase dans Vercel → lancer la reprise → publier
+la version qui lit Supabase. Une fois le site vérifié, retirer le stockage Blob du projet Vercel et supprimer
+`scripts/migrer-blob-vers-supabase.mjs` ainsi que la dépendance `@vercel/blob`.
 
 ## Travailler en local
 
@@ -246,7 +276,9 @@ npm run maquettes  # génère les maquettes dans maquettes/ (dossier non version
 ```
 
 Le serveur local suit les adresses de `vercel.json` : les pages publiques y sont écrites à chaque visite,
-comme en ligne. En local, les données sont gardées dans `.local-data/`. Les codes d'accès se définissent par les variables
+comme en ligne. En local, les données sont gardées dans `.local-data/` : les variables de `.env.local` ne sont pas lues
+par `npm run dev`, pour ne jamais écrire par erreur dans les vraies données. (Pour essayer le serveur local sur Supabase :
+`node --env-file=.env.local scripts/serve.mjs`, de préférence avec un projet Supabase d'essai.) Les codes d'accès se définissent par les variables
 d'environnement `CODE_BENEVOLE`, `CODE_BUREAU` et `CODE_SECOURS` (voir `scripts/serve.mjs` pour les valeurs
 par défaut du serveur local, à ne jamais réutiliser en production).
 
@@ -257,6 +289,7 @@ content/     les contenus (JSON)
 src/         pages, navigation, espace bénévoles, styles, polices, dessins
 scripts/     construction du site (build-site.mjs), serveur local, maquettes
 serveur/     le back-end : sessions, règles du planning, formulaires, stockage, pages publiques (site.js)
+supabase/    le schéma de la base (migrations SQL)
 api/app.js   point d'entrée du back-end et des pages publiques sur Vercel
 public/      icônes, image de partage
 tests/       tests du back-end et des pages

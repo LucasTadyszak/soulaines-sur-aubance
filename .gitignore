@@ -9,3 +9,4 @@ maquettes/
 .history
 .taste-skill/
 shots/
+!.env.example

@@ -3,7 +3,7 @@
 import { creerApp } from '../serveur/app.js';
 import { stockageDeEnv, NonConfigure } from '../serveur/stockage.js';
 
-// Stockage Blob non relié au projet : l'API répond 503 (configuration) ; les pages s'affichent avec les données de content/
+// Stockage Supabase non relié au projet : l'API répond 503 (configuration) ; les pages s'affichent avec les données de content/
 const nonConfigure = async () => { throw new NonConfigure(); };
 const SANS_STOCKAGE = { lire: nonConfigure, ecrire: nonConfigure, lireOctets: nonConfigure, ecrireOctets: nonConfigure, supprimer: nonConfigure };
 
@@ -16,7 +16,7 @@ export default {
       try {
         stockage = stockageDeEnv(process.env);
       } catch (e) {
-        console.error(JSON.stringify({ t: new Date().toISOString(), msg: 'api', statut: 503, erreur: 'configuration', detail: 'stockage Blob non relié au projet (BLOB_READ_WRITE_TOKEN ou BLOB_STORE_ID absent)' }));
+        console.error(JSON.stringify({ t: new Date().toISOString(), msg: 'api', statut: 503, erreur: 'configuration', detail: 'stockage Supabase non relié au projet (SUPABASE_URL ou SUPABASE_SECRET_KEY absent, ou clé publiable à la place de la clé secrète)' }));
       }
       gerer = creerApp({ stockage, env: process.env });
     }

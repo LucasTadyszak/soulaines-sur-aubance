@@ -9,12 +9,15 @@
     "start": "node scripts/serve.mjs",
     "dev": "npm run build && node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs",
-    "maquettes": "node scripts/build-maquettes.mjs"
+    "maquettes": "node scripts/build-maquettes.mjs",
+    "verifier:supabase": "node --env-file-if-exists=.env.local scripts/verifier-supabase.mjs",
+    "migrer:blob": "node --env-file-if-exists=.env.local scripts/migrer-blob-vers-supabase.mjs"
   },
   "dependencies": {
-    "@vercel/blob": "^2.9.0"
+    "@supabase/supabase-js": "^2.120.0"
   },
   "devDependencies": {
+    "@vercel/blob": "^2.9.0",
     "esbuild": "^0.28.2"
   },
   "engines": {

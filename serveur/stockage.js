@@ -1,8 +1,11 @@
 /* =====================================================================
    Stockage des données du site (espace bénévoles, messages, photos).
-   - Sur Vercel : Vercel Blob (store privé), avec écriture conditionnelle
-     (ETag) pour que deux personnes qui enregistrent en même temps ne
-     s'écrasent jamais.
+   - En ligne : Supabase. Les documents JSON sont des lignes de la table
+     « documents » (avec une version : l'écriture conditionnelle refuse tout
+     enregistrement fait sur une version périmée, pour que deux personnes qui
+     enregistrent en même temps ne s'écrasent jamais) ; les fichiers (photos,
+     pièces jointes…) sont dans un bucket Storage privé. Schéma :
+     supabase/migrations/.
    - En local (développement, tests) : un simple dossier.
    Interface commune :
      lire(nom)                      → { valeur, version } | null
@@ -14,7 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { put, get, del, BlobPreconditionFailedError } from '@vercel/blob';
+import { createClient } from '@supabase/supabase-js';
 
 export class Conflit extends Error { constructor() { super('conflit de version'); this.name = 'Conflit'; } }
 export class NonConfigure extends Error { constructor() { super('stockage non configuré'); this.name = 'NonConfigure'; } }
@@ -67,53 +70,64 @@ export function stockageFichiers(dossier) {
   };
 }
 
-// « "abc" », « W/"abc" » et « abc » désignent la même version
-const variantesEtag = v => { const nu = String(v).replace(/^W\//, '').replace(/^"|"$/g, ''); return [...new Set([v, nu, `"${nu}"`])]; };
+/* ---------- Supabase (site en ligne) ----------
+   client : un client @supabase/supabase-js avec la clé secrète (remplaçable dans les tests).
+   Table « documents » (nom, valeur, version) et bucket privé « donnees » : voir supabase/migrations/. */
+export const TABLE_DOCUMENTS = 'documents';
+export const BUCKET_FICHIERS = 'donnees';
+const SQL_DOUBLON = '23505';   // violation de clé unique : le document existe déjà
 
-/* ---------- Vercel Blob (site en ligne) ----------
-   sdk : les fonctions de @vercel/blob (remplaçables dans les tests) */
-export function stockageBlob(token, sdk = { put, get, del, BlobPreconditionFailedError }) {
-  const { put, get, del, BlobPreconditionFailedError } = sdk;
-  const options = { access: 'private', ...(token ? { token } : {}) };
-  async function lireBlob(nom) {
-    const r = await get(nom, { ...options, useCache: false });
-    if (!r || r.statusCode !== 200) return null;
-    return { octets: Buffer.from(await new Response(r.stream).arrayBuffer()), version: r.blob.etag, type: r.blob.contentType };
-  }
+// Storage répond « Object not found » (400 ou 404 selon la version) ; « Bucket not found » est une vraie erreur
+const fichierAbsent = e => !!e && (/object not found/i.test(e.message || '') || ((e.status === 404 || e.statusCode === '404') && !/bucket/i.test(e.message || '')));
+
+export function stockageSupabase(client) {
+  const echec = (action, e) => Object.assign(new Error(`Supabase (${action}) : ${(e && e.message) || e}`), { cause: e });
+  const documents = () => client.from(TABLE_DOCUMENTS);
+  const fichiers = () => client.storage.from(BUCKET_FICHIERS);
   return {
     async lire(nom) {
-      const r = await lireBlob(nom);
-      return r ? { valeur: JSON.parse(r.octets.toString('utf8')), version: r.version } : null;
+      const { data, error } = await documents().select('valeur, version').eq('nom', nom).maybeSingle();
+      if (error) throw echec('lecture', error);
+      return data ? { valeur: data.valeur, version: data.version } : null;
     },
     async ecrire(nom, valeur, { si } = {}) {
-      // L'ETag lu (en-tête HTTP, souvent entre guillemets) et celui qu'attend l'écriture conditionnelle peuvent
-      // s'écrire différemment : on essaie les écritures usuelles. Sans risque : l'écriture n'a lieu que si l'ETag
-      // correspond vraiment à la version lue, quelle que soit l'écriture qui le dit.
-      const essais = typeof si === 'string' ? variantesEtag(si) : [undefined];
-      for (const [k, ifMatch] of essais.entries()) {
-        try {
-          const r = await put(nom, JSON.stringify(valeur), {
-            ...options, contentType: 'application/json', addRandomSuffix: false, cacheControlMaxAge: 60,
-            allowOverwrite: si !== null, ...(ifMatch !== undefined ? { ifMatch } : {}),
-          });
-          return r.etag;
-        } catch (e) {
-          const refus = e instanceof BlobPreconditionFailedError;
-          if (refus && k < essais.length - 1) continue;
-          if (refus || /already exists/i.test(String(e && e.message))) throw new Conflit();
-          throw e;
-        }
+      // Chaque écriture renouvelle la version (un jeton au hasard). L'écriture conditionnelle est une seule requête
+      // « UPDATE … WHERE version = … » : si le document a changé entre-temps, aucune ligne ne correspond et rien n'est écrit.
+      const version = crypto.randomUUID();
+      const ligne = { valeur, version, modifie_le: new Date().toISOString() };
+      if (si === null) {
+        const { error } = await documents().insert({ nom, ...ligne });
+        if (error) throw error.code === SQL_DOUBLON ? new Conflit() : echec('écriture', error);
+      } else if (typeof si === 'string') {
+        const { data, error } = await documents().update(ligne).eq('nom', nom).eq('version', si).select('version');
+        if (error) throw echec('écriture', error);
+        if (!data || !data.length) throw new Conflit();   // version périmée, ou document disparu
+      } else {
+        const { error } = await documents().upsert({ nom, ...ligne }, { onConflict: 'nom' });
+        if (error) throw echec('écriture', error);
       }
+      return version;
     },
     async lireOctets(nom) {
-      const r = await lireBlob(nom);
-      return r ? { octets: r.octets, type: r.type } : null;
+      const { data, error } = await fichiers().download(nom);
+      if (error) { if (fichierAbsent(error)) return null; throw echec('lecture du fichier', error); }
+      return { octets: Buffer.from(await data.arrayBuffer()), type: data.type || TYPES[path.extname(nom)] || 'application/octet-stream' };
     },
     async ecrireOctets(nom, octets, type) {
-      await put(nom, octets, { ...options, contentType: type, addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      const { error } = await fichiers().upload(nom, octets, { contentType: type || TYPES[path.extname(nom)] || 'application/octet-stream', upsert: true, cacheControl: '60' });
+      if (error) throw echec('envoi du fichier', error);
     },
-    async supprimer(noms) { await del([].concat(noms), token ? { token } : undefined); },
+    // Ne sert qu'aux fichiers : le site n'efface jamais un document JSON
+    async supprimer(noms) {
+      const { error } = await fichiers().remove([].concat(noms));
+      if (error) throw echec('suppression', error);
+    },
   };
+}
+
+/* Client pour le serveur : clé secrète (jamais la clé publiable, que les règles d'accès de la base refusent), sans session */
+export function clientSupabase(url, cleSecrete) {
+  return createClient(url, cleSecrete, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 }
 
 /* ---------- Préfixe : plusieurs environnements (site publié, essais) peuvent partager un stockage sans se mélanger ---------- */
@@ -134,9 +148,14 @@ export function stockageDeEnv(env = process.env) {
   // PREFIXE_DONNEES (par exemple « essais ») : les aperçus de la branche de travail écrivent à part
   const prefixe = String(env.PREFIXE_DONNEES || '').replace(/[^\w-]/g, '');
   const nom = prefixe ? `${prefixe}/` : '';
-  // Un stockage relié au projet s'annonce par un jeton (BLOB_READ_WRITE_TOKEN) ou, par défaut aujourd'hui,
-  // par l'identifiant du stockage (BLOB_STORE_ID) : la connexion se fait alors toute seule, sans jeton
-  if (env.BLOB_READ_WRITE_TOKEN || env.BLOB_STORE_ID) return avecPrefixe(stockageBlob(env.BLOB_READ_WRITE_TOKEN || undefined), nom);
+  // Supabase : l'adresse du projet et la clé secrète (SUPABASE_SECRET_KEY ; SUPABASE_SERVICE_ROLE_KEY est l'ancien nom).
+  // La clé publiable (sb_publishable_…) ne suffit pas : la base est fermée au public, seul le serveur y entre.
+  const url = env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL;
+  const cle = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
+  if (url && cle) {
+    if (/^sb_publishable_/.test(cle)) throw new NonConfigure();
+    return avecPrefixe(stockageSupabase(clientSupabase(url, cle)), nom);
+  }
   if (env.VERCEL) throw new NonConfigure();   // en ligne, jamais de repli sur un dossier : il serait perdu à chaque démarrage
   return avecPrefixe(stockageFichiers(env.DONNEES_LOCALES || path.resolve(process.cwd(), '.local-data')), nom);
 }

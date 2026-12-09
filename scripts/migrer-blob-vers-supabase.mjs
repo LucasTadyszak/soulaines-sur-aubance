@@ -94,27 +94,21 @@ export function sourceBlob({ list, get }, jeton) {
   };
 }
 
-async function principal() {
-  const args = process.argv.slice(2);
-  const inconnus = args.filter(a => !['--simuler', '--ecraser'].includes(a));
-  if (inconnus.length) { console.error(`Option inconnue : ${inconnus.join(' ')}\nOptions : --simuler, --ecraser`); process.exit(2); }
-  const simuler = args.includes('--simuler');
-  const ecraser = args.includes('--ecraser');
-  const env = process.env;
-  const jeton = env.BLOB_READ_WRITE_TOKEN || undefined;
+/* Adresse et clé secrète de Supabase, lues dans l'environnement ; lève une erreur qui dit quoi corriger */
+export function configSupabase(env) {
   const url = env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL;
   const cle = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
-  if ((!jeton && !env.BLOB_STORE_ID) || !url || !cle) {
-    console.error('Il faut : l\'accès à Blob (BLOB_READ_WRITE_TOKEN, ou BLOB_STORE_ID avec une connexion Vercel : npx vercel env pull .env.vercel --environment=production),\n'
-      + 'SUPABASE_URL (ou NEXT_PUBLIC_SUPABASE_URL) et SUPABASE_SECRET_KEY (clé secrète du projet Supabase).');
-    process.exit(2);
+  if (!url || !cle) {
+    throw new Error('Il faut SUPABASE_URL (ou NEXT_PUBLIC_SUPABASE_URL) et SUPABASE_SECRET_KEY (clé secrète du projet Supabase) : '
+      + `${!url ? 'l\'adresse est absente' : ''}${!url && !cle ? ', ' : ''}${!cle ? 'la clé secrète est absente' : ''}.`);
   }
-  if (/^sb_publishable_/.test(cle)) { console.error('SUPABASE_SECRET_KEY contient une clé publiable : il faut la clé secrète (Supabase → Project Settings → API Keys).'); process.exit(2); }
+  if (/^sb_publishable_/.test(cle)) throw new Error('SUPABASE_SECRET_KEY contient une clé publiable : il faut la clé secrète (Supabase → Project Settings → API Keys).');
+  return { url, cle };
+}
 
-  const { list, get } = await import('@vercel/blob');   // seul usage de @vercel/blob : cette reprise des données
-  const source = sourceBlob({ list, get }, jeton);
-  const client = clientSupabase(url, cle);
-  const destination = {
+/* La destination : le stockage Supabase de l'application, plus de quoi savoir si un fichier y est déjà */
+export function destinationSupabase(client) {
+  return {
     stockage: stockageSupabase(client),
     async existeFichier(nom) {
       // Pour un fichier absent, exists() répond { data: false, error: « Object not found » } : seule une vraie panne est une erreur
@@ -123,8 +117,33 @@ async function principal() {
       throw new Error(`Supabase (existence du fichier) : ${error ? error.message : 'réponse inattendue'}`);
     },
   };
+}
 
-  console.log(`${simuler ? 'Simulation' : 'Reprise'} des données de Blob vers ${new URL(url).host}${ecraser ? ' (écrasement autorisé)' : ''}`);
+/* La source : le stockage Blob relié au projet, ou null s'il n'y en a pas (ni jeton, ni identifiant de stockage) */
+export async function sourceBlobDeEnv(env) {
+  const jeton = env.BLOB_READ_WRITE_TOKEN || undefined;
+  if (!jeton && !env.BLOB_STORE_ID) return null;
+  const { list, get } = await import('@vercel/blob');   // seul usage de @vercel/blob : la reprise des données
+  return sourceBlob({ list, get }, jeton);
+}
+
+async function principal() {
+  const args = process.argv.slice(2);
+  const inconnus = args.filter(a => !['--simuler', '--ecraser'].includes(a));
+  if (inconnus.length) { console.error(`Option inconnue : ${inconnus.join(' ')}\nOptions : --simuler, --ecraser`); process.exit(2); }
+  const simuler = args.includes('--simuler');
+  const ecraser = args.includes('--ecraser');
+  const env = process.env;
+  let config;
+  try { config = configSupabase(env); } catch (e) { console.error(e.message); process.exit(2); }
+  const source = await sourceBlobDeEnv(env);
+  if (!source) {
+    console.error('Il faut l\'accès à Blob : BLOB_READ_WRITE_TOKEN, ou BLOB_STORE_ID avec une connexion Vercel (npx vercel env pull .env.vercel --environment=production).');
+    process.exit(2);
+  }
+  const destination = destinationSupabase(clientSupabase(config.url, config.cle));
+
+  console.log(`${simuler ? 'Simulation' : 'Reprise'} des données de Blob vers ${new URL(config.url).host}${ecraser ? ' (écrasement autorisé)' : ''}`);
   const bilan = await migrer({ source, destination, ecraser, simuler, journal: console.log });
   const ko = bilan.erreurs.length;
   console.log(`\n${bilan.total} éléments dans Blob : ${bilan.copies} ${simuler ? 'à copier' : 'copiés'} (${(bilan.octets / 1024 / 1024).toFixed(1)} Mo), ${bilan.ignores} déjà présents dans Supabase, ${ko} en erreur.`);

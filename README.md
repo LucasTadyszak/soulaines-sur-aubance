@@ -269,7 +269,27 @@ production n'a jamais de préfixe. Le préfixe s'applique tout seul (variable `V
 (modèle : `.env.example`, fichier ignoré par git), puis `npm run verifier:supabase`. Le script écrit, relit et efface
 quelques éléments sous `diagnostic/` ; il ne touche pas aux données du site.
 
-**Reprise des données depuis Vercel Blob** (une seule fois, lors du passage de Blob à Supabase) :
+**Reprise des données depuis Vercel Blob** (une seule fois, lors du passage de Blob à Supabase).
+
+*Automatique, à la mise en ligne.* La commande de construction (`vercel.json` : `npm run build && npm run reprise:construction`)
+copie les données de Blob dans Supabase, **en production seulement** (aperçus, CI et poste local n'y touchent pas) :
+
+- elle s'exécute en dernière étape de la construction, avec l'accès au stockage Blob de la production (aucun jeton à
+  créer) ; l'ancien site reste en ligne tant que la nouvelle version n'est pas prête ;
+- si Supabase n'est pas configuré en production (adresse et clé secrète), ou si un élément ne peut pas être copié, la
+  construction **échoue** et le site en ligne reste inchangé : on corrige, puis on relance ;
+- elle ne remplace rien de ce qui est déjà dans Supabase, relit chaque copie et la compare à l'original ;
+- une fois la copie réussie, elle écrit un repère (document `systeme/reprise-blob.json`) : les constructions suivantes ne
+  copient plus rien. Ce repère évite qu'un redéploiement fasse réapparaître depuis Blob des fichiers que le site a supprimés
+  depuis. Sans stockage Blob relié au projet, elle ne fait rien ;
+- ne rien modifier sur le site pendant la mise en ligne : ce qui serait enregistré dans l'ancien site entre la copie et la
+  bascule serait perdu ;
+- si le déploiement échoue après la copie, tant que le site en ligne est l'ancien : supprimer le repère
+  (`delete from documents where nom = 'systeme/reprise-blob.json';`, éditeur SQL de Supabase) et relancer. Les documents déjà
+  copiés ne sont pas remplacés : pour qu'ils le soient, lancer `npm run migrer:blob -- --ecraser` **avant** que la nouvelle version
+  ne reçoive du trafic.
+
+*À la main, depuis un poste* (autre cas : relire un autre stockage, ou refaire une copie) :
 
 ```bash
 # Accès à Blob : BLOB_READ_WRITE_TOKEN dans .env.local, ou (stockage relié au projet par BLOB_STORE_ID) :
@@ -281,9 +301,9 @@ npm run migrer:blob                # copie tout (mêmes noms), relit et compare 
 ```
 
 Rien n'est effacé dans Blob, et rien n'est écrasé dans Supabase (sauf avec `--ecraser`) : le script peut être relancé
-sans risque en cas d'erreur. Ordre conseillé : régler les variables Supabase dans Vercel → lancer la reprise → publier
-la version qui lit Supabase. Une fois le site vérifié, retirer le stockage Blob du projet Vercel et supprimer
-`scripts/migrer-blob-vers-supabase.mjs` ainsi que la dépendance `@vercel/blob`.
+sans risque en cas d'erreur. Une fois le site vérifié sur Supabase, retirer le stockage Blob du projet Vercel et supprimer
+`scripts/migrer-blob-vers-supabase.mjs`, `scripts/reprise-a-la-construction.mjs` (et son appel dans `vercel.json`) ainsi que
+la dépendance `@vercel/blob`.
 
 ## Travailler en local
 

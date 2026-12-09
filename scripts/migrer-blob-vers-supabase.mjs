@@ -117,9 +117,10 @@ async function principal() {
   const destination = {
     stockage: stockageSupabase(client),
     async existeFichier(nom) {
+      // Pour un fichier absent, exists() répond { data: false, error: « Object not found » } : seule une vraie panne est une erreur
       const { data, error } = await client.storage.from(BUCKET_FICHIERS).exists(nom);
-      if (error) throw new Error(`Supabase (existence du fichier) : ${error.message}`);
-      return !!data;
+      if (typeof data === 'boolean') return data;
+      throw new Error(`Supabase (existence du fichier) : ${error ? error.message : 'réponse inattendue'}`);
     },
   };
 

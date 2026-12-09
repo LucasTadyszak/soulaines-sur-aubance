@@ -71,7 +71,8 @@ export function fauxSupabase() {
         for (const c of chemins) fichiers.delete(c);
         return { data: [], error: null };
       },
-      async exists(chemin) { return { data: fichiers.has(chemin), error: null }; },
+      // comme le vrai : un fichier absent donne { data: false, error } (et non une erreur levée)
+      async exists(chemin) { return fichiers.has(chemin) ? { data: true, error: null } : { data: false, error: { name: 'StorageApiError', message: 'Object not found', status: 404 } }; },
     };
   };
 

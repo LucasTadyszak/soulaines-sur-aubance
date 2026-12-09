@@ -685,6 +685,21 @@ test('préfixe : deux environnements partagent un stockage sans se mélanger', a
   assert.ok(fs.existsSync(path.join(dossier, 'essais', 'x.json')), 'préfixe nettoyé : pas de sortie du dossier');
 });
 
+test('données : les aperçus écrivent à part même si PREFIXE_DONNEES est oubliée ; la production jamais', async () => {
+  const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'cdf-'));
+  const ou = nom => [path.join(dossier, nom), path.join(dossier, 'essais', nom), path.join(dossier, 'recette', nom)].map(f => fs.existsSync(f));
+  await stockageDeEnv({ DONNEES_LOCALES: dossier, VERCEL_ENV: 'preview' }).ecrire('a.json', {});
+  assert.deepEqual(ou('a.json'), [false, true, false], 'aperçu sans variable : préfixe « essais » automatique');
+  await stockageDeEnv({ DONNEES_LOCALES: dossier, VERCEL_ENV: 'production' }).ecrire('b.json', {});
+  assert.deepEqual(ou('b.json'), [true, false, false], 'production : jamais de préfixe');
+  await stockageDeEnv({ DONNEES_LOCALES: dossier }).ecrire('c.json', {});
+  assert.deepEqual(ou('c.json'), [true, false, false], 'en local, hors Vercel : pas de préfixe');
+  await stockageDeEnv({ DONNEES_LOCALES: dossier, VERCEL_ENV: 'preview', PREFIXE_DONNEES: 'recette' }).ecrire('d.json', {});
+  assert.deepEqual(ou('d.json'), [false, false, true], 'la variable, si elle est là, l\'emporte');
+  await stockageDeEnv({ DONNEES_LOCALES: dossier, VERCEL_ENV: 'production', PREFIXE_DONNEES: 'essais' }).ecrire('e.json', {});
+  assert.deepEqual(ou('e.json'), [false, true, false], 'une variable posée par erreur sur la production est respectée (réglage explicite)');
+});
+
 /* ===================== Comptes du bureau, présidence, fêtes, journal ===================== */
 
 test('bureau : demande d’accès, validation par la présidence, connexion', async () => {

@@ -804,6 +804,109 @@ document.addEventListener('keydown', ev => {
 function majDefile() { document.documentElement.classList.toggle('defile', window.scrollY > 8); }
 window.addEventListener('scroll', majDefile, { passive: true });
 majDefile();
+/* ---------- Accueil : la photo est un calque posé sur le site, qu'on fait glisser ----------
+   Le défilement de la page n'est jamais piloté par script (c'est ce qui faisait trembler l'iPhone) : la photo est fixée
+   au-dessus du contenu et seule sa position bouge. Elle suit le doigt (ou la molette) avec de la résistance ; passé le seuil,
+   elle part vers le haut et laisse le site, sinon elle revient en place. En haut du site, tirer vers le bas la ramène.
+   Sans script, ou si l'on a demandé moins d'animations, la photo reste en haut de la page, dans le flux. */
+(() => {
+  const SEUIL = 70, RESISTANCE = .45, CALME = 500;
+  const racine = document.documentElement;
+  const hero = () => document.querySelector('.accueil-hero');
+  const reduit = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ouvert = () => !racine.classList.contains('hero-parti');
+  const actif = () => racine.classList.contains('hero-calque') && hero() && $('#menu').hidden && !document.querySelector('dialog[open]');
+  let finLe = 0, cumul = 0, minuteur = null, doigt = null;
+
+  function poser(decalage, anime) {   // decalage en px, compté depuis la position de repos (ouverte ou partie)
+    const h = hero(); if (!h) return;
+    h.style.transition = anime ? '' : 'none';
+    h.style.transform = decalage === null ? '' : ouvert() ? `translateY(${decalage}px)` : `translateY(calc(-100% + ${decalage}px))`;
+  }
+  function basculer(ouvrir) {
+    racine.classList.toggle('hero-parti', !ouvrir);
+    poser(null, true);
+    finLe = performance.now(); cumul = 0;
+    const h = hero(); if (h) h.inert = !ouvrir;
+  }
+  function mettreEnPlace() {
+    const h = hero();
+    racine.classList.toggle('hero-calque', !!h && !reduit());
+    if (!h || reduit()) return;
+    racine.classList.toggle('hero-parti', window.scrollY > 0);
+    h.inert = !ouvert(); h.style.transform = '';
+  }
+
+  // Doigt : la photo suit le glissement, freinée ; un geste vif suffit aussi.
+  // Le sens du geste est décidé après quelques pixels : un glissement de côté (rangée d'événements) n'est jamais intercepté.
+  // Revenir à la photo demande un geste plus long et plus freiné que la quitter, pour ne pas la rappeler par mégarde.
+  const REGLES = { partir: { seuil: SEUIL, frein: RESISTANCE, vif: 28 }, revenir: { seuil: 150, frein: .3, vif: 90 } };
+  window.addEventListener('touchstart', ev => {
+    doigt = null;
+    if (!actif() || ev.touches.length !== 1 || performance.now() - finLe < CALME) return;
+    const mode = ouvert() ? 'partir' : window.scrollY <= 0 ? 'revenir' : null;
+    if (mode) doigt = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY, t0: performance.now(), mode, d: 0, axe: null };
+  }, { passive: true });
+  window.addEventListener('touchmove', ev => {
+    if (!doigt) { if (actif() && ouvert()) ev.preventDefault(); return; }
+    const dx = ev.touches[0].clientX - doigt.x0;
+    const dy = doigt.y0 - ev.touches[0].clientY;   // > 0 : le doigt monte
+    if (!doigt.axe) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) { if (doigt.mode === 'partir') ev.preventDefault(); return; }
+      doigt.axe = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    }
+    const r = REGLES[doigt.mode];
+    if (doigt.mode === 'partir') {
+      ev.preventDefault();
+      if (doigt.axe === 'x') return;
+      doigt.d = Math.max(0, dy); poser(-doigt.d * r.frein, false); return;
+    }
+    if (doigt.axe === 'x' || dy > 0 || window.scrollY > 0) { doigt = null; poser(null, true); return; }   // on lit le site : défilement normal
+    ev.preventDefault(); doigt.d = -dy; poser(doigt.d * r.frein, false);
+  }, { passive: false });
+  const lacher = () => {
+    if (!doigt) return;
+    const r = REGLES[doigt.mode];
+    const vif = doigt.d > r.vif && performance.now() - doigt.t0 < 260;
+    if (doigt.d > r.seuil || vif) basculer(doigt.mode === 'revenir'); else poser(null, true);
+    doigt = null;
+  };
+  window.addEventListener('touchend', lacher, { passive: true });
+  window.addEventListener('touchcancel', lacher, { passive: true });
+
+  // Molette et pavé tactile : même résistance, les petits mouvements s'additionnent
+  window.addEventListener('wheel', ev => {
+    if (!actif() || ev.ctrlKey) return;
+    if (performance.now() - finLe < CALME) { if (ouvert()) ev.preventDefault(); return; }
+    let d;
+    if (ouvert()) { ev.preventDefault(); if (ev.deltaY <= 0) return; d = ev.deltaY; }
+    else if (window.scrollY <= 0 && ev.deltaY < 0) { ev.preventDefault(); d = -ev.deltaY; }
+    else return;
+    cumul += d;
+    if (cumul > (ouvert() ? SEUIL : SEUIL * 1.6)) { basculer(!ouvert()); return; }
+    poser((ouvert() ? -1 : 1) * cumul * RESISTANCE, false);
+    clearTimeout(minuteur);
+    minuteur = setTimeout(() => { cumul = 0; poser(null, true); }, ouvert() ? 180 : 450);   // revenir : deux crans de molette suffisent
+  }, { passive: false });
+
+  // Clavier
+  window.addEventListener('keydown', ev => {
+    if (!actif() || ev.altKey || ev.ctrlKey || ev.metaKey || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(ev.target.tagName) || ev.target.isContentEditable) return;
+    const bas = ev.key === 'ArrowDown' || ev.key === 'PageDown' || (ev.key === ' ' && !ev.shiftKey);
+    const haut = ev.key === 'ArrowUp' || ev.key === 'PageUp' || ev.key === 'Home' || (ev.key === ' ' && ev.shiftKey);
+    if (bas && ouvert()) { ev.preventDefault(); basculer(false); }
+    else if (haut && !ouvert() && window.scrollY <= 0) { ev.preventDefault(); basculer(true); }
+  });
+  // Lien vers une partie de la page, ou passage au clavier dans le contenu : la photo s'efface
+  window.addEventListener('scroll', () => { if (actif() && ouvert() && window.scrollY > 0) basculer(false); }, { passive: true });
+  document.addEventListener('focusin', ev => {
+    const h = hero();
+    if (actif() && ouvert() && h && !h.contains(ev.target) && ev.target.closest && ev.target.closest('#contenu')) basculer(false);
+  });
+  // Changement de page (le site se réécrit sans recharger) : on remet la photo en place
+  new MutationObserver(mettreEnPlace).observe(document.getElementById('contenu'), { childList: true });
+  mettreEnPlace();
+})();
 window.addEventListener('hashchange', () => { if (!URLS_CHEMIN && location.hash !== ROUTE) { ROUTE = location.hash; rendre(); } });
 window.addEventListener('popstate', ev => {
   if (!URLS_CHEMIN) return;

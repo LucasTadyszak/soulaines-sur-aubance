@@ -344,7 +344,7 @@ function donneesStructurees(chemin) {
       sameAs: [CONTACT.facebook, CONTACT.instagram].filter(Boolean),
     });
   }
-  if (chemin === '') noeuds.push({ '@type': 'WebSite', '@id': `${base}/#site`, name: NOM_SITE, url: url(''), inLanguage: 'fr-FR', publisher: organisation });
+  if (chemin === '') noeuds.push({ '@type': 'WebSite', '@id': `${base}/#site`, name: NOM_SITE, alternateName: ['CDF Soulaines-sur-Aubance', 'Comité des Fêtes Soulaines'], url: url(''), inLanguage: 'fr-FR', publisher: organisation });
   const typePage = { 'le-comite': 'AboutPage', contact: 'ContactPage' }[chemin];
   if (typePage) noeuds.push({ '@type': typePage, url: url(chemin), name: metaDe(chemin).titre, inLanguage: 'fr-FR', about: organisation });
   let m;

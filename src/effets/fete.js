@@ -2,7 +2,8 @@
    Effets en relief, avec three.js (servi depuis le site, voir scripts/build-site.mjs) :
    - confettis : page de remerciement après une réservation (canons de papier, cœurs, fanions,
      étoiles et paillettes dorées, serpentins) ;
-   - lampion : page introuvable, un lampion allumé qui s'éteint en quatre secondes, jamais deux fois pareil.
+   - lampion : page introuvable, un lampion allumé qui s'éteint en quatre secondes, jamais deux fois pareil ;
+     éteint, il laisse paraître « Rallumer le lampion », un lien vers l'accueil.
    Chargé à la demande par src/app.js (chargerEffets), jamais sur l'appareil qui demande moins d'animations.
    La version de three.js est fixée dans package.json ; elle compte dans le nom du fichier (serveur/site.js).
    ===================================================================== */
@@ -130,7 +131,7 @@ function lampion(hote) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   hote.prepend(canvas);
-  const halo = hote.querySelector('.lampion-404__halo'), mot = hote.querySelector('.lampion-404__mot'), bouton = hote.querySelector('.lampion-404__rallumer');
+  const halo = hote.querySelector('.lampion-404__halo'), mot = hote.querySelector('.lampion-404__mot');
   const r = nouveauRendu(canvas, true);
   const scene = new Scene(), cam = new PerspectiveCamera(36, 1, .1, 100);
   cam.position.set(0, -.6, 10);
@@ -202,7 +203,6 @@ function lampion(hote) {
     relancer();
   }, { threshold: .4 });
   obsVue.observe(hote);
-  bouton.addEventListener('click', nouveauCycle);
 
   function fermer() {
     cancelAnimationFrame(raf); obsVue.disconnect(); obsTaille.disconnect();

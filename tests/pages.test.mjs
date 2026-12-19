@@ -152,7 +152,7 @@ test('pages publiques : une fête créée par le bureau a aussitôt sa page ; un
   assert.ok(!plan.includes(prive.donnees.id));
 });
 
-test('pages publiques : fête, album ou adresse inconnus répondent 404 (noindex), avec un plan du site', async () => {
+test('pages publiques : fête, album ou adresse inconnus répondent 404 (noindex) : le lampion et le message, sans plan du site', async () => {
   const s = site();
   for (const chemin of ['evenement/inconnue', 'album/inconnu', 'nimporte-quoi', 'evenement/../le-comite', 'benevoles']) {
     const r = await s.page(chemin);
@@ -161,7 +161,8 @@ test('pages publiques : fête, album ou adresse inconnus répondent 404 (noindex
     assert.equal(r.entetes.get('vercel-cdn-cache-control'), 'max-age=60', chemin);
     assert.ok(noindex(r.html) && !canonique(r.html), chemin);
     assert.match(r.html, /<h1[^>]*>Page introuvable<\/h1>/);
-    assert.ok(r.html.includes('Plan du site') && r.html.includes('href="/reservations"'), 'plan du site sur la page 404');
+    assert.ok(!r.html.includes('Plan du site') && r.html.includes('class="lampion-404"'), 'lampion seul, sans plan du site');
+    assert.ok(r.html.includes('href="/reservations"'), 'le menu du site reste là pour repartir');
   }
   // Album sans photo publiée : la page existe mais n'est pas indexée
   const vide = await s.page('album/guinguette-2026');

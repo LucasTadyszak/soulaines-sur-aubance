@@ -11,18 +11,16 @@
    (une journée en 48 secondes).
    ===================================================================== */
 (() => {
-  // Les cinq moments : lumière de la terre, couleurs du ciel, soleil (ou lune), brume, étoiles
+  // Les cinq moments : lumière de la terre, couleurs du ciel, soleil, brume, étoiles (la nuit : ni lune, ni lueur, une étoile filante de temps en temps)
   const MOMENTS = {
-    aube: { tint: [1.04, .86, .84], sat: .82, con: .94, bri: .86, skyT: [.40, .50, .78], skyH: [1.0, .68, .52], skyAmt: .9, sun: [.13, .665], sunC: [1.0, .62, .36], sunA: .75, mist: .6, stars: 0, moon: 0, shad: .25, night: 0 },
-    matin: { tint: [.94, 1.0, 1.07], sat: .88, con: .93, bri: 1.04, skyT: [.48, .68, .93], skyH: [.86, .92, .98], skyAmt: .6, sun: [.3, .92], sunC: [1.0, .97, .9], sunA: .28, mist: .42, stars: 0, moon: 0, shad: .75, night: 0 },
-    ete: { tint: [1.07, 1.03, .88], sat: 1.28, con: 1.15, bri: 1.08, skyT: [.08, .32, .82], skyH: [.52, .74, .95], skyAmt: .75, sun: [.55, 1.12], sunC: [1.0, 1.0, .9], sunA: .14, mist: 0, stars: 0, moon: 0, shad: 1.0, night: 0 },
-    soir: { tint: [1.13, .88, .7], sat: 1.06, con: 1.05, bri: .93, skyT: [.34, .30, .60], skyH: [1.0, .52, .26], skyAmt: .92, sun: [.87, .665], sunC: [1.0, .52, .2], sunA: .85, mist: .15, stars: 0, moon: 0, shad: .3, night: 0 },
-    nuit: { tint: [.4, .48, .7], sat: .5, con: 1.02, bri: .7, skyT: [.02, .04, .12], skyH: [.08, .13, .28], skyAmt: 1.0, sun: [.5, .75], sunC: [.78, .85, 1.0], sunA: .16, mist: .18, stars: 1, moon: 1, shad: 0, night: 1 },
+    aube: { tint: [1.04, .86, .84], sat: .82, con: .94, bri: .86, skyT: [.40, .50, .78], skyH: [1.0, .68, .52], skyAmt: .9, sun: [.13, .665], sunC: [1.0, .62, .36], sunA: .75, mist: .6, stars: 0, shad: .25, night: 0 },
+    matin: { tint: [.94, 1.0, 1.07], sat: .88, con: .93, bri: 1.04, skyT: [.48, .68, .93], skyH: [.86, .92, .98], skyAmt: .6, sun: [.3, .92], sunC: [1.0, .97, .9], sunA: .28, mist: .42, stars: 0, shad: .75, night: 0 },
+    ete: { tint: [1.07, 1.03, .88], sat: 1.28, con: 1.15, bri: 1.08, skyT: [.08, .32, .82], skyH: [.52, .74, .95], skyAmt: .75, sun: [.55, 1.12], sunC: [1.0, 1.0, .9], sunA: .14, mist: 0, stars: 0, shad: 1.0, night: 0 },
+    soir: { tint: [1.13, .88, .7], sat: 1.06, con: 1.05, bri: .93, skyT: [.34, .30, .60], skyH: [1.0, .52, .26], skyAmt: .92, sun: [.87, .665], sunC: [1.0, .52, .2], sunA: .85, mist: .15, stars: 0, shad: .3, night: 0 },
+    nuit: { tint: [.4, .48, .7], sat: .5, con: 1.02, bri: .7, skyT: [.02, .04, .12], skyH: [.08, .13, .28], skyAmt: 1.0, sun: [.5, .75], sunC: [.78, .85, 1.0], sunA: 0, mist: .18, stars: 1, shad: 0, night: 1 },
   };
   // Heure de début de chaque moment ; on passe de l'un à l'autre en une demi-heure
   const DEBUTS = [[6.5, 'aube'], [8.5, 'matin'], [12, 'ete'], [18, 'soir'], [20.5, 'nuit']];
-  // Écran en hauteur (téléphone) : le titre occupe le haut du ciel, la lune se lève plus bas, à droite, derrière les arbres
-  const LUNE_PORTRAIT = [.8, .7];
   const momentA = h => DEBUTS.reduce((n, [s, k]) => (h >= s ? k : n), 'nuit');
   const lerp = (a, b, k) => (Array.isArray(a) ? a.map((x, i) => x + (b[i] - x) * k) : a + (b - a) * k);
   const melange = (A, B, k) => Object.fromEntries(Object.keys(A).map(c => [c, lerp(A[c], B[c], k)]));
@@ -42,7 +40,9 @@ precision mediump float;
 #endif
 varying vec2 vUv;
 uniform sampler2D uTex;
-uniform float uTime,uI,uDpr,uSat,uCon,uBri,uSkyAmt,uSunA,uMist,uStars,uMoon,uShad,uNight;
+uniform float uTime,uI,uDpr,uSat,uCon,uBri,uSkyAmt,uSunA,uMist,uStars,uShad,uNight;
+uniform vec4 uMet;     // étoile filante : tête (px), direction ; uMetL : longueur de la traînée (px), éclat
+uniform vec2 uMetL;
 uniform vec2 uPtr,uSun;
 uniform vec4 uWin;
 uniform vec3 uTint,uSkyT,uSkyH,uSunC;
@@ -70,20 +70,18 @@ void main(){
   float hy=clamp((uv.y-.62)/.38,0.,1.);
   vec3 skyC=mix(uSkyH,uSkyT,pow(hy,.75))*(.86+.35*(lum-.62));
   g=mix(g,mix(g,skyC,uSkyAmt),sky);
-  // soleil bas (lever, coucher) ou lune ; x compté dans la partie visible, pour qu'on les voie aussi sur téléphone
+  // soleil bas (lever, coucher) ; x compté dans la partie visible, pour qu'on les voie aussi sur téléphone
   vec2 sp=vec2(uWin.x+uSun.x*uWin.z,uSun.y);
   vec2 dv=(uv-sp)*vec2(uI,1.);float ds=length(dv);
   float glow=exp(-ds*ds*9.)*uSunA;
   g+=uSunC*glow*(.35+.65*sky)*(1.-uNight*.6);
   float disc=(1.-smoothstep(.038,.046,ds))*sky*smoothstep(.5,.7,uSunA)*(1.-uNight);
   g=mix(g,vec3(1.,.93,.75),disc);
-  float lune=(1.-smoothstep(.028,.034,ds))*sky*uMoon;
-  float creux=1.-smoothstep(.026,.032,length(dv-vec2(.012,.008)));
-  g=mix(g,vec3(.96,.95,.86),lune*(1.-creux*.85));
   // étoiles : dessinées en pixels de l'écran (nettes sur tous les écrans), chacune sa taille, son éclat, sa couleur
   // et son propre scintillement — irrégulier, plus vif près de l'horizon où l'air est plus épais ; cachées par les nuages
+  float nuage=1.-smoothstep(.16,.06,orig.b-orig.r)*smoothstep(.62,.8,dot(orig,vec3(.299,.587,.114)));   // nuages : blancs, peu bleus
+  vec2 px=gl_FragCoord.xy/uDpr;
   if(uStars>.01){
-    vec2 px=gl_FragCoord.xy/uDpr;
     vec2 cel=floor(px/9.);
     float hs=h21(cel+17.);
     if(hs>.93){
@@ -101,11 +99,22 @@ void main(){
       float tp=h21(cel+2.2);
       vec3 sc0=tp<.18?vec3(1.,.8,.62):tp>.78?vec3(.76,.85,1.):vec3(1.,.97,.93);
       sc0+=vec3(s2-.5,0.,.5-s2)*.35*(1.-alt);           // près de l'horizon, la couleur tremble un peu
-      float nuage=1.-smoothstep(.16,.06,orig.b-orig.r)*smoothstep(.62,.8,dot(orig,vec3(.299,.587,.114)));   // nuages : blancs, peu bleus
-      float vis=uStars*sky*smoothstep(.66,.8,uv.y)*nuage*(1.-lune)*(1.-exp(-ds*ds*40.));
+      float vis=uStars*sky*smoothstep(.66,.8,uv.y)*nuage;
       g+=sc0*coeur*(.45+1.4*mag)*sc*vis;
       g+=sc0*exp(-dd*dd/(r*r*9.))*.18*mag*sc*vis;      // léger halo des plus brillantes
     }
+  }
+  // étoile filante : une tête vive et une traînée fine qui s'amincit et s'éteint vers l'arrière,
+  // blanc bleuté, un peu verte dans la traînée ; elle passe derrière les nuages et les arbres
+  if(uMetL.y>.001){
+    vec2 v=px-uMet.xy;
+    float der=dot(v,-uMet.zw);                         // distance derrière la tête, le long de la trajectoire
+    float lat=abs(dot(v,vec2(-uMet.w,uMet.z)));
+    float k=clamp(der/uMetL.x,0.,1.);
+    float trainee=step(0.,der)*step(der,uMetL.x)*pow(1.-k,1.6)*exp(-lat*lat/(.35+.9*(1.-k)));
+    float tete=exp(-dot(v,v)/2.2);
+    vec3 cm=mix(vec3(.92,.97,1.),vec3(.72,1.,.84),k*.6);
+    g+=(cm*trainee*.85+vec3(1.)*tete)*uMetL.y*sky*nuage;
   }
   // brume au creux du vallon
   float m=fbm(uv*vec2(5.,12.)+vec2(t*.012,0.));
@@ -139,7 +148,7 @@ void main(){
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = {};
-    ['uTex', 'uTime', 'uI', 'uDpr', 'uSat', 'uCon', 'uBri', 'uSkyAmt', 'uSunA', 'uMist', 'uStars', 'uMoon', 'uShad', 'uNight', 'uPtr', 'uSun', 'uWin', 'uTint', 'uSkyT', 'uSkyH', 'uSunC']
+    ['uTex', 'uTime', 'uI', 'uDpr', 'uSat', 'uCon', 'uBri', 'uSkyAmt', 'uSunA', 'uMist', 'uStars', 'uShad', 'uNight', 'uPtr', 'uSun', 'uWin', 'uTint', 'uSkyT', 'uSkyH', 'uSunC', 'uMet', 'uMetL']
       .forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -168,7 +177,8 @@ void main(){
     const I = img.naturalWidth / img.naturalHeight, A = w / h;
     const sx = A > I ? 1 : A / I, sy = A > I ? I / A : 1;
     const pos = (getComputedStyle(img).objectPosition || '50% 50%').split(' ').map(v => (v.endsWith('%') ? parseFloat(v) / 100 : .5));
-    gl.uniform4f(U.uWin, pos[0] * (1 - sx), (1 - (pos[1] ?? .5)) * (1 - sy), sx, sy);
+    E.win = [pos[0] * (1 - sx), (1 - (pos[1] ?? .5)) * (1 - sy), sx, sy];
+    gl.uniform4f(U.uWin, ...E.win);
     gl.uniform1f(U.uDpr, dpr);
   }
 
@@ -182,6 +192,42 @@ void main(){
     return d.getHours() + d.getMinutes() / 60;
   }
 
+  /* Étoile filante, la nuit seulement : la première quelques secondes après l'arrivée, puis toutes les 45 secondes.
+     Elle part du haut du ciel visible, file en biais vers le bas, en 0,6 à 1 s ; sa traînée s'allonge puis elle s'éteint. */
+  const ECART_FILANTES = 45;
+  function etoileFilante(nuit, dt) {
+    const { gl, U } = E;
+    if (nuit < .5) { E.filante = null; E.prochaine = 6; gl.uniform2f(U.uMetL, 1, 0); return; }
+    E.prochaine = (E.prochaine ?? 6) - dt;
+    if (!E.filante && E.prochaine <= 0) {
+      E.prochaine = ECART_FILANTES;
+      // Ciel visible à l'écran (px depuis le bas) : sous l'en-tête, au-dessus de la ligne des arbres (vers 0,69 de la photo)
+      const ecranY = uvY => (uvY - E.win[1]) / E.win[3] * E.haut;
+      const entete = document.getElementById('entete');
+      const sousEntete = E.haut - (entete ? Math.max(0, entete.getBoundingClientRect().bottom) : 0) - 12;
+      const horizon = Math.max(0, ecranY(.69));
+      const haut = Math.min(sousEntete, ecranY(1)), bas = Math.min(haut, horizon + (haut - horizon) * .35);
+      const y0 = bas + (haut - bas) * Math.random();
+      const sens = Math.random() < .5 ? -1 : 1;
+      const parcours = Math.min(E.larg, E.haut) * (.3 + Math.random() * .2);
+      // pente : de 8 à 36°, assez douce pour finir sa course dans le ciel, ou juste derrière les arbres
+      const pente = Math.min(Math.tan(36 * Math.PI / 180), Math.max(Math.tan(8 * Math.PI / 180), (y0 - horizon) / parcours * (.7 + Math.random() * .5)));
+      const angle = Math.atan(pente);
+      const d = [sens * Math.cos(angle), -Math.sin(angle)];
+      const x0 = E.larg * (sens > 0 ? .1 + Math.random() * .45 : .45 + Math.random() * .45);
+      E.filante = { x0, y0, d, parcours, duree: .6 + Math.random() * .4, age: 0, eclat: .75 + Math.random() * .25 };
+    }
+    const f = E.filante;
+    if (!f) { gl.uniform2f(U.uMetL, 1, 0); return; }
+    f.age += dt;
+    const u = f.age / f.duree;
+    if (u >= 1) { E.filante = null; gl.uniform2f(U.uMetL, 1, 0); return; }
+    const av = f.parcours * (u * (1.15 - .15 * u));                      // ralentit à peine en fin de course
+    const eclat = Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.15)), .6) * f.eclat * nuit;   // s'allume vite, s'éteint d'un coup
+    gl.uniform4f(U.uMet, f.x0 + f.d[0] * av, f.y0 + f.d[1] * av, f.d[0], f.d[1]);
+    gl.uniform2f(U.uMetL, Math.max(4, Math.min(av, f.parcours * .45)), eclat);
+  }
+
   function image(now) {
     E.raf = 0;
     if (!E.canvas.isConnected || document.hidden || document.documentElement.classList.contains('hero-parti')) { E.avant = 0; return; }
@@ -191,7 +237,6 @@ void main(){
     dimensionner();
     ptr.x += (ptr.tx - ptr.x) * .06; ptr.y += (ptr.ty - ptr.y) * .06;
     const cible = lumiere(heure(E.t));
-    if (E.larg < E.haut && cible.moon > 0) cible.sun = lerp(cible.sun, LUNE_PORTRAIT, cible.moon);
     if (!E.cur) E.cur = cible;
     else { const k = APERCU === 'journee' ? 1 : Math.min(1, dt * 2.2); for (const c in cible) E.cur[c] = lerp(E.cur[c], cible[c], k); }
     const c = E.cur;
@@ -200,8 +245,9 @@ void main(){
     gl.uniform3fv(U.uTint, c.tint); gl.uniform3fv(U.uSkyT, c.skyT); gl.uniform3fv(U.uSkyH, c.skyH); gl.uniform3fv(U.uSunC, c.sunC);
     gl.uniform2fv(U.uSun, c.sun);
     gl.uniform1f(U.uSat, c.sat); gl.uniform1f(U.uCon, c.con); gl.uniform1f(U.uBri, c.bri); gl.uniform1f(U.uSkyAmt, c.skyAmt);
-    gl.uniform1f(U.uSunA, c.sunA); gl.uniform1f(U.uMist, c.mist); gl.uniform1f(U.uStars, c.stars); gl.uniform1f(U.uMoon, c.moon);
+    gl.uniform1f(U.uSunA, c.sunA); gl.uniform1f(U.uMist, c.mist); gl.uniform1f(U.uStars, c.stars);
     gl.uniform1f(U.uShad, c.shad); gl.uniform1f(U.uNight, c.night);
+    etoileFilante(c.stars, dt);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (!E.visible) { E.visible = true; requestAnimationFrame(() => E.canvas.classList.add('bandeau__ciel--visible')); }
     relancer();

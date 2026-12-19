@@ -1939,6 +1939,21 @@ mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-
   .vc .resa-ligne, .vc .btn { margin-top: 6px; }
 }
 
+/* Téléphone tenu en travers (écran très bas) : l'image de la carte disparaît, la carte se resserre et le titre passe à gauche,
+   pour qu'ils ne se recouvrent pas et que la carte reste sous l'en-tête */
+@media (max-height: 540px) and (orientation: landscape) {
+  .accueil-hero { min-height: 0; }
+  .accueil-hero .bandeau__contenu { justify-content: flex-start; align-items: center; padding-top: var(--entete-total); padding-bottom: 16px; }
+  .accueil-hero .bandeau__bulle { max-width: calc(100% - min(380px, 46vw) - 2 * var(--gout)); text-align: left; padding-inline: 0; }
+  .accueil-hero .bandeau__titre { font-size: clamp(1.75rem, 5vw, 2.5rem); }
+  .vc { left: auto; right: max(var(--gout), calc((100% - var(--max)) / 2)); bottom: 16px; width: min(380px, 46vw); }
+  .vc__img, .vc__img:has(.illu-perso) { display: none; }
+  .vc__corps { gap: 4px; padding: 12px 16px 14px; }
+  .vc__etiquette { font-size: 1.25rem; }
+  .vc__titre { font-size: 1.375rem; }
+  .vc .resa-ligne, .vc .btn { margin-top: 2px; }
+}
+
 /* Rideau : la photo reste en place, le contenu glisse par-dessus et la recouvre */
 .accueil-hero ~ * { position: relative; z-index: 2; background: var(--papier); }
 .accueil-hero + * { border-radius: var(--r-l) var(--r-l) 0 0; box-shadow: 0 -18px 40px rgba(6, 30, 22, .18); }

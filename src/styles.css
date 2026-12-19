@@ -1911,7 +1911,7 @@ mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-
 /* =====================================================================
    Accueil, version 6 : photo plein écran, carte de la prochaine fête, rideau au défilement
    ===================================================================== */
-.accueil-hero { position: sticky; top: 0; z-index: 0; height: 100svh; min-height: 560px; margin-top: calc(-1 * var(--entete-total)); }
+.accueil-hero { position: sticky; top: 0; z-index: 0; height: 100svh; height: 100dvh; min-height: 560px; margin-top: calc(-1 * var(--entete-total)); }
 .accueil-hero .bandeau { margin-top: 0; height: 100%; min-height: 0; }
 .vc { position: absolute; z-index: 2; left: var(--gout); right: var(--gout); bottom: max(20px, env(safe-area-inset-bottom)); overflow: hidden; background: rgba(255, 255, 255, .97); border-radius: var(--r-l); box-shadow: var(--ombre-l); }
 .vc__img { position: relative; display: block; height: 110px; padding: 12px 32%; }
@@ -1939,19 +1939,22 @@ mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-
   .vc .resa-ligne, .vc .btn { margin-top: 6px; }
 }
 
-/* Téléphone tenu en travers (écran très bas) : l'image de la carte disparaît, la carte se resserre et le titre passe à gauche,
-   pour qu'ils ne se recouvrent pas et que la carte reste sous l'en-tête */
-@media (max-height: 540px) and (orientation: landscape) {
-  .accueil-hero { min-height: 0; }
-  .accueil-hero .bandeau__contenu { justify-content: flex-start; align-items: center; padding-top: var(--entete-total); padding-bottom: 16px; }
-  .accueil-hero .bandeau__bulle { max-width: calc(100% - min(380px, 46vw) - 2 * var(--gout)); text-align: left; padding-inline: 0; }
-  .accueil-hero .bandeau__titre { font-size: clamp(1.75rem, 5vw, 2.5rem); }
-  .vc { left: auto; right: max(var(--gout), calc((100% - var(--max)) / 2)); bottom: 16px; width: min(380px, 46vw); }
+/* Écran peu haut (téléphone en travers, petite fenêtre) : l'image de la carte disparaît et la carte se resserre,
+   pour qu'elle ne recouvre jamais le titre et reste sous l'en-tête */
+@media (max-height: 700px) {
   .vc__img, .vc__img:has(.illu-perso) { display: none; }
   .vc__corps { gap: 4px; padding: 12px 16px 14px; }
   .vc__etiquette { font-size: 1.25rem; }
   .vc__titre { font-size: 1.375rem; }
   .vc .resa-ligne, .vc .btn { margin-top: 2px; }
+}
+/* Téléphone tenu en travers : en plus, le titre passe à gauche et la carte à droite, côte à côte */
+@media (max-height: 600px) and (orientation: landscape) {
+  .accueil-hero { min-height: 0; }
+  .accueil-hero .bandeau__contenu { justify-content: flex-start; align-items: center; padding-top: var(--entete-total); padding-bottom: 16px; }
+  .accueil-hero .bandeau__bulle { max-width: calc(100% - min(380px, 46vw) - 2 * var(--gout)); text-align: left; padding-inline: 0; }
+  .accueil-hero .bandeau__titre { font-size: clamp(1.75rem, 5vw, 2.5rem); }
+  .vc { left: auto; right: max(var(--gout), calc((100% - var(--max)) / 2)); bottom: 16px; width: min(380px, 46vw); }
 }
 
 /* Rideau : la photo reste en place, le contenu glisse par-dessus et la recouvre */
@@ -2041,7 +2044,9 @@ mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-
 
 /* Calque d'accueil (src/app.js) : la photo est fixée au-dessus du site et glisse vers le haut pour le révéler */
 html.hero-calque { overscroll-behavior-y: none; }
-html.hero-calque .accueil-hero { position: fixed; top: 0; left: 0; right: 0; z-index: 55; margin: 0; height: 100svh; min-height: 0;
+/* hauteur « dynamique » : sur téléphone, la photo remplit exactement ce qu'on voit, barres du navigateur affichées ou repliées
+   (en 100svh, la barre repliée laissait voir la suite de la page sous la photo) */
+html.hero-calque .accueil-hero { position: fixed; top: 0; left: 0; right: 0; z-index: 55; margin: 0; height: 100svh; height: 100dvh; min-height: 0;
   transition: transform .65s cubic-bezier(.2, .8, .2, 1); will-change: transform; touch-action: none; }
 html.hero-calque.hero-parti .accueil-hero { transform: translateY(-100%); pointer-events: none; }
 html.hero-calque .accueil-hero ~ * { border-radius: 0; box-shadow: none; }

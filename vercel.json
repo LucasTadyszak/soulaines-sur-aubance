@@ -46,6 +46,10 @@
       "destination": "/benevoles"
     },
     {
+      "source": "/merci/:id",
+      "destination": "/app"
+    },
+    {
       "source": "/reserver/:id",
       "destination": "/app"
     }

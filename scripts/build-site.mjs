@@ -8,8 +8,8 @@
    Usage : npm run build   (variables : SITE_URL, sinon VERCEL_PROJECT_PRODUCTION_URL ; VERCEL_ENV) */
 import fs from 'node:fs';
 import path from 'node:path';
-import { chemin, contenu, assembler, js, css } from './lib.mjs';
-import { actifs, creerRendu, robotsTxt, adresseDuSite, enProduction } from '../serveur/site.js';
+import { chemin, contenu, assembler, js, css, paquet } from './lib.mjs';
+import { actifs, creerRendu, robotsTxt, adresseDuSite, enProduction, EFFETS } from '../serveur/site.js';
 
 const DIST = chemin('dist');
 const J = v => JSON.stringify(v);
@@ -34,6 +34,7 @@ const a = actifs();
 for (const f of a.fichiers) fs.copyFileSync(chemin(f.source), path.join(DIST, f.url));
 ecrire(a.feuille, css(a.polices, { minifier: true }));
 ecrire(a.script, js(assembler(a.navigateur), { minifier: true }));
+for (const [nom, [source]] of Object.entries(EFFETS)) ecrire(a.navigateur.effets[nom], paquet(source, { minifier: true }));
 
 /* ---------- Pages fixes ---------- */
 const rendu = creerRendu({ siteUrl, production });

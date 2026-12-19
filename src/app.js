@@ -9,6 +9,45 @@ function animationsPermises() {
   return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/* ---------- Effets en relief (src/effets/) ----------
+   Trois pages seulement, et jamais si l'on a demandé moins d'animations ou sans WebGL : la page reste alors
+   exactement la même, sans effet. Le script de l'effet n'est chargé qu'à la première page qui en a besoin.
+   - accueil : la photo prend la lumière de l'heure (ciel.js, WebGL seul, léger) ;
+   - page introuvable : le lampion qui s'éteint ; remerciement : les confettis (fete.js, avec three.js). */
+let WEBGL = null;
+function webglPossible() {
+  if (WEBGL === null) {
+    try { const c = document.createElement('canvas'); WEBGL = !!(window.WebGLRenderingContext && c.getContext('webgl')); } catch (e) { WEBGL = false; }
+  }
+  return WEBGL;
+}
+const EFFETS_CHARGES = {};
+function chargerEffets(nom) {
+  if (!EFFETS_CHARGES[nom]) {
+    EFFETS_CHARGES[nom] = new Promise((ok, ko) => {
+      const pret = () => window.EffetsSoulaines && window.EffetsSoulaines[nom];
+      if (pret()) { ok(pret()); return; }   // maquettes : déjà dans la page
+      if (!EFFETS[nom]) { ko(); return; }
+      const s = document.createElement('script');
+      s.src = EFFETS[nom]; s.async = true;
+      s.onload = () => (pret() ? ok(pret()) : ko());
+      s.onerror = () => { delete EFFETS_CHARGES[nom]; ko(); };
+      document.head.appendChild(s);
+    });
+  }
+  return EFFETS_CHARGES[nom];
+}
+function effetsDePage(main, { arrivee }) {
+  if (!animationsPermises() || !webglPossible()) return;
+  const photo = $('.accueil-hero .bandeau__photo', main);
+  if (photo) chargerEffets('ciel').then(e => e.demarrer(photo)).catch(() => {});
+  const lampion = $('.lampion-404', main);
+  if (lampion) chargerEffets('fete').then(e => e.lampion(lampion)).catch(() => {});
+  // Les confettis, une fois à l'arrivée sur la page (pas quand elle se met à jour)
+  const fete = $('[data-confettis]', main);
+  if (fete && arrivee) chargerEffets('fete').then(e => e.confettis()).catch(() => {});
+}
+
 /* ---------- En-tête, menu et pied de page ----------
    Pages reçues du serveur : l'en-tête et le pied y sont déjà. Le menu des téléphones est toujours écrit ici :
    la navigation n'apparaît qu'une fois dans le code de la page reçue. */
@@ -201,6 +240,7 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
     if (h1) h1.focus({ preventScroll: true });
   }
   if (r && r[1] === 'benevoles') { rafraichirEspace(); if (chemin === 'benevoles') verifierBoite(); }
+  effetsDePage(main, { arrivee: !garderScroll });
 }
 
 /* ---------- Barre « Je réserve » : visible quand le bouton de l'affiche sort de l'écran ---------- */

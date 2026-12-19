@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { creerApp } from '../serveur/app.js';
 import { stockageFichiers, NonConfigure } from '../serveur/stockage.js';
-import { creerRendu, robotsTxt, adresseDuSite, enProduction } from '../serveur/site.js';
+import { creerRendu, robotsTxt, adresseDuSite, enProduction, actifs, VERSION_THREE } from '../serveur/site.js';
 import { graine, ALBUMS_TEST } from './fixtures/donnees.mjs';
 
 const SITE = 'https://exemple.fr';
@@ -269,4 +269,16 @@ test('Search Console : le fichier de validation de Google est publié tel quel (
   const f = new URL('../public/google9c1e7fe67c1540f3.html', import.meta.url);
   assert.equal(fs.readFileSync(f, 'utf8'), 'google-site-verification: google9c1e7fe67c1540f3.html');
   assert.ok(!/Disallow: \/(\n|$)/.test(robotsTxt({ siteUrl: SITE, production: true })), 'robots.txt le laisse lire');
+});
+
+test('effets en relief : three.js à la version de package.json, scripts nommés d’après leurs sources, lampion caché sans script', () => {
+  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(pkg.devDependencies.three, VERSION_THREE, 'serveur/site.js : VERSION_THREE doit suivre la version de three dans package.json');
+  const { effets } = actifs().navigateur;
+  assert.match(effets.ciel, /^\/assets\/ciel\.[0-9a-f]{10}\.js$/);
+  assert.match(effets.fete, /^\/assets\/fete\.[0-9a-f]{10}\.js$/);
+  const r = creerRendu({ siteUrl: SITE, production: true }).page('404');
+  assert.equal(r.statut, 404);
+  assert.match(r.html, /class="lampion-404"/);
+  assert.match(r.html, /Page introuvable/);
 });

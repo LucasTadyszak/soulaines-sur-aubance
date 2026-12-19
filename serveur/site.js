@@ -71,7 +71,8 @@ export function prelude(cfg) {
     `const LOGO = ${J(cfg.logo)};`,
     `const VILLAGE = ${J(cfg.village || '')};`,
     `const BANDEAU = ${J(cfg.bandeau || cfg.village || '')};`,
-    `const BANDEAU_SRCSET = ${J(cfg.bandeauSrcset || '')};`,   // tailles de la photo d'accueil (site) : le téléphone charge la plus petite qui suffit
+    `const BANDEAU_SRCSET = ${J(cfg.bandeauSrcset || '')};`,
+    `const EFFETS = ${J(cfg.effets || {})};`,   // scripts des effets en relief (src/effets/), chargés à la demande ; maquettes : déjà dans la page   // tailles de la photo d'accueil (site) : le téléphone charge la plus petite qui suffit
     `const CONTACT = ${J(site.contact)};`,
     `const ASSEMBLEE = ${J(site.assemblee || null)};`,
     `const ASSOCIATION = ${J(assoDepart(site))};`,   // rubrique « L'association » (lue auprès du back-end sur le site)
@@ -101,7 +102,11 @@ export const assembler = (cfg, sources = SOURCES) => prelude(cfg) + sources.map(
 // À changer si la façon de produire un fichier change alors que ses sources restent les mêmes
 const RECETTE = '2';
 const IMAGES = { logo: 'logo-comite', village: 'village', bandeau: 'bandeau' };
-const TAILLES_BANDEAU = [800, 1280, 1800];   // src/assets/bandeau-<largeur>.webp ; bandeau.webp fait 2296 px
+const TAILLES_BANDEAU = [800, 1280, 1800];
+// Effets en relief (src/effets/) : un fichier chacun, regroupé avec three.js à la publication (scripts/build-site.mjs).
+// La version de three.js (package.json) compte dans le nom : la changer change le fichier.
+export const VERSION_THREE = '0.187.0';
+export const EFFETS = { ciel: ['ciel.js'], fete: ['fete.js', `three@${VERSION_THREE}`] };   // src/assets/bandeau-<largeur>.webp ; bandeau.webp fait 2296 px
 let ACTIFS = null;
 export function actifs() {
   if (ACTIFS) return ACTIFS;
@@ -114,8 +119,10 @@ export function actifs() {
   const polices = Object.fromEntries(POLICES.map(n => [n, brut(n, `src/fonts/${n}.woff2`, 'woff2')]));
   const images = Object.fromEntries(Object.entries(IMAGES).map(([k, n]) => [k, brut(n, `src/assets/${n}.webp`, 'webp')]));
   const bandeauSrcset = [...TAILLES_BANDEAU.map(l => `${brut(`bandeau-${l}`, `src/assets/bandeau-${l}.webp`, 'webp')} ${l}w`), `${images.bandeau} 2296w`].join(', ');
+  const effets = Object.fromEntries(Object.entries(EFFETS).map(([nom, [source, ...autres]]) =>
+    [nom, `/assets/${nom}.${empreinte(RECETTE + lireSource(`effets/${source}`) + autres.join())}.js`]));
   // Le script du navigateur : les mêmes réglages partout (il ne contient pas l'adresse du site)
-  const navigateur = { mode: 'production', urls: 'chemin', api: true, ...images, bandeauSrcset };
+  const navigateur = { mode: 'production', urls: 'chemin', api: true, ...images, bandeauSrcset, effets };
   ACTIFS = {
     fichiers, polices, navigateur,
     feuille: `/assets/site.${empreinte(RECETTE + J(polices) + lireSource('styles.css'))}.css`,

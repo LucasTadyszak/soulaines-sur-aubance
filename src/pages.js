@@ -2103,11 +2103,11 @@ function pageEvenementForm(id) {
 
 /* ---------- Page introuvable, chargement ---------- */
 function pageIntrouvable() {
-  // Le lampion, puis le message, sans carte autour. Le lampion reste vide et caché tant que le script ne l'a pas
+  // Le lampion, puis le message, sans carte autour. Une fois éteint, « Rallumer le lampion » ramène à l'accueil. Le lampion reste vide et caché tant que le script ne l'a pas
   // allumé (src/effets/fete.js) : sans lui (moins d'animations, pas de WebGL), l'illustration du village le remplace
   return `<section class="bloc introuvable"><div class="wrap--etroit">
     <div class="lampion-404"><div class="lampion-404__halo" aria-hidden="true"></div>
-      <p class="lampion-404__mot"><span>Oups, ce lampion s’est éteint.</span> <button class="btn btn--petit lampion-404__rallumer" type="button">Rallumer le lampion</button></p></div>
+      <p class="lampion-404__mot"><a class="btn btn--petit" href="#/">Rallumer le lampion</a></p></div>
     <span class="icone-tuile icone-tuile--grande introuvable__illu" aria-hidden="true">${illu('village')}</span>
     <h1 class="titre-page" id="titre-page" tabindex="-1">Page introuvable</h1>
     <p class="introuvable__texte">Cette page n’existe pas ou n’existe plus : l’adresse a peut-être changé, ou l’événement a été retiré.</p>

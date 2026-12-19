@@ -19,6 +19,14 @@ export function js(code, { minifier }) {
   return esbuild.transformSync(code, o).code;
 }
 
+/* Effet en relief (src/effets/) : regroupé avec ce qu'il importe (three.js) et minifié, ou seulement sans commentaires (maquettes) */
+export function paquet(fichier, { minifier }) {
+  return esbuild.buildSync({
+    entryPoints: [chemin('src', 'effets', fichier)], bundle: true, write: false, format: 'iife', target: 'es2020',
+    minify: !!minifier, legalComments: 'none',
+  }).outputFiles[0].text;
+}
+
 /* CSS : polices en données (maquettes) ou en fichiers (site). polices : { nom du fichier sans extension: adresse } */
 export function css(polices, { minifier }) {
   let src = fs.readFileSync(chemin('src', 'styles.css'), 'utf8');

@@ -609,14 +609,15 @@ function pageReserver(id) {
   </div></section>`;
 }
 
-// Confirmation de démonstration : elle n'existe que dans les maquettes (sur le site, la confirmation vient de HelloAsso)
+// Remerciement après une réservation : maquettes, après la réservation de démonstration ; site, page de retour
+// de HelloAsso (/merci/<id de la fête>, à indiquer comme adresse de retour du formulaire HelloAsso).
+// data-confettis : les confettis partent à l'arrivée (src/effets/fete.js)
 function pageMerci(id) {
-  if (MODE === 'production') return null;
   const s = SOUTIENS[id];
   const e = s || evt(id);
   if (!e) return null;
   return `
-  <section class="bloc"><div class="wrap--etroit merci">
+  <section class="bloc"><div class="wrap--etroit merci" data-confettis>
     <span class="succes tampon-inscrit" aria-hidden="true">${ICO.ok}</span>
     <h1 class="titre-page" id="titre-page" tabindex="-1">${s ? (id === 'don' ? 'Merci pour votre don !' : 'Bienvenue parmi nous !') : 'C’est réservé !'}</h1>
     <p class="chapo">La confirmation arrive par e-mail.</p>
@@ -2104,7 +2105,10 @@ function pageEvenementForm(id) {
 function pageIntrouvable() {
   const prochains = ESPACE ? [] : prochainsEvenements().slice(0, 5);
   const plan = [...NAV.map(([, h, l]) => [h, l]), ['#/partager-mes-photos', 'Partagez vos photos'], ['#/mentions-legales', 'Mentions légales'], ['#/accessibilite', 'Accessibilité']];
+  // Lampion : vide et caché tant que le script ne l'a pas allumé (src/effets/fete.js) ; sinon l'illustration du village
   return `<section class="bloc"><div class="wrap--etroit"><div class="vide carte-blanche">
+    <div class="lampion-404"><div class="lampion-404__halo" aria-hidden="true"></div>
+      <p class="lampion-404__mot"><span>Oups, ce lampion s’est éteint.</span> <button class="btn btn--petit lampion-404__rallumer" type="button">Rallumer le lampion</button></p></div>
     <span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span>
     <h1 class="titre-page" id="titre-page" tabindex="-1">Page introuvable</h1>
     <p>Cette page n’existe pas ou n’existe plus : l’adresse a peut-être changé, ou l’événement a été retiré.</p>

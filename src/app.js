@@ -183,6 +183,7 @@ function rendre({ premier = false, garderScroll = false, y: yCible = null } = {}
     if (a.dataset.nav === page.section) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   fermerMenu(false);
+  goutteNav();
   surveillerBarre();
 
   const ancre = params.get('ancre');
@@ -213,6 +214,64 @@ function surveillerBarre() {
     barre.classList.toggle('visible', !e.isIntersecting && e.boundingClientRect.top < 0);
   });
   observateur.observe(ligne);
+}
+
+/* ---------- Goutte de la navigation (ordinateur) ----------
+   Trois formes vertes (tête, queue, pont) se fondent grâce au filtre « goo » : au changement de page la tête
+   file avec un rebond, la queue la suit plus lentement et le pont les relie, d'où l'effet de goutte qui s'étire
+   puis se détache. Au survol, la goutte se penche vers l'onglet visé. Styles : « la goutte » dans styles.css. */
+let GOUTTE = null;
+function goutteNav() {
+  const nav = $('.nav-site');
+  if (!nav || !window.matchMedia('(min-width: 1024px)').matches) return;
+  if (!GOUTTE || !nav.contains(GOUTTE.couche)) {
+    if (!document.getElementById('goutte-filtre')) {
+      document.body.insertAdjacentHTML('beforeend', '<svg class="goutte-filtre" aria-hidden="true" focusable="false"><filter id="goutte-filtre" x="-20%" y="-80%" width="140%" height="260%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="7"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11"/></filter></svg>');
+    }
+    const couche = document.createElement('div');
+    couche.className = 'goutte goutte--cachee goutte--sans-glisse';
+    couche.setAttribute('aria-hidden', 'true');
+    couche.innerHTML = '<span class="goutte__queue"></span><span class="goutte__pont"></span><span class="goutte__tete"></span>';
+    nav.prepend(couche);
+    nav.classList.add('nav-site--goutte');
+    GOUTTE = { couche, tete: couche.children[2], queue: couche.children[0], pont: couche.children[1], x: null, l: 0 };
+    nav.addEventListener('mouseover', e => {
+      const a = e.target.closest('a'); const act = $('a[aria-current="page"]', nav);
+      if (!a || !act || !GOUTTE.couche.isConnected) return;
+      if (a === act) { GOUTTE.tete.style.translate = ''; GOUTTE.queue.style.translate = ''; return; }
+      const d = (a.offsetLeft + a.offsetWidth / 2) - (act.offsetLeft + act.offsetWidth / 2);
+      const t = Math.max(-18, Math.min(18, d * .16)) + 'px 0';
+      GOUTTE.tete.style.translate = t; GOUTTE.queue.style.translate = t;
+    });
+    nav.addEventListener('mouseleave', () => { GOUTTE.tete.style.translate = ''; GOUTTE.queue.style.translate = ''; });
+    window.addEventListener('resize', () => goutteNav());
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (GOUTTE) GOUTTE.x = null; goutteNav(); });
+  }
+  const g = GOUTTE, actif = $('a[aria-current="page"]', nav);
+  if (!actif) { g.couche.classList.add('goutte--cachee'); g.x = null; return; }
+  const x = actif.offsetLeft, l = actif.offsetWidth, h = actif.offsetHeight, y = actif.offsetTop;
+  const pose = (el, gauche, large) => { el.style.left = gauche + 'px'; el.style.width = large + 'px'; el.style.top = y + 'px'; el.style.height = h + 'px'; };
+  const instantane = g.x === null || !animationsPermises();
+  if (instantane) {
+    g.couche.classList.add('goutte--sans-glisse');
+    pose(g.tete, x, l); pose(g.queue, x, l); pose(g.pont, x, l);
+    g.couche.classList.remove('goutte--cachee');
+    void g.couche.offsetWidth;
+    requestAnimationFrame(() => g.couche.classList.remove('goutte--sans-glisse'));
+  } else if (x !== g.x || l !== g.l) {
+    g.tete.style.translate = ''; g.queue.style.translate = '';
+    const debut = Math.min(g.x, x), fin = Math.max(g.x + g.l, x + l);
+    // le pont relie l'ancien et le nouvel onglet, aminci : c'est lui qui étire la goutte avant qu'elle se détache
+    g.pont.style.transition = 'none'; pose(g.pont, debut, fin - debut);
+    g.pont.style.top = (y + h * .16) + 'px'; g.pont.style.height = (h * .68) + 'px'; g.pont.style.opacity = 1;
+    void g.pont.offsetWidth;
+    g.pont.style.transition = ''; g.pont.style.opacity = 0;
+    pose(g.tete, x, l); pose(g.queue, x, l);
+    if (g.tete.animate) g.tete.animate(
+      [{ transform: 'scale(1, 1)' }, { transform: 'scale(1.06, .84)', offset: .45 }, { transform: 'scale(.98, 1.07)', offset: .75 }, { transform: 'scale(1, 1)' }],
+      { duration: 520, easing: 'ease-out' });
+  }
+  g.x = x; g.l = l;
 }
 
 /* ---------- Menu ---------- */

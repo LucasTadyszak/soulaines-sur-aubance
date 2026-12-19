@@ -1358,6 +1358,28 @@ body:not(.dans-espace) .titre-bloc { font-size: clamp(2rem, 6vw, 2.875rem); }
   .lien-coulisses span { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 }
 
+/* ---------- Navigation : la goutte (ordinateur) ----------
+   Une goutte verte glisse sous l'onglet actif : sa tête arrive vite (avec un petit rebond), sa queue suit plus
+   lentement, et le filtre « goo » les fond en une seule masse qui s'étire puis se détache. Écrite par app.js
+   (goutteNav) ; sans elle, ou si l'appareil réduit les animations, l'onglet actif garde sa pastille verte. */
+.goutte-filtre { position: absolute; width: 0; height: 0; overflow: hidden; }
+@media (min-width: 1024px) {
+  .nav-site--goutte { position: relative; }
+  .nav-site--goutte ul { position: relative; z-index: 1; }
+  .nav-site--goutte a { position: relative; transition: color .2s ease; }
+  .nav-site--goutte a[aria-current="page"], .nav-site--goutte a[aria-current="page"]:hover { background: transparent; color: #fff; transition-delay: .14s; }
+  .goutte { position: absolute; inset: 0; z-index: 0; pointer-events: none; filter: url(#goutte-filtre); }
+  .goutte span { position: absolute; background: var(--vert); border-radius: 14px; opacity: 1; }
+  .goutte__tete { transition: left .42s cubic-bezier(.3, 1.7, .5, 1), width .42s cubic-bezier(.3, 1.7, .5, 1), translate .3s ease, opacity .2s; }
+  .goutte__queue { transition: left .78s cubic-bezier(.2, .9, .25, 1) .05s, width .78s cubic-bezier(.2, .9, .25, 1) .05s, translate .5s ease, opacity .2s; }
+  .goutte__pont { transition: opacity .28s ease .06s; }
+  .goutte--cachee span { opacity: 0; }
+  .goutte--sans-glisse span { transition: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .goutte span { transition: none !important; }
+}
+
 /* ---------- Accueil ---------- */
 .bloc--fete { padding-block: 12px; }
 .bloc--premier { padding-top: 20px; }

@@ -37,15 +37,43 @@ function chargerEffets(nom) {
   }
   return EFFETS_CHARGES[nom];
 }
+// Diagnostic, seulement avec ?effets=diag dans l'adresse : un encadré dit pourquoi un effet ne s'affiche pas
+// (animations réduites, WebGL absent, script bloqué, erreur…), pour le vérifier sur un vrai téléphone
+const DIAG_EFFETS = /[?&]effets=diag\b/.test(location.search);
+function diag(ligne) {
+  if (!DIAG_EFFETS) return;
+  let b = document.getElementById('diag-effets');
+  if (!b) {
+    b = document.createElement('pre');
+    b.id = 'diag-effets';
+    b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;max-height:45vh;overflow:auto;margin:0;padding:10px;border-radius:10px;background:rgba(0,0,0,.85);color:#bfe;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap';
+    document.body.appendChild(b);
+  }
+  b.textContent += ligne + '\n';
+}
+if (DIAG_EFFETS) {
+  window.addEventListener('error', ev => diag(`erreur : ${ev.message} (${String(ev.filename || '').split('/').pop()}:${ev.lineno})`));
+  const erreurConsole = console.error.bind(console);   // three.js signale ainsi un shader refusé par le téléphone
+  console.error = (...x) => { diag('console : ' + x.map(String).join(' ').slice(0, 400)); erreurConsole(...x); };
+  window.addEventListener('unhandledrejection', ev => diag(`erreur : ${ev.reason && ev.reason.message || ev.reason}`));
+}
+const essayer = (nom, f) => chargerEffets(nom)
+  .then(e => { diag(`${nom} : chargé`); f(e); diag(`${nom} : démarré`); })
+  .catch(err => diag(`${nom} : échec ${err ? (err.message || err) : '(script non chargé)'}`));
 function effetsDePage(main, { arrivee }) {
+  if (DIAG_EFFETS) {
+    let gl2 = false;
+    try { gl2 = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { /* rien */ }
+    diag(`${navigator.userAgent}\nanimations permises : ${animationsPermises()} · webgl : ${webglPossible()} · webgl2 : ${gl2}`);
+  }
   if (!animationsPermises() || !webglPossible()) return;
   const photo = $('.accueil-hero .bandeau__photo', main);
-  if (photo) chargerEffets('ciel').then(e => e.demarrer(photo)).catch(() => {});
+  if (photo) essayer('ciel', e => e.demarrer(photo));
   const lampion = $('.lampion-404', main);
-  if (lampion) chargerEffets('fete').then(e => e.lampion(lampion)).catch(() => {});
+  if (lampion) essayer('fete', e => e.lampion(lampion));
   // Les confettis, une fois à l'arrivée sur la page (pas quand elle se met à jour)
   const fete = $('[data-confettis]', main);
-  if (fete && arrivee) chargerEffets('fete').then(e => e.confettis()).catch(() => {});
+  if (fete && arrivee) essayer('fete', e => e.confettis());
 }
 
 /* ---------- En-tête, menu et pied de page ----------

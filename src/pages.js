@@ -2103,23 +2103,14 @@ function pageEvenementForm(id) {
 
 /* ---------- Page introuvable, chargement ---------- */
 function pageIntrouvable() {
-  const prochains = ESPACE ? [] : prochainsEvenements().slice(0, 5);
-  const plan = [...NAV.map(([, h, l]) => [h, l]), ['#/partager-mes-photos', 'Partagez vos photos'], ['#/mentions-legales', 'Mentions légales'], ['#/accessibilite', 'Accessibilité']];
-  // Lampion : vide et caché tant que le script ne l'a pas allumé (src/effets/fete.js) ; sinon l'illustration du village
-  return `<section class="bloc"><div class="wrap--etroit"><div class="vide carte-blanche">
+  // Le lampion, puis le message, sans carte autour. Le lampion reste vide et caché tant que le script ne l'a pas
+  // allumé (src/effets/fete.js) : sans lui (moins d'animations, pas de WebGL), l'illustration du village le remplace
+  return `<section class="bloc introuvable"><div class="wrap--etroit">
     <div class="lampion-404"><div class="lampion-404__halo" aria-hidden="true"></div>
       <p class="lampion-404__mot"><span>Oups, ce lampion s’est éteint.</span> <button class="btn btn--petit lampion-404__rallumer" type="button">Rallumer le lampion</button></p></div>
-    <span class="icone-tuile icone-tuile--grande" aria-hidden="true">${illu('village')}</span>
+    <span class="icone-tuile icone-tuile--grande introuvable__illu" aria-hidden="true">${illu('village')}</span>
     <h1 class="titre-page" id="titre-page" tabindex="-1">Page introuvable</h1>
-    <p>Cette page n’existe pas ou n’existe plus : l’adresse a peut-être changé, ou l’événement a été retiré.</p>
-    <div class="boutons"><a class="btn" href="#/">Retour à l’accueil</a><a class="btn btn--contour" href="${versReservations()[0]}">${versReservations()[1]}</a></div>
-  </div>
-  ${ESPACE ? '' : `<div class="plan-site">
-    <h2 class="titre-bloc">Plan du site</h2>
-    <ul class="plan-site__liste">${plan.map(([h, l]) => `<li><a href="${h}">${l}</a></li>`).join('')}</ul>
-    ${prochains.length ? `<h3 class="plan-site__titre">Prochains événements</h3>
-    <ul class="plan-site__liste">${prochains.map(e => `<li><a href="#/evenement/${e.id}">${e.titre}</a> <span class="meta">${cap(dateCourte(e.date))}</span></li>`).join('')}</ul>` : ''}
-  </div>`}
+    <p class="introuvable__texte">Cette page n’existe pas ou n’existe plus : l’adresse a peut-être changé, ou l’événement a été retiré.</p>
   </div></section>`;
 }
 

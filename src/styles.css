@@ -1900,13 +1900,6 @@ mark.a-completer { background: #fff176; color: #1a1a1a; padding: 0 .2em; border-
 .cote .panneau-doux { justify-self: stretch; }
 
 /* ---------- Page introuvable : le plan du site ---------- */
-.plan-site { margin-top: clamp(28px, 5vw, 44px); }
-.plan-site .titre-bloc { margin-bottom: 10px; }
-.plan-site__titre { margin: 22px 0 6px; font-size: 1.125rem; }
-.plan-site__liste { display: grid; gap: 0 24px; }
-@media (min-width: 560px) { .plan-site__liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.plan-site__liste li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
-.plan-site__liste a { display: inline-flex; align-items: center; min-height: 40px; font-weight: 500; }
 
 /* =====================================================================
    Accueil, version 6 : photo plein écran, carte de la prochaine fête, rideau au défilement
@@ -2064,9 +2057,11 @@ html.hero-calque .accueil-hero .bandeau { box-shadow: 0 18px 50px rgba(6, 30, 22
 
 /* Page introuvable : le lampion, dans une petite nuit, remplace l'illustration du village */
 .lampion-404 { display: none; }
-.lampion-404--actif { position: relative; display: block; overflow: hidden; width: 100%; height: clamp(280px, 44svh, 400px); margin-bottom: 8px; border-radius: var(--r-l);
+.lampion-404--actif { position: relative; display: block; overflow: hidden; width: 100%; height: clamp(300px, 52svh, 460px); margin-bottom: 10px; border-radius: var(--r-l);
   background: radial-gradient(ellipse at 50% 40%, #163f38, #081c19 75%); }
-.vide:has(.lampion-404--actif) > .icone-tuile { display: none; }
+.introuvable .wrap--etroit { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.introuvable__texte { max-width: 34em; font-weight: 600; }
+.introuvable:has(.lampion-404--actif) .introuvable__illu { display: none; }
 .lampion-404 canvas { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; }
 .lampion-404__halo { position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: radial-gradient(circle at 50% 36%, rgba(255, 190, 100, .38), rgba(255, 160, 70, .12) 30%, rgba(0, 0, 0, 0) 55%); }
